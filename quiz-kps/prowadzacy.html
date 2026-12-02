@@ -12,7 +12,8 @@
 .wrap{max-width:1240px}
 .top{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
 .card{background:var(--panel);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
-.code{font-size:clamp(56px,9vw,96px);font-weight:800;font-stretch:125%;letter-spacing:.08em;line-height:1;color:var(--red)}
+.codecard{container-type:inline-size}
+.code{font-size:56px;font-size:min(21cqi,96px);font-weight:800;font-stretch:125%;letter-spacing:.04em;line-height:1;color:var(--red);white-space:nowrap}
 #qr{background:#fff;padding:12px;border-radius:12px;width:max-content;margin:14px 0 10px}
 #qr img,#qr canvas{display:block;width:220px;height:220px}
 .url{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
@@ -55,11 +56,10 @@ tr.p1 .place{background:#c98f00}tr.p2 .place{background:#8a8d94}tr.p3 .place{bac
 
   <section class="screen" id="sGame">
     <div class="top">
-      <div class="card">
+      <div class="card codecard">
         <div class="small mut" style="font-weight:600">Kod gry</div>
         <div class="code" id="code"></div>
         <div id="qr"></div>
-        <div class="url" id="url"></div>
         <div class="tools">
           <a class="btn ghost" id="projLink" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Pytania na rzutnik</a>
           <button class="btn ghost" id="back">Inna gra</button>
@@ -93,7 +93,7 @@ function show(id){for(const s of document.querySelectorAll('.screen'))s.classLis
 function openGame(c){
   code=c;try{localStorage.setItem(QID+'|teacher_code',c)}catch(_){}
   const join=new URL('index.html',location.href);join.search='?kod='+c;
-  $('code').textContent=c;$('url').textContent=join.href;
+  $('code').textContent=c;
   $('projLink').href=new URL('index.html#rzutnik',location.href).href;
   $('qr').innerHTML='';
   if(window.QRCode)new QRCode($('qr'),{text:join.href,width:440,height:440,correctLevel:QRCode.CorrectLevel.M});
