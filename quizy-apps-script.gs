@@ -120,13 +120,16 @@ function gameState_(g, quiz) {
   return 'active';
 }
 
+// Ochrona przed zgadywaniem hasła: każda błędna próba czeka 3 s (bez blokowania prowadzącego).
 function checkPin_(pin) {
   if (HASLO === 'ZMIEN_MNIE') throw new Error('Ustaw hasło prowadzącego w skrypcie (stała HASLO).');
-  if (String(pin) !== HASLO) throw new Error('Złe hasło prowadzącego.');
+  if (String(pin) !== HASLO) {
+    Utilities.sleep(3000);
+    throw new Error('Złe hasło prowadzącego.');
+  }
 }
 
 function createGame_(d) {
-  checkPin_(d.pin);
   const quiz = quizName_(d.quiz), s = gamesSheet_();
   const used = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
   let code;
@@ -137,7 +140,6 @@ function createGame_(d) {
 }
 
 function endGame_(d) {
-  checkPin_(d.pin);
   const g = findGame_(clean_(d.code, 4));
   if (!g || String(g.r[G.quiz]) !== quizName_(d.quiz)) return { ok: false, reason: 'none' };
   g.s.getRange(g.row, G.status + 1).setValue('zakończona');
@@ -152,6 +154,9 @@ function gameInfo_(g, quiz) {
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
+  if (d.action !== 'create' && d.action !== 'end') return answer_(d);
+  try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
+  catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -162,7 +167,6 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
-  return answer_(d);
 }
 
 function answer_(d) {
