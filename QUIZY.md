@@ -10,10 +10,22 @@ Na karcie quizu **jeden wiersz = jeden gracz w jednej grze**: kod gry, data, pse
 3. Wdróż → Nowe wdrożenie → Aplikacja internetowa; Wykonaj jako: **Ja**; Kto ma dostęp: **Każdy**. Skopiuj adres `/exec`.
 4. Wklej go w `quizy-config.js`.
 
+## Dwa tryby gry
+- **Rundy na żywo (jak Kahoot)** — `…/<folder>/na-zywo.html` na rzutniku. Kod 6-cyfrowy, uczniowie: `…/<folder>/graj.html` (QR). Pytanie na rzutniku, na telefonach 4 kolorowe kształty, 10 s na pytanie, automatyczne przejścia (także gdy odpowiedzą wszyscy), TOP 5 po każdym pytaniu, podium. Wyniki zapisują się do arkusza „Quizy” po zakończeniu.
+- **Każdy we własnym tempie** — `…/<folder>/prowadzacy.html`, kod 4-cyfrowy.
+
+Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
+
+## Firebase (gra na żywo) — jednorazowo
+1. Projekt Firebase, Realtime Database (europe-west1, tryb zablokowany), Authentication: Anonimowe + E-mail/hasło.
+2. Użytkownik `prowadzacy@quizy-technikum.pl` z hasłem = `HASLO` ze skryptu arkusza.
+3. Realtime Database → Reguły: wklej `firebase-rules.json`, zamień `TEACHER_UID` (wszystkie wystąpienia) na UID tego użytkownika → Opublikuj.
+4. Dane aplikacji internetowej (firebaseConfig) w `quizy-config.js`.
+
 ## Nowy quiz (np. z innego przedmiotu)
 1. Skopiuj folder `quiz-kps/` pod nową nazwą, np. `quiz-tabor/`.
 2. W `pytania.js` zmień `QUIZ_ID` (to będzie nazwa karty w arkuszu, unikalna, max 50 znaków) i pytania (`c` = numer poprawnej odpowiedzi od 0).
-3. Zmień tytuł w `index.html` (nagłówek `<h1>` i `<title>`).
+3. Zmień tytuł w `index.html` (nagłówek `<h1>` i `<title>`). Strony `na-zywo.html` i `graj.html` biorą wszystko z `pytania.js` i `../quizy-wspolne/`.
 Gotowe — karta w arkuszu założy się sama przy pierwszej odpowiedzi ucznia.
 
 ## Adresy

@@ -104,7 +104,7 @@ function gamesSheet_() {
 
 function findGame_(code) {
   const s = gamesSheet_(), last = s.getLastRow();
-  if (last < 2 || !/^\d{4}$/.test(code)) return null;
+  if (last < 2 || !/^\d{4}(\d{2})?$/.test(code)) return null;
   const rows = s.getRange(2, 1, last - 1, 7).getValues();
   for (let i = rows.length - 1; i >= 0; i--) {
     if (String(rows[i][G.code]) === code) return { row: i + 2, r: rows[i], s };
@@ -147,6 +147,30 @@ function endGame_(d) {
   return { ok: true };
 }
 
+/** Zapis wyników gry na żywo (Firebase): jeden wiersz na gracza + wpis w „Gry”. Ponowny zapis tej samej gry nadpisuje jej wiersze. */
+function liveSave_(d) {
+  const name = quizName_(d.quiz), code = clean_(d.code, 6);
+  if (!/^\d{6}$/.test(code)) return { ok: false, msg: 'Zły kod gry.' };
+  const players = Array.isArray(d.players) ? d.players.slice(0, 200) : [];
+  const s = sheet_(name, true, Math.max(1, Math.min(MAX_Q, Number(d.n) || 10)));
+  const n = qCount_(s), W = FIXED.length + n + 1;
+  // usuń poprzedni zapis tej gry (gdyby zapisywać drugi raz)
+  for (let r = s.getLastRow(); r >= 2; r--) if (String(s.getRange(r, 1).getValue()) === code) s.deleteRow(r);
+  const now = new Date();
+  const rows = players.map(p => {
+    const h = Array.from({ length: n }, (_, i) => { const v = Array.isArray(p.h) ? Number(p.h[i]) : -1; return v >= 0 ? Math.min(1500, v) : ''; });
+    const secs = (Array.isArray(p.s) ? p.s : []).map(Number).filter(x => x >= 0);
+    const answered = h.filter(x => x !== '').length;
+    return [code, now, clean_(p.nick, 16), h.reduce((a, b) => a + (Number(b) || 0), 0), h.filter(x => Number(x) > 0).length,
+      answered + '/' + n].concat(h, [secs.length ? Math.round(secs.reduce((a, b) => a + b, 0) / secs.length * 10) / 10 : '']);
+  });
+  if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, W).setValues(rows);
+  const gs = gamesSheet_(), g = findGame_(code);
+  const reg = [code, name, clean_(d.label, 40) + (d.label ? ' · ' : '') + 'na żywo', now, now, 'zakończona', rows.length];
+  if (g) g.s.getRange(g.row, 1, 1, 7).setValues([reg]); else gs.appendRow(reg);
+  return { ok: true, saved: rows.length };
+}
+
 function gameInfo_(g, quiz) {
   if (!g || String(g.r[G.quiz]) !== quiz) return null;
   return { label: String(g.r[G.label]), until: new Date(g.r[G.until]).toISOString(), state: gameState_(g, quiz) };
@@ -154,7 +178,7 @@ function gameInfo_(g, quiz) {
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
-  if (d.action !== 'create' && d.action !== 'end') return answer_(d);
+  if (d.action !== 'create' && d.action !== 'end' && d.action !== 'live_save') return answer_(d);
   try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
   catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
   const lock = LockService.getScriptLock();
@@ -162,6 +186,7 @@ function doPost(e) {
   try {
     if (d.action === 'create') return json_(createGame_(d));
     if (d.action === 'end') return json_(endGame_(d));
+    if (d.action === 'live_save') return json_(liveSave_(d));
   } catch (err) {
     return json_({ ok: false, reason: 'error', msg: String(err.message || err) });
   } finally {

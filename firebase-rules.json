@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "games": {
+      ".read": "auth != null && auth.uid === 'TEACHER_UID'",
+      ".indexOn": ["meta/created"],
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === 'TEACHER_UID'",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('games/' + $code + '/meta').exists() && root.child('games/' + $code + '/meta/status').val() !== 'ended' && !root.child('games/' + $code + '/kicked/' + $uid).exists()",
+            ".validate": "newData.hasChildren(['nick', 'av'])",
+            "nick": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16" },
+            "av": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11" },
+            "joined": { ".validate": "newData.val() === now || auth.uid === 'TEACHER_UID'" },
+            "on": {
+              ".write": "auth != null && auth.uid === $uid && root.child('games/' + $code + '/players/' + $uid + '/nick').exists()",
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": { ".validate": "auth.uid === 'TEACHER_UID'" }
+          }
+        },
+        "answers": {
+          "$q": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('games/' + $code + '/players/' + $uid + '/nick').exists() && root.child('games/' + $code + '/state/phase').val() === 'question' && root.child('games/' + $code + '/state/qk').val() === $q && now <= root.child('games/' + $code + '/state/endsAt').val() + 1500",
+              ".validate": "newData.hasChildren(['a', 't']) && newData.child('a').isNumber() && newData.child('a').val() >= 0 && newData.child('a').val() <= 3 && newData.child('t').val() === now"
+            }
+          }
+        }
+      }
+    }
+  }
+}
