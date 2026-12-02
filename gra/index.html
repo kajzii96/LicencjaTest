@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101216">
+<title>Dołącz do gry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../quizy-wspolne/live.css">
+<style>
+.wrap{max-width:460px;margin:0 auto;padding:12vh 18px 90px}
+.card{background:var(--panel);border-radius:22px;padding:24px;display:grid;gap:16px}
+h1{font-size:clamp(30px,8vw,40px);margin:0}
+.codein{font-size:34px;letter-spacing:.2em;font-weight:800;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <form class="card" id="f">
+    <h1 class="disp">Dołącz do gry</h1>
+    <div><label for="code" style="font-weight:700;font-size:14px">Kod gry z tablicy</label>
+      <input id="code" class="codein" inputmode="numeric" maxlength="6" placeholder="kod" autocomplete="off" autofocus></div>
+    <p class="err" id="err"></p>
+    <button class="btn" id="go">Dalej</button>
+  </form>
+</div>
+<script src="../quizy-config.js"></script>
+<script>
+{
+// Jeden adres dla uczniów: 6 cyfr = gra na żywo, 4 cyfry = gra „we własnym tempie” (szukamy, do którego quizu należy kod).
+const API = window.QUIZ_API || '', $ = id => document.getElementById(id);
+const QUIZY = [   // [nazwa karty (QUIZ_ID), folder]
+  ['KPS kl4 – pojazdy szynowe', 'quiz-kps'],
+  ['Ir-1 – paragrafy 2 i 3', 'quiz-ir1'],
+  ['Sygnały – semafory świetlne', 'quiz-semafory']
+];
+const go = url => { location.href = url; };
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const code = $('code').value.replace(/\D/g, '');
+  $('err').textContent = '';
+  if (code.length === 6) return go('../zestawy/graj.html?kod=' + code);
+  if (code.length !== 4) return void ($('err').textContent = 'Kod gry ma 4 albo 6 cyfr — jest na tablicy.');
+  $('go').disabled = true; $('err').textContent = 'Szukam gry…';
+  try {
+    const z = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'self_q', code }) })).json();
+    if (z.ok) return go('../zestawy/?kod=' + code);
+    if (z.reason === 'ended') throw new Error('Ta gra jest już zakończona.');
+    const res = await Promise.all(QUIZY.map(([q]) => fetch(API + '?action=check&quiz=' + encodeURIComponent(q) + '&code=' + code).then(r => r.json()).catch(() => ({}))));
+    const k = res.findIndex(r => r.ok);
+    if (k >= 0) return go('../' + QUIZY[k][1] + '/?kod=' + code);
+    throw new Error(res.some(r => r.reason === 'ended') ? 'Ta gra jest już zakończona.' : 'Nie ma takiej gry. Sprawdź kod na tablicy.');
+  } catch (er) { $('err').textContent = er.message || 'Brak połączenia — spróbuj ponownie.'; }
+  finally { $('go').disabled = false; }
+};
+const p = new URLSearchParams(location.search).get('kod');
+if (p) { $('code').value = p.replace(/\D/g, '').slice(0, 6); $('f').requestSubmit(); }
+}
+</script>
+</body>
+</html>
