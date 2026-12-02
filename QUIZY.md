@@ -24,7 +24,8 @@ Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
 
 ## Gra na żywo – co widzą gracze
 - Pseudonim: 2–16 znaków, filtr wulgaryzmów (`quizy-wspolne/filtr.js`), limit także w regułach Firebase.
-- Poczekalnia: licznik „Na peronie: N” w rogu telefonu; dymek „Przywitaj się!” nad pociągiem – gracz wybiera jedno z gotowych powitań (`Efekty.POWITANIA` w `efekty.js`, maks. 6), rzutnik pokazuje dymek nad jego pociągiem, inni gracze widzą je pod swoim pociągiem. Bez wolnego tekstu, raz na 2 s, tylko przed startem (reguła `players/$uid/hi`).
+- Poczekalnia: licznik „Na peronie: N” w rogu telefonu; pod własnym pociągiem wirtualny peron z małymi pociągami pozostałych graczy (siatka z losowym przesunięciem – nic na siebie nie nachodzi, przy wielu graczach pociągi się zmniejszają); dymek „Przywitaj się!” nad pociągiem – gracz wybiera jedno z gotowych powitań (`Efekty.POWITANIA` w `efekty.js`, maks. 6), rzutnik i telefony pozostałych graczy pokazują dymek nad jego pociągiem.
+- Przed startem gracz może „Zmień pseudonim lub pociąg” (wraca do formularza z tym samym kodem) albo „Wyjdź z gry” (dwa kliknięcia); reguła pozwala graczowi usunąć siebie tylko w fazie `lobby`. Bez wolnego tekstu, raz na 2 s, tylko przed startem (reguła `players/$uid/hi`).
 - Telefon: kropki-stacje z postępem (zielona – dobrze, czerwona – źle, szara – brak odpowiedzi, złota – bieżące pytanie), także w trybie zdalnym.
 - Tryb zdalny: po czasie na czytanie przyciski tylko się odblokowują – strona nie przebudowuje się i nie przesuwa pod palcem.
 - Ranking między pytaniami: najpierw stara kolejność, potem wiersze przejeżdżają na nowe miejsca, punkty doliczają się, a kto wyprzedził innych, dostaje złotą ramkę i plakietkę „▲ n”; telefon pokazuje „▲ n” / „▼ n” przy miejscu. Poprzednie miejsce zapisuje się w `players/$uid/pr`.

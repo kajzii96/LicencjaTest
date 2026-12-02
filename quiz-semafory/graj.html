@@ -74,9 +74,18 @@ label{font-weight:700;font-size:14px}
 .bub.said{background:var(--gold);color:#2b2000}.bub.said::after{border-top-color:var(--gold)}
 .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:360px;animation:pop .3s}
 .opts button{background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);font-weight:800;font-size:15px;padding:8px 14px;min-height:42px;border-radius:999px}
-.feed{display:grid;gap:6px;justify-items:center;min-height:1.5em}
-.feed div{background:var(--panel);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;animation:pop .35s;transition:opacity .5s}
-.feed div b{color:var(--gold)}
+.lob .center{display:flex;flex-direction:column;align-items:center;gap:10px}
+.lob .hero{width:min(30vw,120px)}
+.lob .big{font-size:clamp(24px,7vw,34px)}
+/* wirtualna poczekalnia: małe pociągi innych graczy, rozrzucone bez nachodzenia */
+.yard{position:relative;align-self:stretch;flex:1;min-height:200px;border-radius:18px;background:var(--bg2);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
+.yard::before{content:attr(data-empty);position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:700;font-size:14px;padding:0 16px}
+.yard .ma{position:absolute;animation:pop .4s both;transition:left .5s,top .5s}
+.yard .ma .av{display:block;margin:0 auto}
+.yard .ma small{display:block;font-size:10px;line-height:1.2;font-weight:700;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lobacts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.lobacts .btn{font-size:14px;padding:6px 12px;min-height:38px}
+.yard .yb{position:absolute;background:#fff;color:#15171c;font-weight:800;font-size:12px;line-height:1.2;white-space:nowrap;padding:5px 9px;border-radius:10px;z-index:3;box-shadow:0 3px 0 rgba(0,0,0,.3);animation:pop .3s;transition:opacity .4s;pointer-events:none}
 .mv{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;font-size:.85em;font-weight:800;animation:pop .5s .3s both}
 .mv.up{background:#1f7a36;color:#fff}.mv.down{background:#3a3f4a;color:var(--mut)}
 </style>
@@ -107,7 +116,8 @@ label{font-weight:700;font-size:14px}
     <div class="hero" id="waitAv"></div>
     <div class="big disp" id="waitTitle">Jesteś w grze!</div>
     <div class="mut" id="waitSub">Patrz na rzutnik — zaraz ruszamy.</div>
-    <div class="feed" id="hiFeed"></div>
+    <div class="yard" id="yard" data-empty="Czekamy na innych maszynistów…" hidden></div>
+    <div class="lobacts" id="lobActs" hidden><button class="btn ghost small" id="chgBtn" type="button">Zmień pseudonim lub pociąg</button><button class="btn ghost small" id="leaveBtn" type="button">Wyjdź z gry</button></div>
   </div></section>
 
   <!-- pytanie: same kształty -->
@@ -170,7 +180,7 @@ const SH = [
   '<svg class="shape" viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" fill="#fff"/></svg>'];
 const NAMES = ['trójkąt', 'romb', 'koło', 'kwadrat'];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
-let rq = -1, hiSeen = {}, hiLock = 0, hiTimer = null, qTotal = 0, fired = false, isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
+let leaving = false, unMe = null, unSt = null, visOn = false, yPos = {}, yKey = '', rq = -1, hiSeen = {}, hiLock = 0, hiTimer = null, qTotal = 0, fired = false, isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
 const G = () => 'games/' + code;
 
 function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); }
@@ -210,15 +220,37 @@ async function join() {
 function enter() {
   joined = true;
   RT.disconnectRemove(G() + '/players/' + RT.uid + '/on');
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && me) RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); });
-  RT.on(G() + '/players/' + RT.uid, p => {
-    if (!p) { if (me) kicked(); return; }
+  if (!visOn) { visOn = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && me) RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); }); }
+  unMe = RT.on(G() + '/players/' + RT.uid, p => {
+    if (!p) { if (me && !leaving) kicked(); return; }
     me = p; renderMe(); render();
   });
   // wszyscy gracze: licznik i powitania w poczekalni, ranking w trybie zdalnym
   unAll = RT.on(G() + '/players', v => { all = v || {}; if (!state) return; if (state.phase === 'lobby') lobbyInfo(); else if (isRemote && ['board', 'final'].includes(state.phase)) render(); });
-  RT.on(G() + '/state', s => { state = s; render(); });
+  unSt = RT.on(G() + '/state', s => { state = s; render(); });
 }
+/* poczekalnia: wyjście z gry albo powrót do formularza (zmiana pseudonimu / pociągu) – tylko przed startem */
+async function leave(change) {
+  if (!state || state.phase !== 'lobby' || leaving) return;
+  leaving = true; $('chgBtn').disabled = $('leaveBtn').disabled = true;
+  try { await RT.remove(G() + '/players/' + RT.uid); }
+  catch (_) { leaving = false; $('chgBtn').disabled = $('leaveBtn').disabled = false; $('waitSub').textContent = 'Nie udało się wyjść z gry – spróbuj jeszcze raz.'; return; }
+  [unMe, unSt, unAll].forEach(f => f && f()); unMe = unSt = unAll = null;
+  me = null; state = null; joined = false; all = {}; yPos = {}; yKey = ''; hiSeen = {};
+  $('me').innerHTML = ''; $('myPts').style.display = 'none'; $('pdots').innerHTML = ''; $('waitAv').innerHTML = ''; $('yard').innerHTML = '';
+  $('chgBtn').disabled = $('leaveBtn').disabled = false; $('leaveBtn').textContent = 'Wyjdź z gry';
+  for (const x of $('avs').children) x.setAttribute('aria-pressed', +x.dataset.i === myAv);
+  if (change) { $('code').value = code; $('err').textContent = 'Zmień pseudonim lub pociąg i wsiądź ponownie.'; }
+  else { store.set('live_code', ''); $('code').value = ''; $('err').textContent = 'Wysiadłeś z gry.'; }
+  show('vJoin'); leaving = false;
+  if (change) $('nick').focus();
+}
+$('chgBtn').onclick = () => leave(true);
+let leaveArmed = false;
+$('leaveBtn').onclick = () => {
+  if (!leaveArmed) { leaveArmed = true; $('leaveBtn').textContent = 'Na pewno? Kliknij znowu'; setTimeout(() => { leaveArmed = false; $('leaveBtn').textContent = 'Wyjdź z gry'; }, 4000); return; }
+  leaveArmed = false; leave(false);
+};
 async function kicked() {
   me = null; show('vWait');
   $('waitAv').innerHTML = ''; $('waitTitle').textContent = 'Usunięto Cię z gry';
@@ -265,21 +297,69 @@ function dots(s) {
   const n = s.phase === 'final' ? qTotal : Math.min(qTotal, s.q + 1);
   el.innerHTML = `<span>${n}/${qTotal}</span><span class="st">${Array.from({ length: qTotal }, (_, k) => `<i class="${cls(k)}"></i>`).join('')}</span>`;
 }
-/* poczekalnia: licznik pociągów w rogu i powitania innych graczy */
+/* poczekalnia: licznik pociągów w rogu, małe pociągi innych graczy i ich powitania */
+const others = () => Object.keys(all).filter(u => u !== RT.uid && all[u] && all[u].nick).sort((a, b) => (all[a].joined || 0) - (all[b].joined || 0));
+function rng(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+function layoutYard() {
+  const box = $('yard'), ids = others(), W = box.clientWidth, H = box.clientHeight;
+  box.dataset.empty = ids.length ? '' : 'Czekamy na innych maszynistów…';
+  for (const e of [...box.querySelectorAll('.ma')]) if (!ids.includes(e.dataset.u)) { e.remove(); delete yPos[e.dataset.u]; }
+  if (!W || !H || !ids.length) return;
+  // siatka z losowym przesunięciem w komórce: każdy pociąg (z nickiem) ma własną komórkę, więc nic na siebie nie nachodzi
+  const top0 = 28, pad = 4;   // u góry zapas na dymek
+  let sz = 46, cols, rows;
+  for (; sz > 16; sz -= 2) {
+    cols = Math.floor((W - 2 * pad) / (sz * 1.75)); rows = Math.floor((H - top0 - pad) / (sz * 1.45 + 6));
+    if (cols * rows >= ids.length + Math.ceil(ids.length * 0.25) || (sz <= 18 && cols * rows >= ids.length)) break;   // trochę wolnych komórek = luźniejszy układ
+  }
+  cols = Math.max(1, cols); rows = Math.max(1, rows);
+  const key = W + 'x' + H + ':' + sz;
+  if (key !== yKey) { yKey = key; yPos = {}; }
+  const cw = (W - 2 * pad) / cols, chh = (H - top0 - pad) / rows, ew = sz * 1.75, eh = sz * 1.45 + 6;
+  const used = new Set(Object.values(yPos).map(p => p.cell));
+  for (const u of ids) {
+    if (yPos[u]) continue;
+    const r = rng(u + key); let cell = Math.floor(r() * cols * rows);
+    for (let t = 0; used.has(cell) && t < cols * rows; t++) cell = (cell + 1) % (cols * rows);
+    used.add(cell);
+    const cx = cell % cols, cy = Math.floor(cell / cols);
+    yPos[u] = { cell, x: pad + cx * cw + ew / 2 + r() * Math.max(0, cw - ew), y: top0 + cy * chh + eh / 2 + r() * Math.max(0, chh - eh) };
+  }
+  for (const u of ids) {
+    let e = box.querySelector(`.ma[data-u="${CSS.escape(u)}"]`);
+    if (!e) { e = document.createElement('div'); e.className = 'ma'; e.dataset.u = u; e.innerHTML = '<span class="av"></span><small></small>'; box.appendChild(e); }
+    e.querySelector('.av').innerHTML = (AV[all[u].av] || AV[0]).svg;
+    e.querySelector('small').textContent = NickFilter.safe(all[u].nick, 'Gracz');
+    e.style.width = Math.round(ew) + 'px'; e.querySelector('.av').style.width = Math.round(sz) + 'px';
+    e.style.left = (yPos[u].x - ew / 2) + 'px'; e.style.top = (yPos[u].y - eh / 2) + 'px';   // bez transform: animacja „pop” go nadpisuje
+  }
+}
+function yardSay(u, text) {
+  const box = $('yard'), m = box.querySelector(`.ma[data-u="${CSS.escape(u)}"]`); if (!m) return;
+  const old = box.querySelector(`.yb[data-u="${CSS.escape(u)}"]`); if (old) old.remove();
+  const b = document.createElement('div'); b.className = 'yb'; b.dataset.u = u; b.textContent = text; box.appendChild(b);
+  const W = box.clientWidth, w = b.offsetWidth, h = b.offsetHeight, mt = m.offsetTop, mh = m.offsetHeight, cx = m.offsetLeft + m.offsetWidth / 2;
+  const x = Math.max(4, Math.min(W - w - 4, cx - w / 2));
+  const hits = yy => [...box.querySelectorAll('.yb')].some(o => o !== b && x < o.offsetLeft + o.offsetWidth && o.offsetLeft < x + w && yy < o.offsetTop + o.offsetHeight && o.offsetTop < yy + h);
+  let y = mt - h - 2;   // nad pociągiem; przy górnej krawędzi albo gdy zasłoniłby inny dymek – pod pociągiem
+  if (y < 2 || hits(y)) y = mt + mh + 2;
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 400); }, 3500);
+}
 function lobbyInfo() {
   const ids = Object.keys(all).filter(u => all[u] && all[u].nick), n = ids.length;
   $('myPts').style.display = ''; $('myPts').textContent = 'Na peronie: ' + n;
   $('myPts').title = n + ' ' + Efekty.plural(n, 'pociąg czeka', 'pociągi czekają', 'pociągów czeka') + ' na start';
+  if (!$('vWait').classList.contains('on')) return;
+  layoutYard();
   const now = RT.now();
   for (const u of ids) {
     const hi = all[u].hi; if (!hi || !hi.t || hiSeen[u] === hi.t) continue;
-    const fresh = now - hi.t < 6000; hiSeen[u] = hi.t;
-    if (!fresh || u === RT.uid || !Efekty.POWITANIA[hi.m]) continue;
-    const d = document.createElement('div'); d.innerHTML = '<b></b> '; d.firstChild.textContent = NickFilter.safe(all[u].nick, 'Gracz') + ':'; d.append(Efekty.POWITANIA[hi.m]);
-    const f = $('hiFeed'); f.prepend(d); while (f.children.length > 3) f.lastChild.remove();
-    setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 500); }, 4000);
+    const fresh = now - hi.t < 8000; hiSeen[u] = hi.t;
+    if (fresh && u !== RT.uid && Efekty.POWITANIA[hi.m]) yardSay(u, Efekty.POWITANIA[hi.m]);
   }
 }
+if (window.ResizeObserver) new ResizeObserver(() => { if (state && state.phase === 'lobby') layoutYard(); }).observe($('yard'));   // np. po pojawieniu się paska przewijania
 $('hiBtn').onclick = () => {
   if (Date.now() < hiLock) return;
   $('hiBtn').hidden = true; $('hiOpts').hidden = false;
@@ -291,7 +371,7 @@ $('hiOpts').onclick = async e => {
   $('hiOpts').hidden = true; const bub = $('hiBtn'); bub.hidden = false; bub.textContent = Efekty.POWITANIA[m]; bub.classList.add('said'); bub.disabled = true;
   bub.style.animation = 'none'; void bub.offsetWidth; bub.style.animation = '';
   vibrate(20);
-  try { await RT.set(G() + '/players/' + RT.uid + '/hi', { m, t: RT.TS }); } catch (_) {}
+  try { await RT.set(G() + '/players/' + RT.uid + '/hi', { m, t: RT.TS }); } catch (_) { bub.textContent = 'Nie udało się wysłać'; }
   clearTimeout(hiTimer); hiTimer = setTimeout(() => { bub.textContent = 'Przywitaj się!'; bub.classList.remove('said'); bub.disabled = false; }, 3000);
 };
 function render() {
@@ -301,7 +381,8 @@ function render() {
   $('resLook').style.display = R ? 'none' : '';
   dots(s);
   if (s.pub && (s.phase === 'intro' || s.phase === 'question')) return remoteQ(s, s.phase === 'question');
-  if (s.phase !== 'lobby') { $('greet').hidden = true; $('hiFeed').innerHTML = ''; if (!isRemote && unAll) { unAll(); unAll = null; } }
+  $('vWait').classList.toggle('lob', s.phase === 'lobby'); $('yard').hidden = $('lobActs').hidden = s.phase !== 'lobby';
+  if (s.phase !== 'lobby') { $('greet').hidden = true; $('yard').innerHTML = ''; yPos = {}; yKey = ''; if (!isRemote && unAll) { unAll(); unAll = null; } }
   if (s.phase === 'lobby') {
     show('vWait'); if (!$('waitAv').innerHTML) $('waitAv').innerHTML = AV[me.av].svg; $('greet').hidden = false; lobbyInfo(); $('waitTitle').textContent = 'Jesteś w grze!'; $('waitSub').textContent = R ? 'Zaraz ruszamy — pytania pojawią się na tym ekranie.' : 'Patrz na rzutnik — zaraz ruszamy.';
   } else if (s.phase === 'countdown') {
