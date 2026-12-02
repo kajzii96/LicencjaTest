@@ -4,11 +4,13 @@ window.QUIZ_API = "https://script.google.com/macros/s/AKfycbziHgmqXaI9WCrGYYUY9p
 
 // Gra na żywo (rundy wspólne) – Firebase. Te dane są publiczne z założenia; ochronę zapewniają reguły bazy (firebase-rules.json).
 window.FIREBASE_CONFIG = {
-  apiKey: "",
+  apiKey: "AIzaSyDMal6xmYaND9pqo6WsFO2mRaxQVOf4nL0",
   authDomain: "quizy-technikum.firebaseapp.com",
   databaseURL: "https://quizy-technikum-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "quizy-technikum",
-  appId: ""
+  storageBucket: "quizy-technikum.firebasestorage.app",
+  messagingSenderId: "877315192353",
+  appId: "1:877315192353:web:f71eaec2dd5ed0fe305560"
 };
 // Login konta prowadzącego w Firebase Authentication (hasło = HASLO ze skryptu arkusza).
 window.QUIZ_TEACHER_EMAIL = "prowadzacy@quizy-technikum.pl";
