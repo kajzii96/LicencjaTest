@@ -92,13 +92,16 @@ function drawTrack(){
 const ro=new ResizeObserver(drawTrack);ro.observe(trackSvg);
 
 /* ---- wysyłanie wyników (kolejka z ponawianiem) ---- */
-let queue=[],sending=false;
-function send(row){queue.push(row);pump()}
+let queue=[],sending=false,closed=false;
+function send(row){if(closed)return;queue.push(row);pump()}
 async function pump(){
   if(sending||!queue.length||!API.startsWith('https://'))return;sending=true;
   const row=queue[0];
-  try{await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(row)});
-    queue.shift();$('net').textContent='✓ Wynik zapisany w rankingu';}
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(row)});
+    let j={ok:true};try{j=await r.json()}catch(_){}
+    queue.shift();
+    if(j.ok===false){queue=[];closed=true;$('net').textContent='Gra została zakończona przez prowadzącego — odpowiedzi nie trafiają już do rankingu.'}
+    else $('net').textContent='✓ Wynik zapisany w rankingu';}
   catch(_){$('net').textContent='Brak połączenia — ponawiam…';await new Promise(r=>setTimeout(r,3000))}
   sending=false;pump();
 }
@@ -118,6 +121,7 @@ function ask(){
   $('qNum').textContent=`Pytanie ${i+1} z ${Q.length}`;
   $('score').textContent=mode=='proj'?'Tryb rzutnika':`${score} pkt${streak>1?' · seria '+streak:''}`;
   $('qText').textContent=q.q;
+  scrollTo(0,0);$('answers').className='grid';$('timer').style.display='';
   $('answers').innerHTML=q.a.map((a,k)=>`<button class="ans k${k}" data-k="${k}">${shapes[k]}<span>${esc(a)}</span></button>`).join('');
   $('fb').className='feedback';$('projBar').style.display=mode=='proj'?'block':'none';
   for(const b of document.querySelectorAll('.ans'))b.disabled=mode=='proj';
@@ -128,11 +132,24 @@ function upd(){
   $('tNum').textContent=Math.ceil(left);$('timer').style.setProperty('--p',(left/L*100)+'%');
   if(left<=0)finish(null);
 }
+/* po odpowiedzi: zostaje wybrany kafelek i poprawny, „wysuwają się” pod pytanie */
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+function collapse(k,c){
+  $('timer').style.display='none';
+  const tiles=[...document.querySelectorAll('.ans')],first=new Map(tiles.map(t=>[t,t.getBoundingClientRect()]));
+  $('answers').classList.add('answered');
+  for(const t of tiles){const tk=+t.dataset.k;t.disabled=true;
+    if(tk===c){t.classList.add('ok');t.style.order=1;t.insertAdjacentHTML('beforeend','<span class="tag">✓ poprawna</span>')}
+    else if(tk===k){t.classList.add('mine');t.style.order=0;t.insertAdjacentHTML('beforeend','<span class="tag">✗ twoja</span>')}
+    else t.classList.add('gone');}
+  if(!still.matches)for(const t of tiles){if(t.classList.contains('gone'))continue;const f=first.get(t),l=t.getBoundingClientRect();
+    t.animate([{transform:`translate(${f.left-l.left}px,${f.top-l.top}px)`},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'})}
+  setTimeout(()=>{const r=$('fb').getBoundingClientRect();if(r.bottom>innerHeight)scrollBy({top:r.bottom-innerHeight+12,behavior:still.matches?'auto':'smooth'})},470);
+}
 function finish(k){
   if(done)return;done=true;clearInterval(tick);
   const q=Q[i],el=Math.min((performance.now()-t0)/1000,L),ok=k===q.c;let got=0;
-  for(const b of document.querySelectorAll('.ans')){const bk=+b.dataset.k;b.disabled=true;
-    if(bk===q.c){b.classList.add('ok');b.insertAdjacentHTML('beforeend','<span class="tick">✓</span>')}else b.classList.add('dim')}
+  collapse(k,q.c);
   if(mode!='proj'){
     if(ok){streak++;got=Math.round(1000*(1-el/L/2))+Math.min(streak-1,5)*100}else streak=0;
     score+=got;log.push({ok,got});
@@ -160,12 +177,17 @@ function end(){
 }
 
 /* ---- start ---- */
-function join(){
+async function join(){
   const code=$('code').value.replace(/\D/g,''),nick=$('nick').value.trim();
   if(code.length!=4){$('err').textContent='Wpisz 4-cyfrowy kod gry z tablicy.';return}
   if(nick.length<2){$('err').textContent='Wpisz pseudonim (min. 2 znaki).';return}
   if(!API.startsWith('https://')){$('err').textContent='Ranking nie jest jeszcze skonfigurowany (brak adresu w quizy-config.js).';return}
-  $('err').textContent='';store.set('quiz_nick',nick);
+  $('err').textContent='Sprawdzam kod gry…';$('goJoin').disabled=true;
+  try{const r=await fetch(API+'?action=check&quiz='+encodeURIComponent(QID)+'&code='+code);const j=await r.json();
+    if(!j.ok){$('err').textContent=j.reason=='ended'?'Ta gra jest już zakończona.':'Nie ma takiej gry. Sprawdź kod na tablicy.';return}}
+  catch(_){$('err').textContent='Brak połączenia z serwerem — spróbuj ponownie.';return}
+  finally{$('goJoin').disabled=false}
+  $('err').textContent='';store.set('quiz_nick',nick);closed=false;
   const saved=store.get(QID+'|'+code);
   if(saved&&saved.pid&&saved.nick===nick){game={code,pid:saved.pid,nick:saved.nick};start('game',saved);return}
   game={code,pid:Math.random().toString(36).slice(2,10)+Date.now().toString(36),nick};

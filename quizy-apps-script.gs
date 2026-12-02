@@ -5,13 +5,21 @@
  * JEDEN WIERSZ = JEDEN GRACZ w jednej grze:
  *   Kod gry | Data | Pseudonim | Wynik | Poprawne | Postęp | 1 … N | Śr. czas [s] | (ukryte ID)
  *   Kolumny 1 … N: punkty za pytanie — zielone = dobrze, czerwone 0 = źle, puste = brak odpowiedzi.
- * Karta „Spis” zawiera listę quizów.
+ * Karta „Spis” zawiera listę quizów, karta „Gry” – wszystkie gry założone przez prowadzącego.
+ *
+ * Grę zakłada tylko prowadzący (panel + HASŁO poniżej). Odpowiedzi do nieistniejącej,
+ * zakończonej lub wygasłej gry są odrzucane.
  *
  * Wklej do: Arkusz „Quizy” → Rozszerzenia → Apps Script → Code.gs
  * Wdróż: Wdróż → Zarządzaj wdrożeniami → (ołówek) → Wersja: Nowa wersja → Wdróż
  *        (pierwszy raz: Nowe wdrożenie → Aplikacja internetowa, Wykonaj jako: Ja, Dostęp: Każdy)
  */
+// ▼▼▼ USTAW WŁASNE HASŁO PROWADZĄCEGO (wpisujesz je w panelu przy zakładaniu gry) ▼▼▼
+const HASLO = 'ZMIEN_MNIE';
+const GAME_HOURS = 3;            // ile godzin gra przyjmuje odpowiedzi, jeśli nie zakończysz jej wcześniej
+
 const INDEX_SHEET = 'Spis';
+const GAMES_SHEET = 'Gry';
 const MAX_Q = 50;
 const FIXED = ['Kod gry', 'Data', 'Pseudonim', 'Wynik', 'Poprawne', 'Postęp']; // kolumny A–F
 const Q0 = FIXED.length + 1;                                                   // pierwsza kolumna pytań (G)
@@ -20,7 +28,7 @@ function clean_(v, max) { return String(v == null ? '' : v).replace(/[\r\n\t]/g,
 
 function quizName_(v) {
   const n = clean_(v, 50).replace(/[^\p{L}\p{N} \-–_.()]/gu, '').trim();
-  if (!n || n === INDEX_SHEET) throw new Error('Nieprawidłowa nazwa quizu');
+  if (!n || n === INDEX_SHEET || n === GAMES_SHEET) throw new Error('Nieprawidłowa nazwa quizu');
   return n;
 }
 
@@ -76,12 +84,96 @@ function sheet_(name, create, n) {
   return s;
 }
 
+/* ---------- rejestr gier (karta „Gry”) ---------- */
+const G = { code: 0, quiz: 1, label: 2, created: 3, until: 4, status: 5, players: 6 };
+
+function gamesSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(GAMES_SHEET);
+  if (!s) {
+    s = ss.insertSheet(GAMES_SHEET, Math.min(1, ss.getSheets().length));
+    s.getRange(1, 1, 1, 7).setValues([['Kod gry', 'Quiz', 'Klasa / opis', 'Utworzono', 'Ważna do', 'Status', 'Graczy']])
+      .setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+    s.setFrozenRows(1);
+    s.getRange('A:A').setNumberFormat('@');
+    s.getRange('D:E').setNumberFormat('dd.MM.yyyy HH:mm');
+    s.setColumnWidth(2, 220); s.setColumnWidth(3, 140); s.setColumnWidths(4, 2, 130);
+  }
+  return s;
+}
+
+function findGame_(code) {
+  const s = gamesSheet_(), last = s.getLastRow();
+  if (last < 2 || !/^\d{4}$/.test(code)) return null;
+  const rows = s.getRange(2, 1, last - 1, 7).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][G.code]) === code) return { row: i + 2, r: rows[i], s };
+  }
+  return null;
+}
+
+/** 'active' | 'ended' | 'none' */
+function gameState_(g, quiz) {
+  if (!g || String(g.r[G.quiz]) !== quiz) return 'none';
+  if (g.r[G.status] !== 'aktywna') return 'ended';
+  if (new Date() > new Date(g.r[G.until])) return 'ended';
+  return 'active';
+}
+
+function checkPin_(pin) {
+  if (HASLO === 'ZMIEN_MNIE') throw new Error('Ustaw hasło prowadzącego w skrypcie (stała HASLO).');
+  if (String(pin) !== HASLO) throw new Error('Złe hasło prowadzącego.');
+}
+
+function createGame_(d) {
+  checkPin_(d.pin);
+  const quiz = quizName_(d.quiz), s = gamesSheet_();
+  const used = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+  let code;
+  do { code = String(1000 + Math.floor(Math.random() * 9000)); } while (used.indexOf(code) >= 0 && used.length < 8990);
+  const now = new Date(), until = new Date(now.getTime() + GAME_HOURS * 3600e3);
+  s.appendRow([code, quiz, clean_(d.label, 40), now, until, 'aktywna', 0]);
+  return { ok: true, code, until: until.toISOString() };
+}
+
+function endGame_(d) {
+  checkPin_(d.pin);
+  const g = findGame_(clean_(d.code, 4));
+  if (!g || String(g.r[G.quiz]) !== quizName_(d.quiz)) return { ok: false, reason: 'none' };
+  g.s.getRange(g.row, G.status + 1).setValue('zakończona');
+  g.s.getRange(g.row, G.until + 1).setValue(new Date());
+  return { ok: true };
+}
+
+function gameInfo_(g, quiz) {
+  if (!g || String(g.r[G.quiz]) !== quiz) return null;
+  return { label: String(g.r[G.label]), until: new Date(g.r[G.until]).toISOString(), state: gameState_(g, quiz) };
+}
+
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (d.action === 'create') return json_(createGame_(d));
+    if (d.action === 'end') return json_(endGame_(d));
+  } catch (err) {
+    return json_({ ok: false, reason: 'error', msg: String(err.message || err) });
+  } finally {
+    lock.releaseLock();
+  }
+  return answer_(d);
+}
+
+function answer_(d) {
   const name = quizName_(d.quiz);
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    const g = findGame_(clean_(d.code, 4));
+    const st = gameState_(g, name);
+    if (st !== 'active') return json_({ ok: false, reason: st });
+
     const s = sheet_(name, true, Math.max(1, Math.min(MAX_Q, Number(d.n) || 10)));
     const n = qCount_(s), idCol = FIXED.length + n + 2;
     const q = Math.max(1, Math.min(n, Number(d.q) || 1));
@@ -98,6 +190,7 @@ function doPost(e) {
       row = last + 1;
       s.getRange(row, 1, 1, 3).setValues([[clean_(d.code, 4), new Date(), clean_(d.nick, 20)]]);
       s.getRange(row, idCol).setValue(pid);
+      g.s.getRange(g.row, G.players + 1).setValue((Number(g.r[G.players]) || 0) + 1);
     }
 
     const rng = s.getRange(row, 1, 1, idCol - 1);
@@ -121,10 +214,16 @@ function doPost(e) {
 function doGet(e) {
   const name = quizName_(e.parameter.quiz);
   const code = clean_(e.parameter.code, 4);
+  const g = findGame_(code);
+  if (e.parameter.action === 'check') {
+    const st = gameState_(g, name);
+    return json_({ ok: st === 'active', reason: st, label: st === 'active' ? String(g.r[G.label]) : '' });
+  }
+  const game = gameInfo_(g, name);
   const want = Math.max(1, Math.min(MAX_Q, Number(e.parameter.n) || 10));
   const s = sheet_(name, false);
   const empty = Array.from({ length: want }, () => ({ n: 0, ok: 0 }));
-  if (!s || s.getLastRow() < 2) return json_({ players: [], questions: empty });
+  if (!s || s.getLastRow() < 2) return json_({ game, players: [], questions: empty });
 
   const n = qCount_(s);
   const rows = s.getRange(2, 1, s.getLastRow() - 1, FIXED.length + n).getValues();
@@ -138,7 +237,7 @@ function doGet(e) {
     players.push({ nick: String(r[2]), score: Number(r[3]) || 0, good: Number(r[4]) || 0, answered });
   });
   players.sort((a, b) => b.score - a.score || b.good - a.good);
-  return json_({ players, questions: qs });
+  return json_({ game, players, questions: qs });
 }
 
 function json_(o) {

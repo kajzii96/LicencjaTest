@@ -30,9 +30,13 @@ input{font:inherit;font-size:18px;padding:12px 14px;border-radius:10px;border:2p
 .ans:disabled{cursor:default}
 .ans svg{flex:none;width:34px;height:34px}
 .ans.k0{background:var(--a)}.ans.k1{background:var(--b)}.ans.k2{background:var(--c)}.ans.k3{background:var(--d)}
-.ans.dim{opacity:.22}
-.ans.ok{outline:5px solid #fff;outline-offset:-5px}
-.ans .tick{margin-left:auto;font-size:28px}
+.grid.answered{grid-template-columns:minmax(0,1fr);gap:8px}
+.grid.answered .ans{min-height:56px;padding:10px 16px;transition:min-height .45s,padding .45s}
+.ans.gone{display:none}
+.ans.ok{outline:4px solid #fff;outline-offset:-4px}
+.ans.mine{opacity:.6}
+.ans .tag{margin-left:auto;padding-left:10px;font-size:14px;font-weight:700;white-space:nowrap}
+.grid.answered + div + .feedback,.feedback{margin-top:12px}
 .feedback{margin-top:16px;border-radius:14px;padding:18px 20px;color:#fff;display:none}
 .feedback.on{display:block;animation:in .3s ease}
 .feedback.good{background:#26890c}.feedback.bad{background:#b3001f}.feedback.neutral{background:#2a2e37}
