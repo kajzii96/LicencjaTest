@@ -91,8 +91,7 @@ label{font-weight:700;font-size:14px}
 .rest b{color:var(--mut);min-width:2.2em}
 .rest span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 /* sterowanie */
-.ctrl{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:5;flex-wrap:wrap;justify-content:flex-end}
-.ctrl .btn{opacity:.85}
+.ctrl{position:fixed;right:16px;bottom:16px;z-index:5}
 .saved{text-align:center;margin-top:18px}
 @media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}.qhead{grid-template-columns:minmax(0,1fr) auto}.qhead .cnt{display:none}.tiles{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:2.4em 48px minmax(0,1fr) auto}.row .dl{display:none}}
 </style>
@@ -177,9 +176,9 @@ label{font-weight:700;font-size:14px}
 </div>
 
 <div class="ctrl" id="ctrl" style="display:none">
-  <button class="btn ghost small" id="pauseBtn">Zatrzymaj po tym pytaniu</button>
-  <button class="btn ghost small" id="skipBtn">Pomiń</button>
-  <button class="btn ghost small" id="endBtn">Zakończ grę</button>
+  <button class="btn small" id="pauseBtn">Zatrzymaj po tym pytaniu</button><span class="cpl" aria-hidden="true"></span>
+  <button class="btn small" id="skipBtn">Pomiń</button><span class="cpl" aria-hidden="true"></span>
+  <button class="btn small" id="endBtn">Zakończ grę</button>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
