@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiz: pojazdy szynowe</title>
+<title>Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 
   <section class="screen on" id="sStart">
     <div class="start">
-      <h1>Kolejowe pojazdy szynowe — quiz</h1>
+      <h1 id="title">Quiz</h1>
       <p class="mut" style="margin:0;max-width:62ch">10 pytań, 20 sekund na każde. Im szybciej odpowiesz, tym więcej punktów (maks. 1000), a seria poprawnych odpowiedzi daje bonus. Twój wynik od razu trafia do rankingu prowadzącego.</p>
       <div class="row2">
         <div><label for="code" class="small" style="font-weight:600">Kod gry</label>
@@ -37,6 +37,7 @@
       <h2 id="qText"></h2>
       <div class="timer" id="timer"><span id="tNum">20</span></div>
     </div>
+    <div class="qimg" id="qImg"></div>
     <div class="grid" id="answers"></div>
     <div style="margin-top:12px;display:none" id="projBar"><button class="btn ghost" id="reveal">Pokaż odpowiedź</button></div>
     <div class="feedback" id="fb">
@@ -63,6 +64,7 @@
 <script src="pytania.js"></script>
 <script>
 {
+if(window.QUIZ_TITLE){document.title='Quiz: '+window.QUIZ_TITLE;document.getElementById('title').textContent=window.QUIZ_TITLE+' — quiz'}
 const Q=window.QUIZ_Q, QID=window.QUIZ_ID, API=window.QUIZ_API||'', L=20, $=id=>document.getElementById(id);
 const shapes=[
  '<svg viewBox="0 0 40 40"><path d="M20 5 36 34H4z" fill="#fff"/></svg>',
@@ -121,6 +123,7 @@ function ask(){
   $('qNum').textContent=`Pytanie ${i+1} z ${Q.length}`;
   $('score').textContent=mode=='proj'?'Tryb rzutnika':`${score} pkt${streak>1?' · seria '+streak:''}`;
   $('qText').textContent=q.q;
+  $('qImg').innerHTML=q.img?`<img src="${esc(q.img)}" alt="">`:'';$('qImg').style.display=q.img?'':'none';
   scrollTo(0,0);$('answers').className='grid';$('timer').style.display='';
   $('answers').innerHTML=q.a.map((a,k)=>`<button class="ans k${k}" data-k="${k}">${shapes[k]}<span>${esc(a)}</span></button>`).join('');
   $('fb').className='feedback';$('projBar').style.display=mode=='proj'?'block':'none';

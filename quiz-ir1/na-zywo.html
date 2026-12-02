@@ -54,6 +54,15 @@ label{font-weight:700;font-size:14px}
 .tiles.rev .tile .n{opacity:1}
 .tiles.rev .tile.ok{transform:scale(1.02);outline:5px solid #fff;outline-offset:-5px}
 .tile .fill{position:absolute;inset:auto 0 0 0;height:8px;background:rgba(255,255,255,.55);transform-origin:left;transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.qimg{background:#fff;border-radius:18px;margin-top:clamp(10px,1.4vw,18px);padding:10px;display:flex;justify-content:center;align-items:center;height:clamp(140px,36vh,420px)}
+.qimg img{height:100%;width:auto;max-width:100%;display:block}
+.intro .qimg{width:min(560px,80vw);margin:0 auto 22px}
+.qbody.wi{display:grid;grid-template-columns:clamp(130px,17vw,260px) minmax(0,1fr);gap:clamp(10px,1.4vw,18px);margin-top:clamp(12px,1.6vw,22px)}
+.qbody.wi .qimg{margin-top:0;height:auto!important;min-height:0;position:relative}
+.qbody.wi .qimg img{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);object-fit:contain}
+.qbody.wi .tiles.compact .tile{min-height:0}
+.qbody.wi .tiles{margin-top:0;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr}
+.qbody.wi .tile{min-height:clamp(64px,10vh,110px)}
 .expl{margin-top:16px;background:var(--panel);border-radius:16px;padding:16px 20px;font-size:clamp(16px,1.5vw,21px);max-width:none;display:none}
 .expl.on{display:block;animation:fade .4s}
 .tiles.compact .tile{min-height:0;padding:10px 18px;gap:12px}
@@ -145,6 +154,7 @@ label{font-weight:700;font-size:14px}
     <div class="intro"><div>
       <div class="qn disp" id="iNum"></div>
       <h1 class="disp" id="iText"></h1>
+      <div class="qimg" id="iImg"></div>
       <div class="introbar"><i id="iBar"></i></div>
     </div></div>
   </section>
@@ -156,7 +166,7 @@ label{font-weight:700;font-size:14px}
       <div><div class="qn" id="qNum"></div><h1 class="disp" id="qText" style="margin-top:6px"></h1></div>
       <div class="cnt"><b id="aCount">0</b><small>odpowiedzi</small></div>
     </div>
-    <div class="tiles" id="tiles"></div>
+    <div class="qbody" id="qBody"><div class="qimg" id="qImg"></div><div class="tiles" id="tiles"></div></div>
     <div class="expl" id="expl"></div>
   </section>
 
@@ -373,13 +383,18 @@ async function finish() {
 /* ---------- dopasowanie do ekranu (długie pytania i odpowiedzi) ---------- */
 function fit() {
   const on = id => $(id).classList.contains('on');
-  const over = () => document.documentElement.scrollHeight > innerHeight + 1;
+  const wrapEl = document.querySelector('.wrap');
+  const over = () => wrapEl.offsetTop + wrapEl.offsetHeight > innerHeight + 1;   // układ bez animacji (transform)
   if (on('vIntro')) {
     const h = $('iText'); h.style.fontSize = '';
     let f = parseFloat(getComputedStyle(h).fontSize);
     if (h.textContent.length > 110) f = Math.min(f, 48);
     h.style.fontSize = f + 'px';
-    for (let g = 0; g < 30 && over() && f > 22; g++) { f -= 2; h.style.fontSize = f + 'px'; }
+    const im = $('iImg'); im.style.height = '';
+    let ih = im.clientHeight;
+    for (let g = 0; g < 40 && over() && (f > 22 || ih > 120); g++) {
+      if (im.style.display !== 'none' && ih > 120) { ih -= 20; im.style.height = ih + 'px'; } else { f -= 2; h.style.fontSize = f + 'px'; }
+    }
     return;
   }
   if (!on('vQ')) return;
@@ -390,21 +405,41 @@ function fit() {
   const L = h.textContent.length, LA = Math.max(0, ...tt.map(t => t.textContent.length));
   if (L > 140) fq = Math.min(fq, 34); else if (L > 90) fq = Math.min(fq, 42);
   if (LA > 60) ft = Math.min(ft, 22); else if (LA > 35) ft = Math.min(ft, 28);
-  const apply = () => { h.style.fontSize = fq + 'px'; tt.forEach(t => { t.style.fontSize = ft + 'px'; }); ex.style.fontSize = fe + 'px'; };
+  const qi = $('qImg'); qi.style.height = '';
+  let ih = qi.style.display === 'none' || $('qBody').classList.contains('wi') ? 0 : qi.clientHeight;
+  const apply = () => { h.style.fontSize = fq + 'px'; tt.forEach(t => { t.style.fontSize = ft + 'px'; }); ex.style.fontSize = fe + 'px'; if (ih) qi.style.height = ih + 'px'; };
   apply();
+  for (let g = 0; g < 40 && over() && ih > 150; g++) { ih -= 20; apply(); }
   for (let g = 0; g < 60 && over(); g++) {
+    if (ih > 110) ih -= 10;
     if (g === 3) { tiles.classList.add('compact'); $('vQ').querySelector('.qhead').classList.add('compact'); }
     if (fe > 14 && ex.classList.contains('on')) fe -= 1;
     if (fq > 20) fq -= 2;
     if (ft > 15 && (g % 2 || fq <= 20)) ft -= 1;
     apply();
   }
+  // pytanie z rysunkiem: rysunek + kolumna odpowiedzi wypełniają wolne miejsce na ekranie
+  const qb = $('qBody');
+  if (qb.classList.contains('wi')) {
+    qb.style.minHeight = '';
+    let bh = Math.floor(qb.offsetHeight + innerHeight - (wrapEl.offsetTop + wrapEl.offsetHeight) - 2);   // dołóż cały wolny zapas ekranu
+    const setB = () => { qb.style.minHeight = Math.max(220, bh) + 'px'; };
+    setB();
+    for (let g = 0; g < 40 && over() && bh > 220; g++) { bh -= 20; setB(); }
+    // zostało miejsce? powiększ napisy na kafelkach, dopóki się mieszczą
+    for (let g = 0; g < 16 && ft < 30; g++) { ft += 1; apply(); if (over()) { ft -= 1; apply(); break; } }
+  }
 }
 addEventListener('resize', () => fit());
 
 /* ---------- widoki ---------- */
+function setImg(el, q) {
+  const src = Q[q].img;
+  el.innerHTML = src ? `<img src="${esc(src)}" alt="">` : '';
+  el.style.display = src ? '' : 'none'; el.style.height = '';
+}
 function showIntro(s) {
-  show('vIntro');
+  show('vIntro'); setImg($('iImg'), s.q);
   $('iNum').textContent = `Pytanie ${s.q + 1} z ${Q.length}`;
   $('iText').textContent = Q[s.q].q;
   const b = $('iBar'); b.style.transition = 'none'; b.style.transform = 'scaleX(1)';
@@ -419,6 +454,8 @@ function showQuestion(s) {
   show('vQ'); $('expl').className = 'expl';
   $('qNum').textContent = `Pytanie ${s.q + 1} z ${Q.length}`;
   $('qText').textContent = Q[s.q].q;
+  setImg($('qImg'), s.q);
+  $('qBody').classList.toggle('wi', !!Q[s.q].img);
   drawTiles(s.q);
   $('aCount').textContent = '0';
   if (unsubA) unsubA();

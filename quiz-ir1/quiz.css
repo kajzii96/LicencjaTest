@@ -55,3 +55,5 @@ input{font:inherit;font-size:18px;padding:12px 14px;border-radius:10px;border:2p
 .row2{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .row2 > div{display:grid;gap:6px}
 .err{color:var(--red);font-weight:600;margin:0}
+.qimg{background:#fff;border-radius:14px;padding:10px;display:flex;justify-content:center;align-items:center;height:clamp(150px,30vh,300px);margin-top:12px;box-shadow:0 0 0 1px var(--rail)}
+.qimg img{height:100%;width:auto;max-width:100%;display:block}

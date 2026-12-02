@@ -25,7 +25,8 @@ Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
 ## Nowy quiz (np. z innego przedmiotu)
 1. Skopiuj folder `quiz-kps/` pod nową nazwą, np. `quiz-tabor/`.
 2. W `pytania.js` zmień `QUIZ_ID` (to będzie nazwa karty w arkuszu, unikalna, max 50 znaków) i pytania (`c` = numer poprawnej odpowiedzi od 0).
-3. Zmień tytuł w `index.html` (nagłówek `<h1>` i `<title>`). Strony `na-zywo.html` i `graj.html` biorą wszystko z `pytania.js` i `../quizy-wspolne/`.
+3. Tytuł quizu: `window.QUIZ_TITLE` w `pytania.js`. Wszystkie strony (index, prowadzacy, na-zywo, graj) są identyczne we wszystkich folderach – różni się tylko `pytania.js` (i ewentualnie folder `img/`).
+4. Pytanie z rysunkiem: pole `img: "img/plik.svg"` – na rzutniku rysunek po lewej, odpowiedzi w kolumnie po prawej; w trybie własnego tempa rysunek pod pytaniem.
 Gotowe — karta w arkuszu założy się sama przy pierwszej odpowiedzi ucznia.
 
 ## Adresy
