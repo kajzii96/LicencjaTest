@@ -48,5 +48,9 @@
       <circle cx="20" cy="34" r="10.5" fill="none" stroke="${c[1]}" stroke-width="1.5" stroke-dasharray="2 2"/>
       <text x="20" y="40" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="16" fill="${c[1]}">${place}</text></svg>`;
   }
-  window.Efekty = { konfetti, medal };
+  /** Powitania w poczekalni (gracz wybiera numer, rzutnik pokazuje dymek). Kolejność = numery w bazie (0–5). */
+  const POWITANIA = ['Cześć!', 'Odjazd!', 'Jazda!', 'Wsiadaj, bo zostaniesz!', 'Powodzenia!', 'Dzień dobry!'];
+  /** Odmiana: 1 pociąg, 2–4 pociągi, 5+ pociągów. */
+  const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+  window.Efekty = { konfetti, medal, POWITANIA, plural };
 })();

@@ -26,8 +26,8 @@ label{font-weight:700;font-size:14px}
 .qr{background:#fff;border-radius:16px;padding:14px;width:min(100%,300px);margin:16px auto 10px}
 .qr img,.qr canvas{display:block;width:100%!important;height:auto!important}
 .platform{background:var(--bg2);border-radius:22px;padding:22px;min-height:420px;position:relative}
-.platform h2{margin:0 0 14px;font-size:clamp(24px,2.6vw,36px)}
-.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.platform h2{margin:0 0 34px;font-size:clamp(24px,2.6vw,36px)}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:30px 12px}
 .pl{background:var(--panel);border-radius:16px;padding:10px 10px 8px;text-align:center;animation:arrive .5s cubic-bezier(.2,.8,.2,1);position:relative}
 .pl .av{width:72px;margin:0 auto 4px}
 .pl .nm{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -78,13 +78,21 @@ label{font-weight:700;font-size:14px}
 .introbar i{display:block;height:100%;background:var(--gold);transform-origin:left}
 /* ranking */
 .board h1{font-size:clamp(34px,4.4vw,64px);margin:0 0 20px;text-align:center}
+#vBoard.on{min-height:calc(100dvh - 200px);display:flex;flex-direction:column;justify-content:center}
+#vBoard .rows{width:100%}
 .rows{display:grid;gap:12px;max-width:1000px;margin:0 auto}
-.row{display:grid;grid-template-columns:3.2em 64px minmax(0,1fr) auto auto;gap:16px;align-items:center;background:var(--panel);border-radius:16px;padding:10px 20px;font-size:clamp(20px,2.2vw,30px);font-weight:800}
+.row{display:grid;grid-template-columns:2.4em 64px minmax(0,1fr) auto auto auto;gap:16px;position:relative;align-items:center;background:var(--panel);border-radius:16px;padding:10px 20px;font-size:clamp(20px,2.2vw,30px);font-weight:800}
 .row .pos{font-stretch:125%;color:var(--mut)}
 .row:first-child{background:linear-gradient(90deg,#3a2f0a,var(--panel) 60%)}.row:first-child .pos{color:var(--gold)}
 .row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .sc{font-stretch:125%;font-variant-numeric:tabular-nums}
 .row .dl{color:#6ee39a;font-size:.65em;min-width:4.5em;text-align:right}
+.row .mv{font-size:.6em;padding:3px 12px;border-radius:999px;background:#1f7a36;color:#fff;opacity:0;white-space:nowrap}
+.row .mv:empty{visibility:hidden}
+.row .mv.on{animation:pop .5s both;opacity:1}
+.row.up{z-index:2;box-shadow:0 0 0 3px var(--gold),0 10px 30px rgba(0,0,0,.5)}
+.pl .hb{position:absolute;left:50%;top:-22px;transform:translateX(-50%);background:#fff;color:#15171c;font-weight:800;font-size:15px;white-space:nowrap;padding:6px 12px;border-radius:12px;z-index:3;box-shadow:0 4px 0 rgba(0,0,0,.3);animation:pop .35s;transition:opacity .4s;pointer-events:none}
+.pl .hb::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
 /* podium */
 .final h1{text-align:center;font-size:clamp(34px,4.4vw,64px);margin:0}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,28px);align-items:end;max-width:1000px;margin:26px auto 0}
@@ -123,7 +131,7 @@ label{font-weight:700;font-size:14px}
 /* sterowanie */
 .ctrl{position:fixed;right:16px;bottom:16px;z-index:5}
 .saved{text-align:center;margin-top:18px}
-@media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}.qhead{grid-template-columns:minmax(0,1fr) auto}.qhead .cnt{display:none}.tiles{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:2.4em 48px minmax(0,1fr) auto}.row .dl{display:none}}
+@media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}.qhead{grid-template-columns:minmax(0,1fr) auto}.qhead .cnt{display:none}.tiles{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:2.4em 48px minmax(0,1fr) auto auto}.row .dl{display:none}}
 </style>
 </head>
 <body>
@@ -167,7 +175,7 @@ label{font-weight:700;font-size:14px}
         </div>
       </div>
       <div class="platform">
-        <h2 class="disp">Peron: <span id="pcount">0</span> <span class="mut" style="font-size:.6em">graczy</span></h2>
+        <h2 class="disp">Na peronie: <span id="pcount">0</span> <span class="mut" style="font-size:.6em" id="pword">pociągów</span></h2>
         <div class="players" id="players"></div>
         <div class="startrow">
           <span class="mut">Kliknij gracza dwa razy, aby go usunąć (np. za nieodpowiedni pseudonim).</span>
@@ -256,7 +264,7 @@ const SH = [
 const av = i => `<span class="av">${(AV[i] || AV[0]).svg}</span>`;
 const nickOf = (p, uid) => NickFilter.safe(p && p.nick, 'Gracz ' + String(uid).slice(-3));
 
-let remote = false, code = '', pw = '', label = '', players = {}, state = null, timers = [], tick = null, unsubA = null, answers = {}, prevRank = {}, pauseAfter = false, armedKick = null;
+let hiShown = {}, remote = false, code = '', pw = '', label = '', players = {}, state = null, timers = [], tick = null, unsubA = null, answers = {}, prevRank = {}, pauseAfter = false, armedKick = null;
 const G = () => 'games/' + code;
 const withKod = c => { const p = new URLSearchParams(location.search); if (c) p.set('kod', c); else p.delete('kod'); const q = p.toString(); return location.pathname + (q ? '?' + q : ''); };
 
@@ -335,7 +343,7 @@ function activeIds() { return Object.keys(players).filter(u => players[u] && pla
 function onlineIds() { return activeIds().filter(u => players[u].on); }
 function renderPlayers() {
   const ids = activeIds().sort((a, b) => (players[a].joined || 0) - (players[b].joined || 0));
-  $('pcount').textContent = ids.length;
+  $('pcount').textContent = ids.length; $('pword').textContent = Efekty.plural(ids.length, 'pociąg', 'pociągi', 'pociągów');
   $('startBtn').disabled = !ids.length;
   const box = $('players'), have = new Set([...box.children].map(e => e.dataset.u));
   if (!ids.length) { box.innerHTML = '<div class="empty" style="grid-column:1/-1">Czekam na pierwszy pociąg…</div>'; return; }
@@ -351,6 +359,15 @@ function renderPlayers() {
     }
     e.querySelector('.nm').textContent = nickOf(players[u], u);
     e.classList.toggle('off', !players[u].on);
+    const hi = players[u].hi;   // powitanie z telefonu: dymek nad pociągiem
+    if (hi && hi.t && hiShown[u] !== hi.t) {
+      hiShown[u] = hi.t;
+      if (RT.now() - hi.t < 6000 && Efekty.POWITANIA[hi.m]) {
+        const old = e.querySelector('.hb'); if (old) old.remove();
+        const b = document.createElement('div'); b.className = 'hb'; b.textContent = Efekty.POWITANIA[hi.m]; e.appendChild(b);
+        setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 400); }, 3200);
+      }
+    }
   }
 }
 async function kick(u, el) {
@@ -428,6 +445,7 @@ async function endQuestion() {
       scores[u] = (p.score || 0) + pts;
       upd['players/' + u + '/score'] = scores[u];
       upd['players/' + u + '/streak'] = streak;
+      upd['players/' + u + '/pr'] = p.rank || 0;
       upd['players/' + u + '/last'] = { q, ok, pts, ans: a ? a.a : -1 };
       upd['players/' + u + '/h/' + qk] = a ? pts : -1;
       if (a) upd['players/' + u + '/s/' + qk] = Math.round(el / 100) / 10;
@@ -568,13 +586,36 @@ function showBoard() {
     $('nextIn').innerHTML = pauseAfter ? 'Wstrzymane – kliknij <b>Dalej ▶</b>, gdy będziesz gotów' : n > 0 ? `Następne pytanie za <b>${n}</b>` : 'Następne pytanie…'; };
   clearInterval(tick); tick = setInterval(tickNext, 200); tickNext();
   const top = ranking().slice(0, 5);
-  $('rows').innerHTML = top.map((u, i) => { const p = players[u]; const d = p.last && p.last.q === state.q ? p.last.pts : 0;
-    return `<div class="row" data-u="${esc(u)}"><span class="pos">${i + 1}.</span>${av(p.av)}<span class="nm"></span><span class="sc">${p.score || 0}</span><span class="dl">${d ? '+' + d : ''}</span></div>`; }).join('');
-  [...$('rows').children].forEach((r, i) => {
-    r.querySelector('.nm').textContent = nickOf(players[r.dataset.u], r.dataset.u);
-    const was = prevRank[r.dataset.u];
-    const from = was ? (was - 1 - i) * 76 : 120;
-    if (from) r.animate([{ transform: `translateY(${from}px)`, opacity: was ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 150, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  const wasOf = u => players[u].pr || prevRank[u] || 0;   // miejsce przed tym pytaniem (0 = brak)
+  $('rows').innerHTML = top.map((u, i) => { const p = players[u]; const d = p.last && p.last.q === state.q ? p.last.pts : 0; const w = wasOf(u);
+    return `<div class="row" data-u="${esc(u)}"><span class="pos">${w && w <= 5 ? w : i + 1}.</span>${av(p.av)}<span class="nm"></span><span class="mv"></span><span class="sc">${(p.score || 0) - d}</span><span class="dl">${d ? '+' + d : ''}</span></div>`; }).join('');
+  const rowsEl = [...$('rows').children];
+  if (!rowsEl.length) return;
+  const H = rowsEl[0].offsetHeight + 12, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const HOLD = 700, MOVE = 900;   // najpierw stara kolejność, potem wyprzedzanie
+  rowsEl.forEach((r, i) => {
+    const u = r.dataset.u, p = players[u], w = wasOf(u), d = p.last && p.last.q === state.q ? p.last.pts : 0;
+    r.querySelector('.nm').textContent = nickOf(p, u);
+    const sc = r.querySelector('.sc'), from = (p.score || 0) - d, to = p.score || 0;
+    const fin = () => { sc.textContent = to; r.querySelector('.pos').textContent = (i + 1) + '.'; };
+    if (still) return fin();
+    // licznik punktów rośnie podczas przejazdu
+    const t0 = performance.now() + HOLD;
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / MOVE)); sc.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else fin(); };
+    requestAnimationFrame(step);
+    const oldIdx = w ? w - 1 : -1;
+    if (oldIdx < 0) {   // pierwszy ranking: wjazd od dołu
+      r.animate([{ transform: 'translateY(120px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 150 + i * 80, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      return;
+    }
+    const dy = (Math.min(oldIdx, top.length) - i) * H;   // spoza top 5: wyjeżdża spod tabeli
+    if (oldIdx > i) {   // wyprzedził innych: wyróżnienie i plakietka „▲ n”
+      const mv = r.querySelector('.mv'); mv.textContent = '▲ ' + (oldIdx - i);
+      setTimeout(() => { r.classList.add('up'); mv.classList.add('on'); }, HOLD + MOVE * 0.4);
+      setTimeout(() => r.classList.remove('up'), HOLD + MOVE + 1600);
+    }
+    if (dy) r.animate([{ transform: `translateY(${dy}px)`, opacity: oldIdx >= top.length ? 0 : 1 }, { transform: `translateY(${dy}px)`, opacity: 1, offset: HOLD / (HOLD + MOVE) }, { transform: 'none', opacity: 1 }],
+      { duration: HOLD + MOVE, easing: 'cubic-bezier(.45,0,.2,1)' });
   });
 }
 function showFinal(save) {

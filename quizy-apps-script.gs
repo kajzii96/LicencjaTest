@@ -170,7 +170,7 @@ function liveSave_(d) {
     const h = Array.from({ length: n }, (_, i) => { const v = Array.isArray(p.h) ? Number(p.h[i]) : -1; return v >= 0 ? Math.min(1500, v) : ''; });
     const secs = (Array.isArray(p.s) ? p.s : []).map(Number).filter(x => x >= 0);
     const answered = h.filter(x => x !== '').length;
-    return [code, now, clean_(p.nick, 12), h.reduce((a, b) => a + (Number(b) || 0), 0), h.filter(x => Number(x) > 0).length,
+    return [code, now, clean_(p.nick, 16), h.reduce((a, b) => a + (Number(b) || 0), 0), h.filter(x => Number(x) > 0).length,
       answered + '/' + n].concat(h, [secs.length ? Math.round(secs.reduce((a, b) => a + b, 0) / secs.length * 10) / 10 : '']);
   });
   if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, W).setValues(rows);
@@ -236,7 +236,7 @@ function answer_(d, grade) {
     if (at >= 0) row = at + 2;
     else {
       row = last + 1;
-      s.getRange(row, 1, 1, 3).setValues([[clean_(d.code, 4), new Date(), clean_(d.nick, 12)]]);
+      s.getRange(row, 1, 1, 3).setValues([[clean_(d.code, 4), new Date(), clean_(d.nick, 16)]]);
       s.getRange(row, idCol).setValue(pid);
       g.s.getRange(g.row, G.players + 1).setValue((Number(g.r[G.players]) || 0) + 1);
     }
