@@ -78,14 +78,15 @@ label{font-weight:700;font-size:14px}
 .lob .hero{width:min(30vw,120px)}
 .lob .big{font-size:clamp(24px,7vw,34px)}
 /* wirtualna poczekalnia: małe pociągi innych graczy, rozrzucone bez nachodzenia */
-.yard{position:relative;align-self:stretch;flex:1;min-height:200px;border-radius:18px;background:var(--bg2);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
+.yard{position:relative;align-self:stretch;flex:1;min-height:200px;max-height:500px;border-radius:18px;background:var(--bg2);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
 .yard::before{content:attr(data-empty);position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:700;font-size:14px;padding:0 16px}
 .yard .ma{position:absolute;animation:pop .4s both;transition:left .5s,top .5s}
 .yard .ma .av{display:block;margin:0 auto}
-.yard .ma small{display:block;font-size:10px;line-height:1.2;font-weight:700;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lobacts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.lobacts .btn{font-size:14px;padding:6px 12px;min-height:38px}
-.yard .yb{position:absolute;background:#fff;color:#15171c;font-weight:800;font-size:12px;line-height:1.2;white-space:nowrap;padding:5px 9px;border-radius:10px;z-index:3;box-shadow:0 3px 0 rgba(0,0,0,.3);animation:pop .3s;transition:opacity .4s;pointer-events:none}
+.yard .ma small{display:block;font-size:clamp(10px,calc(var(--sz,40px) * .26),15px);line-height:1.2;font-weight:700;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lobacts{position:fixed;left:0;right:0;bottom:11px;z-index:4;justify-content:center;pointer-events:none}   /* środek wagonów (44 px) = środek toru w tle: 33 px od dołu */
+.lobacts .btn{pointer-events:auto;font-size:14px;padding:10px 14px;white-space:nowrap}
+.lob .center{padding-bottom:64px;justify-content:center}
+.yard .yb{position:absolute;background:#fff;color:#15171c;font-weight:800;font-size:clamp(12px,calc(var(--sz,40px) * .3),18px);line-height:1.2;white-space:nowrap;padding:5px 9px;border-radius:10px;z-index:3;box-shadow:0 3px 0 rgba(0,0,0,.3);animation:pop .3s;transition:opacity .4s;pointer-events:none}
 .mv{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;font-size:.85em;font-weight:800;animation:pop .5s .3s both}
 .mv.up{background:#1f7a36;color:#fff}.mv.down{background:#3a3f4a;color:var(--mut)}
 </style>
@@ -117,7 +118,7 @@ label{font-weight:700;font-size:14px}
     <div class="big disp" id="waitTitle">Jesteś w grze!</div>
     <div class="mut" id="waitSub">Patrz na rzutnik — zaraz ruszamy.</div>
     <div class="yard" id="yard" data-empty="Czekamy na innych maszynistów…" hidden></div>
-    <div class="lobacts" id="lobActs" hidden><button class="btn ghost small" id="chgBtn" type="button">Zmień pseudonim lub pociąg</button><button class="btn ghost small" id="leaveBtn" type="button">Wyjdź z gry</button></div>
+    <div class="lobacts ctrl" id="lobActs" hidden><button class="btn small" id="chgBtn" type="button">Zmień nick lub pociąg</button><span class="cpl" aria-hidden="true"></span><button class="btn small" id="leaveBtn" type="button">Wyjdź z gry</button></div>
   </div></section>
 
   <!-- pytanie: same kształty -->
@@ -285,8 +286,13 @@ function remoteQ(s, live) {
   $('rbtns').classList.toggle('wait', !live);
   for (const b of $('rbtns').children) b.disabled = !live;
   $('rSub').textContent = live ? 'Wybierz odpowiedź!' : 'Przeczytaj pytanie – odpowiedzi za chwilę…';
-  const upd = () => { const left = Math.max(0, s.endsAt - RT.now()); $('rbar').style.transform = `scaleX(${left / Math.max(1, s.endsAt - s.startAt)})`; if (!left) clearInterval(tick); };
-  tick = setInterval(upd, 100); upd();
+  runBar($('rbar'), s);
+}
+/* pasek czasu: płynnie przez przejście CSS od bieżącego stanu do zera (bez skoków co 100 ms) */
+function runBar(el, s) {
+  const total = Math.max(1, s.endsAt - s.startAt), left = Math.max(0, s.endsAt - RT.now());
+  el.style.transition = 'none'; el.style.transform = `scaleX(${left / total})`; void el.offsetWidth;
+  requestAnimationFrame(() => { el.style.transition = `transform ${left}ms linear`; el.style.transform = 'scaleX(0)'; });
 }
 /* postęp: kropki-stacje jak na rzutniku, kolory według własnych odpowiedzi */
 function dots(s) {
@@ -307,12 +313,13 @@ function layoutYard() {
   if (!W || !H || !ids.length) return;
   // siatka z losowym przesunięciem w komórce: każdy pociąg (z nickiem) ma własną komórkę, więc nic na siebie nie nachodzi
   const top0 = 28, pad = 4;   // u góry zapas na dymek
-  let sz = 46, cols, rows;
+  let sz = Math.min(110, Math.floor(Math.min((W - 2 * pad) / 1.75, (H - top0 - pad - 6) / 1.45))), cols, rows;   // przy kilku graczach duże pociągi
   for (; sz > 16; sz -= 2) {
     cols = Math.floor((W - 2 * pad) / (sz * 1.75)); rows = Math.floor((H - top0 - pad) / (sz * 1.45 + 6));
     if (cols * rows >= ids.length + Math.ceil(ids.length * 0.25) || (sz <= 18 && cols * rows >= ids.length)) break;   // trochę wolnych komórek = luźniejszy układ
   }
   cols = Math.max(1, cols); rows = Math.max(1, rows);
+  box.style.setProperty('--sz', sz + 'px');
   const key = W + 'x' + H + ':' + sz;
   if (key !== yKey) { yKey = key; yPos = {}; }
   const cw = (W - 2 * pad) / cols, chh = (H - top0 - pad) / rows, ew = sz * 1.75, eh = sz * 1.45 + 6;
@@ -330,7 +337,7 @@ function layoutYard() {
     if (!e) { e = document.createElement('div'); e.className = 'ma'; e.dataset.u = u; e.innerHTML = '<span class="av"></span><small></small>'; box.appendChild(e); }
     e.querySelector('.av').innerHTML = (AV[all[u].av] || AV[0]).svg;
     e.querySelector('small').textContent = NickFilter.safe(all[u].nick, 'Gracz');
-    e.style.width = Math.round(ew) + 'px'; e.querySelector('.av').style.width = Math.round(sz) + 'px';
+    e.style.width = Math.round(ew) + 'px'; e.style.setProperty('--sz', Math.round(sz) + 'px'); e.querySelector('.av').style.width = Math.round(sz) + 'px';
     e.style.left = (yPos[u].x - ew / 2) + 'px'; e.style.top = (yPos[u].y - eh / 2) + 'px';   // bez transform: animacja „pop” go nadpisuje
   }
 }
@@ -398,8 +405,7 @@ function render() {
     const n = s.na || 4;
     $('btns').className = 'btns' + (n === 2 ? ' n2' : '');
     $('btns').innerHTML = Array.from({ length: n }, (_, k) => `<button class="k${k}" data-k="${k}" aria-label="${NAMES[k]}">${SH[k]}</button>`).join('');
-    const upd = () => { const left = Math.max(0, s.endsAt - RT.now()); $('tbar').style.transform = `scaleX(${left / Math.max(1, s.endsAt - s.startAt)})`; if (!left) clearInterval(tick); };
-    tick = setInterval(upd, 100); upd();
+    runBar($('tbar'), s);
   } else if (s.phase === 'reveal' || s.phase === 'board') {
     const l = me.last;
     if (!l || l.q !== s.q) { show('vSent'); $('sentTitle').textContent = 'Liczymy punkty…'; $('sentSub').textContent = ''; $('sentTile').innerHTML = ''; return; }

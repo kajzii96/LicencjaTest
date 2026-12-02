@@ -129,7 +129,7 @@ label{font-weight:700;font-size:14px}
 .rest b{color:var(--mut);min-width:2.2em}
 .rest span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 /* sterowanie */
-.ctrl{position:fixed;right:16px;bottom:16px;z-index:5}
+.ctrl{position:fixed;right:16px;bottom:11px;z-index:5}   /* środek wagonów = środek toru w tle */
 .saved{text-align:center;margin-top:18px}
 @media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}.qhead{grid-template-columns:minmax(0,1fr) auto}.qhead .cnt{display:none}.tiles{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:2.4em 48px minmax(0,1fr) auto auto}.row .dl{display:none}}
 </style>
@@ -559,7 +559,7 @@ function showQuestion(s) {
   if (unsubA) unsubA();
   unsubA = RT.on(G() + '/answers/' + s.qk, v => { answers = v || {}; checkAll(); });
   const upd = () => { const left = Math.max(0, s.endsAt - RT.now()); $('tNum').textContent = Math.ceil(left / 1000); $('timer').style.setProperty('--p', (left / T.q * 100) + '%'); };
-  clearInterval(tick); tick = setInterval(upd, 100); upd();
+  clearInterval(tick); tick = setInterval(upd, 30); upd();   // ok. 30 kl./s – płynny ubytek tarczy
   fit();
 }
 function showReveal(s) {
