@@ -1,0 +1,14 @@
+<svg viewBox="266.0 110.0 206.0 406.0" role="img" xmlns="http://www.w3.org/2000/svg"><title>Sygnał Sr 1 (nocny)</title><desc>Semafor kształtowy – Sr 1.</desc>
+<rect x="290" y="128" width="16" height="378" fill="#80858a"/>
+<g transform="rotate(-90 298 352)">
+<rect x="300" y="348" width="28" height="56" rx="14" fill="#5a5e63" stroke="#8c9196" stroke-width="1.5"/>
+<rect x="282" y="341" width="146" height="22" fill="#80858a"/>
+<circle cx="440" cy="352" r="22" fill="#80858a"/>
+</g>
+<g transform="rotate(0 298 142)">
+<rect x="300" y="138" width="28" height="56" rx="14" fill="#5a5e63" stroke="#8c9196" stroke-width="1.5"/>
+<rect x="282" y="131" width="146" height="22" fill="#80858a"/>
+<circle cx="440" cy="142" r="22" fill="#80858a"/>
+<circle cx="314" cy="180" r="10" fill="#e30613"/><circle cx="314" cy="180" r="8" fill="none" stroke="#b0050f" stroke-width="1"/>
+</g>
+</svg>

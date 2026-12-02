@@ -1,0 +1,8 @@
+<svg viewBox="263.0 2.5 154.0 230.5" role="img" xmlns="http://www.w3.org/2000/svg"><title>Wskaźnik We 3b</title><desc>Wskaźnik podniesienia pantografu z tablicą L.</desc>
+<rect data-m="1" x="336" y="132" width="8" height="90" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/>
+<rect x="318" y="14" width="44" height="40" fill="#ffffff" stroke="#1a1c1e" stroke-width="3"/><text x="340" y="46" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="30" fill="#1a1c1e">L</text>
+<polygon points="340,60 406,126 340,192 274,126" fill="#ffffff" stroke="#8c9196" stroke-width="1.5"/>
+<polygon points="340,64 402,126 340,188 278,126" fill="#1a1c1e"/>
+<polygon points="340,70 396,126 340,182 284,126" fill="#1e63c8"/>
+<rect x="334" y="90" width="12" height="72" fill="#ffffff"/>
+</svg>

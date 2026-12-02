@@ -1,0 +1,7 @@
+<svg viewBox="287.0 7.0 106.0 195.0" role="img" xmlns="http://www.w3.org/2000/svg"><title>Wskaźnik W 9 (koniec)</title><desc>Biała tablica, czarny kąt wierzchołkiem w górę.</desc>
+<rect data-m="1" x="336" y="108" width="8" height="83" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/><clipPath id="w9c"><rect x="303" y="23" width="74" height="122"/></clipPath>
+<rect x="300" y="20" width="80" height="128" fill="#ffffff"/>
+<g clip-path="url(#w9c)"><polyline points="303,145 340,23 377,145" fill="none" stroke="#1a1c1e" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="20"/></g>
+<rect x="300" y="20" width="80" height="128" fill="none" stroke="#1a1c1e" stroke-width="6"/>
+
+</svg>

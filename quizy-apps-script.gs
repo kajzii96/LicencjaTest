@@ -22,7 +22,11 @@ const INDEX_SHEET = 'Spis';
 const GAMES_SHEET = 'Gry';
 const GRADES_SHEET = 'Oceny';
 const SCALE_SHEET = 'Skala ocen';
-const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET];
+const SETS_SHEET = 'Zestawy';
+const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET, SETS_SHEET];
+// Baza pytań z testu na licencję (arkusz „Wynik test licencja”, karta „Baza”) – źródło dla generatora testów.
+const BAZA_ID = '1l2LTKez0BdKt-kFGINfKYqGGX_YqJKQap_4ir7upme0';
+const BAZA_SHEET = 'Baza';
 const MAX_Q = 50;
 const FIXED = ['Kod gry', 'Data', 'Pseudonim', 'Wynik', 'Poprawne', 'Postęp']; // kolumny A–F
 const Q0 = FIXED.length + 1;                                                   // pierwsza kolumna pytań (G)
@@ -88,27 +92,28 @@ function sheet_(name, create, n) {
 }
 
 /* ---------- rejestr gier (karta „Gry”) ---------- */
-const G = { code: 0, quiz: 1, label: 2, created: 3, until: 4, status: 5, players: 6 };
+const G = { code: 0, quiz: 1, label: 2, created: 3, until: 4, status: 5, players: 6, set: 7 };
 
 function gamesSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName(GAMES_SHEET);
   if (!s) {
     s = ss.insertSheet(GAMES_SHEET, Math.min(1, ss.getSheets().length));
-    s.getRange(1, 1, 1, 7).setValues([['Kod gry', 'Quiz', 'Klasa / opis', 'Utworzono', 'Ważna do', 'Status', 'Graczy']])
+    s.getRange(1, 1, 1, 8).setValues([['Kod gry', 'Quiz', 'Klasa / opis', 'Utworzono', 'Ważna do', 'Status', 'Graczy', 'Zestaw']])
       .setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
     s.setFrozenRows(1);
     s.getRange('A:A').setNumberFormat('@');
     s.getRange('D:E').setNumberFormat('dd.MM.yyyy HH:mm');
     s.setColumnWidth(2, 220); s.setColumnWidth(3, 140); s.setColumnWidths(4, 2, 130);
   }
+  if (s.getRange(1, 8).getValue() !== 'Zestaw') s.getRange(1, 8).setValue('Zestaw').setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
   return s;
 }
 
 function findGame_(code) {
   const s = gamesSheet_(), last = s.getLastRow();
   if (last < 2 || !/^\d{4}(\d{2})?$/.test(code)) return null;
-  const rows = s.getRange(2, 1, last - 1, 7).getValues();
+  const rows = s.getRange(2, 1, last - 1, 8).getValues();
   for (let i = rows.length - 1; i >= 0; i--) {
     if (String(rows[i][G.code]) === code) return { row: i + 2, r: rows[i], s };
   }
@@ -138,7 +143,7 @@ function createGame_(d) {
   let code;
   do { code = String(1000 + Math.floor(Math.random() * 9000)); } while (used.indexOf(code) >= 0 && used.length < 8990);
   const now = new Date(), until = new Date(now.getTime() + GAME_HOURS * 3600e3);
-  s.appendRow([code, quiz, clean_(d.label, 40), now, until, 'aktywna', 0]);
+  s.appendRow([code, quiz, clean_(d.label, 40), now, until, 'aktywna', 0, clean_(d.set, 20)]);
   return { ok: true, code, until: until.toISOString() };
 }
 
@@ -183,7 +188,10 @@ function gameInfo_(g, quiz) {
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
-  if (d.action !== 'create' && d.action !== 'end' && d.action !== 'live_save') return answer_(d);
+  if (d.action === 'answer2') return json_(answer2_(d));
+  if (d.action === 'self_q') return json_(selfQuestions_(d));
+  const PIN_ACTIONS = ['create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get'];
+  if (PIN_ACTIONS.indexOf(d.action) < 0) return json_(answer_(d));
   try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
   catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
   const lock = LockService.getScriptLock();
@@ -192,6 +200,10 @@ function doPost(e) {
     if (d.action === 'create') return json_(createGame_(d));
     if (d.action === 'end') return json_(endGame_(d));
     if (d.action === 'live_save') return json_(liveSave_(d));
+    if (d.action === 'bank') return json_(bank_());
+    if (d.action === 'set_save') return json_(setSave_(d));
+    if (d.action === 'set_list') return json_(setList_());
+    if (d.action === 'set_get') return json_(setGet_(d.id));
   } catch (err) {
     return json_({ ok: false, reason: 'error', msg: String(err.message || err) });
   } finally {
@@ -199,20 +211,21 @@ function doPost(e) {
   }
 }
 
-function answer_(d) {
+function answer_(d, grade) {
   const name = quizName_(d.quiz);
+  let res = { ok: true };
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const g = findGame_(clean_(d.code, 4));
     const st = gameState_(g, name);
-    if (st !== 'active') return json_({ ok: false, reason: st });
+    if (st !== 'active') return ({ ok: false, reason: st });
 
     const s = sheet_(name, true, Math.max(1, Math.min(MAX_Q, Number(d.n) || 10)));
     const n = qCount_(s), idCol = FIXED.length + n + 2;
     const q = Math.max(1, Math.min(n, Number(d.q) || 1));
     const pid = clean_(d.pid, 40);
-    const pts = d.ok ? Math.max(1, Math.min(1500, Number(d.pts) || 0)) : 0;
+    let pts = d.ok ? Math.max(1, Math.min(1500, Number(d.pts) || 0)) : 0;
     const sec = Math.max(0, Number(d.sec) || 0);
 
     const last = s.getLastRow();
@@ -230,7 +243,8 @@ function answer_(d) {
     const rng = s.getRange(row, 1, 1, idCol - 1);
     const v = rng.getValues()[0];
     const qi = Q0 - 1 + q - 1;
-    if (v[qi] !== '' && v[qi] !== null) return json_({ ok: true, dup: true }); // liczy się pierwsza odpowiedź
+    if (v[qi] !== '' && v[qi] !== null) return (grade ? Object.assign({ dup: true }, grade(v, qi, true)) : { ok: true, dup: true }); // liczy się pierwsza odpowiedź
+    if (grade) { res = grade(v, qi, false); pts = res.pts; }
     v[qi] = pts;
     const answers = v.slice(Q0 - 1, Q0 - 1 + n).filter(x => x !== '' && x !== null);
     const prevAvg = Number(v[Q0 - 1 + n]) || 0;
@@ -239,10 +253,11 @@ function answer_(d) {
     v[5] = answers.length + '/' + n;                                     // Postęp
     v[Q0 - 1 + n] = Math.round(((prevAvg * (answers.length - 1)) + sec) / answers.length * 10) / 10;
     rng.setValues([v]);
+    if (grade) res.total = v[3];
   } finally {
     lock.releaseLock();
   }
-  return json_({ ok: true });
+  return (res);
 }
 
 function doGet(e) {
@@ -393,4 +408,106 @@ function rebuildGrades_() {
   const rule = (v, bg) => SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(v).setBackground(bg).setRanges([gr]).build();
   o.setConditionalFormatRules([rule(6, '#f6d36b'), rule(5, '#b7e1cd'), rule(4, '#d9ead3'), rule(3, '#fff2cc'), rule(2, '#fce5cd'), rule(1, '#f4c7c3')]);
   return out.length;
+}
+
+
+/* =====================================================================
+ *  GENERATOR TESTÓW: baza pytań (arkusz testu na licencję) i zestawy
+ * ===================================================================== */
+function bank_() {
+  const sh = SpreadsheetApp.openById(BAZA_ID).getSheetByName(BAZA_SHEET);
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues();
+  const out = [];
+  v.forEach(r => {
+    if (!r[0] || String(r[10]).trim().toUpperCase() !== 'TAK') return;      // tylko Aktywne = TAK
+    out.push({ id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), img: String(r[3] || ''),
+      ok: String(r[4]), bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x),
+      nm: String(r[8]).trim().toUpperCase() === 'TAK', gr: String(r[9] || ''), pod: String(r[12] || '') });
+  });
+  return { ok: true, n: out.length, q: out };
+}
+
+function setsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(SETS_SHEET);
+  if (!s) {
+    s = ss.insertSheet(SETS_SHEET);
+    s.getRange(1, 1, 1, 6).setValues([['ID', 'Nazwa', 'Utworzono', 'Pytań', 'Bazy', 'Dane (nie edytować)']])
+      .setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+    s.setFrozenRows(1); s.setColumnWidth(2, 220); s.setColumnWidth(5, 260); s.setColumnWidth(6, 120);
+  }
+  return s;
+}
+
+function setSave_(d) {
+  const set = d.set || {};
+  const qs = Array.isArray(set.q) ? set.q.slice(0, MAX_Q) : [];
+  if (qs.length < 1) return { ok: false, msg: 'Zestaw nie ma pytań.' };
+  let name = quizName_(set.name);
+  const s = setsSheet_();
+  const names = s.getLastRow() > 1 ? s.getRange(2, 2, s.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+  let base = name, k = 2;
+  while (names.indexOf(name) >= 0) name = (base + ' (' + (k++) + ')').slice(0, 50);
+  const id = 'Z' + Date.now().toString(36);
+  const clean = qs.map(x => ({ id: clean_(x.id, 12), q: String(x.q).slice(0, 600), img: clean_(x.img, 60),
+    a: (x.a || []).slice(0, 4).map(t => String(t).slice(0, 400)), c: Number(x.c) || 0, e: String(x.e || '').slice(0, 600) }));
+  const data = { id, name, times: set.times || null, banks: set.banks || [], q: clean };
+  s.appendRow([id, name, new Date(), clean.length, (set.banks || []).join(', '), JSON.stringify(data)]);
+  return { ok: true, id, name };
+}
+
+function setList_() {
+  const s = setsSheet_();
+  if (s.getLastRow() < 2) return { ok: true, sets: [] };
+  const v = s.getRange(2, 1, s.getLastRow() - 1, 5).getValues();
+  return { ok: true, sets: v.filter(r => r[0]).map(r => ({ id: String(r[0]), name: String(r[1]), created: r[2], n: Number(r[3]) || 0, banks: String(r[4]) })).reverse() };
+}
+
+function loadSet_(id) {
+  id = clean_(id, 20);
+  if (!id) return null;
+  const cache = CacheService.getScriptCache(), hit = cache.get('set_' + id);
+  if (hit) return JSON.parse(hit);
+  const s = setsSheet_();
+  if (s.getLastRow() < 2) return null;
+  const ids = s.getRange(2, 1, s.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
+  const at = ids.indexOf(id);
+  if (at < 0) return null;
+  const raw = String(s.getRange(at + 2, 6).getValue());
+  try { cache.put('set_' + id, raw, 21600); } catch (_) {}
+  return JSON.parse(raw);
+}
+
+function setGet_(id) {
+  const set = loadSet_(id);
+  return set ? { ok: true, set } : { ok: false, msg: 'Nie ma takiego zestawu.' };
+}
+
+/** Pytania gry „we własnym tempie” z zestawu – BEZ klucza odpowiedzi. */
+function selfQuestions_(d) {
+  const g = findGame_(clean_(d.code, 4));
+  if (!g || !g.r[G.set]) return { ok: false, reason: 'none' };
+  const st = gameState_(g, String(g.r[G.quiz]));
+  if (st !== 'active') return { ok: false, reason: st };
+  const set = loadSet_(g.r[G.set]);
+  if (!set) return { ok: false, reason: 'none' };
+  return { ok: true, name: set.name, label: String(g.r[G.label]), q: set.q.map(x => ({ q: x.q, img: x.img, a: x.a })) };
+}
+
+/** Odpowiedź w grze z zestawu: serwer sprawdza poprawność i liczy punkty (czas 20 s, bonus za serię). */
+function answer2_(d) {
+  const g = findGame_(clean_(d.code, 4));
+  if (!g || !g.r[G.set]) return { ok: false, reason: 'none' };
+  const set = loadSet_(g.r[G.set]);
+  if (!set) return { ok: false, reason: 'none' };
+  const qi = Math.max(1, Math.min(set.q.length, Number(d.q) || 1)) - 1, item = set.q[qi];
+  const a = Number(d.a), s0 = Number(d.sec), sec = isNaN(s0) ? 20 : Math.max(0.5, Math.min(20, s0));
+  const right = a === item.c;
+  return answer_(Object.assign({}, d, { quiz: set.name, n: set.q.length, q: qi + 1, sec }), (v, col, dup) => {
+    if (dup) return { ok: true, right: Number(v[col]) > 0, c: item.c, e: item.e, pts: Number(v[col]) || 0 };
+    let streak = 0;                                              // seria wcześniejszych dobrych odpowiedzi
+    for (let i = col - 1; i >= Q0 - 1 && Number(v[i]) > 0; i--) streak++;
+    const pts = right ? Math.round(1000 * (1 - sec / 20 / 2)) + Math.min(streak, 5) * 100 : 0;
+    return { ok: true, right, c: item.c, e: item.e, pts, streak: right ? streak + 1 : 0 };
+  });
 }

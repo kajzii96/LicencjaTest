@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generator testów</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="quiz.css">
+<style>
+.wrap{max-width:1240px}
+.card{background:var(--panel);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+.layout{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+.banks{display:grid;gap:6px;margin:10px 0}
+.bank{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer;border:2px solid transparent}
+.bank:hover{border-color:var(--rail)}
+.bank input{width:20px;height:20px;flex:none;accent-color:var(--red)}
+.bank .nm{flex:1;font-weight:600}
+.bank .ct{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;white-space:nowrap}
+.bank.off{opacity:.45}
+.field{display:grid;gap:6px;margin-top:14px}
+.field label{font-weight:700;font-size:14px}
+.rng{display:flex;gap:12px;align-items:center}
+.rng input[type=range]{flex:1;max-width:none;padding:0;accent-color:var(--red)}
+.rng b{font-size:28px;font-stretch:125%;min-width:2ch;text-align:right}
+select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px solid var(--rail);background:var(--panel);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qlist{display:grid;gap:10px;margin-top:14px}
+.qi{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;align-items:start;border:1px solid var(--rail);border-radius:14px;padding:12px}
+.qi .nr{font-weight:800;font-stretch:125%;font-size:20px}
+.qi .tx{font-weight:700}
+.qi .meta2{font-size:13px;color:var(--mut);margin-top:4px}
+.qi ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.qi li.ok{color:#1d7f45;font-weight:700}
+.qi .th{background:#fff;border-radius:8px;padding:4px;height:70px;display:inline-flex;margin-top:6px}
+.qi .th img{height:100%}
+.qi li img{height:40px;vertical-align:middle;background:#fff;border-radius:4px}
+.sets{display:grid;gap:8px;margin-top:10px}
+.set{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--rail);border-radius:12px;padding:10px 12px}
+.set .nm{font-weight:700;flex:1 1 220px}
+.set .ct{color:var(--mut);font-size:13px;flex:1 1 100%}
+.btn.sm{font-size:14px;padding:8px 12px;min-height:38px}
+.done{background:#e6f4ea;color:#14532d;border-radius:14px;padding:14px 16px;margin-top:14px;display:none}
+.done.on{display:block}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="screen on" id="sLogin">
+    <div class="start">
+      <h1>Generator testów</h1>
+      <p class="mut" style="margin:0;max-width:62ch">Losuje test z bazy pytań testu na licencję (arkusz „Wynik test licencja”, karta „Baza” – tylko pytania z „Aktywne = TAK”). Zestaw zapisujesz pod nazwą i uruchamiasz jako grę na żywo albo „we własnym tempie”.</p>
+      <div style="width:100%;max-width:340px"><label for="pin" class="small" style="font-weight:700">Hasło prowadzącego</label><input id="pin" type="password" autocomplete="current-password"></div>
+      <p class="err" id="loginErr"></p>
+      <button class="btn" id="loginBtn">Wczytaj bazę pytań</button>
+    </div>
+  </section>
+
+  <section class="screen" id="sGen">
+    <div class="layout">
+      <div class="card">
+        <h2 style="font-size:24px">1. Bazy pytań</h2>
+        <p class="small mut" style="margin:4px 0 0" id="bankInfo"></p>
+        <div class="banks" id="banks"></div>
+        <div class="field"><label for="n">2. Liczba pytań</label><div class="rng"><input type="range" id="n" min="10" max="20" value="10"><b id="nv">10</b></div></div>
+        <div class="field"><label>3. Czasy w grze na żywo</label>
+          <div class="two"><select id="tRead" aria-label="Czytanie pytania"></select><select id="tAns" aria-label="Czas na odpowiedź"></select></div>
+          <span class="small mut">czytanie pytania · czas na odpowiedź („we własnym tempie” zawsze 20 s)</span></div>
+        <p class="err" id="genErr"></p>
+        <button class="btn" id="genBtn" style="width:100%">Losuj test</button>
+      </div>
+      <div class="card">
+        <div class="meta" style="margin:0"><h2 style="font-size:24px">Podgląd testu</h2><span class="small mut" id="pvInfo">Zaznacz bazy i kliknij „Losuj test”.</span></div>
+        <div class="qlist" id="qlist"></div>
+        <div id="saveBox" style="display:none;margin-top:16px">
+          <div class="field"><label for="setName">Nazwa zestawu (= nazwa karty w arkuszu)</label><input id="setName" maxlength="50" style="max-width:none"></div>
+          <div class="modes" style="margin-top:12px"><button class="btn" id="saveBtn">Zapisz zestaw</button><button class="btn ghost" id="regenBtn">Losuj od nowa</button></div>
+          <p class="err" id="saveErr"></p>
+          <div class="done" id="done"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h2 style="font-size:24px">Zapisane zestawy</h2>
+      <div class="sets" id="sets"><p class="mut">Ładowanie…</p></div>
+    </div>
+  </section>
+</div>
+
+<script src="../quizy-config.js"></script>
+<script>
+{
+const API = window.QUIZ_API || '', R = '../quizy-wspolne/rysunki/', $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const num = id => Number((id.match(/\d+/) || [0])[0]);
+const BANKS = [
+  { k: 'sem', name: 'Semafory, tarcze ostrzegawcze, Sr', m: id => /^SYG-1\d\d$/.test(id) },
+  { k: 'zas', name: 'Sygnalizacja – zasady ogólne', m: id => /^SYG-2\d\d$/.test(id) },
+  { k: 'syg', name: 'Sygnały ręczne, manewrowe, na pociągu i inne', m: id => /^SYG-3\d\d$/.test(id) },
+  { k: 'w21', name: 'W 21, W 24 i wskaźniki ETCS', m: id => /^WSK-/.test(id) && num(id) <= 12 },
+  { k: 'wsk', name: 'Wskaźniki W 1 – W 36', m: id => /^WSK-/.test(id) && num(id) >= 13 && num(id) <= 69 },
+  { k: 'we', name: 'Wskaźniki We i Wz', m: id => /^WSK-/.test(id) && num(id) >= 70 && num(id) <= 87 },
+  { k: 'p18', name: '§ 18 – S 1a, W 21wg, Pc 5-LHS', m: id => /^WSK-/.test(id) && num(id) >= 88 },
+  { k: 'rad', name: 'Radiołączność (Ir-5, Ir-5a)', m: id => /^RAD-/.test(id) },
+  { k: 'inf', name: 'Infrastruktura (Ir-1, Id-1)', m: id => /^INF-/.test(id) },
+  { k: 'ruch', name: 'Prowadzenie ruchu (Ir-1)', m: id => /^RUCH-/.test(id) },
+  { k: 'man', name: 'Manewry (Ir-9)', m: id => /^MAN-/.test(id) },
+  { k: 'poj', name: 'Pojazdy, hamulce, ETCS (Ir-1, Ir-1b)', m: id => /^POJ-/.test(id) },
+  { k: 'zag', name: 'Zagrożenia i wypadki (Ir-8, Ir-1)', m: id => /^ZAG-/.test(id) },
+  { k: 'spec', name: 'Specyfika pracy maszynisty, licencja', m: id => /^SPEC-/.test(id) },
+  { k: 'tech', name: 'Organizacja ruchu, pracownicy', m: id => /^TECH-/.test(id) },
+  { k: 'inne', name: 'Pozostałe', m: () => true }
+];
+let pin = '', bank = [], have = new Set(), test = [], saved = null;
+
+async function post(o) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) });
+  return r.json();
+}
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+const bankOf = q => BANKS.find(b => b.m(q.id)).k;
+const isImg = t => /\.svg$/i.test(t);
+const usable = q => (!q.img || have.has(q.img)) && [q.ok, ...q.bad].every(a => !isImg(a) || have.has(a)) && q.bad.length >= 1;
+
+/* ---------- logowanie i wczytanie bazy ---------- */
+async function login() {
+  pin = $('pin').value; $('loginErr').textContent = '';
+  if (!pin) return void ($('loginErr').textContent = 'Wpisz hasło prowadzącego.');
+  $('loginBtn').disabled = true; $('loginErr').textContent = 'Wczytuję bazę pytań z arkusza…';
+  try {
+    const [j, lista] = await Promise.all([post({ action: 'bank', pin }), fetch(R + 'lista.json').then(r => r.json()).catch(() => [])]);
+    if (!j.ok) throw new Error(j.msg || 'Nie udało się wczytać bazy.');
+    bank = j.q; have = new Set(lista);
+    try { sessionStorage.setItem('quiz_pin_s', pin); } catch (_) {}
+    renderBanks(); show('sGen'); loadSets();
+  } catch (e) { $('loginErr').textContent = e.message || 'Brak połączenia z arkuszem.'; }
+  finally { $('loginBtn').disabled = false; }
+}
+function renderBanks() {
+  const cnt = {};
+  for (const q of bank) { const k = bankOf(q); cnt[k] = cnt[k] || { all: 0, ok: 0 }; cnt[k].all++; if (usable(q)) cnt[k].ok++; }
+  const total = bank.filter(usable).length;
+  $('bankInfo').textContent = `Aktywnych pytań: ${bank.length}, z czego do losowania: ${total} (pozostałe czekają na rysunki).`;
+  $('banks').innerHTML = BANKS.filter(b => cnt[b.k]).map(b =>
+    `<label class="bank${cnt[b.k].ok ? '' : ' off'}"><input type="checkbox" value="${b.k}"${cnt[b.k].ok ? '' : ' disabled'}><span class="nm">${esc(b.name)}</span><span class="ct">${cnt[b.k].ok}${cnt[b.k].ok < cnt[b.k].all ? ' z ' + cnt[b.k].all : ''}</span></label>`).join('');
+}
+const chosen = () => [...document.querySelectorAll('#banks input:checked')].map(i => i.value);
+
+/* ---------- losowanie ---------- */
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function toItem(q) {
+  let ans = [q.ok, ...q.bad];
+  const nums = ans.map(a => parseFloat(String(a).replace(',', '.').replace(/[^\d.\-]/g, '')));
+  if (q.nm && nums.every(x => !isNaN(x))) ans = ans.map((a, i) => [a, nums[i]]).sort((x, y) => x[1] - y[1]).map(x => x[0]);   // „Nie mieszaj” – liczby rosnąco
+  else ans = shuffle(ans);
+  return { id: q.id, q: q.q, img: q.img, a: ans, c: ans.indexOf(q.ok), e: q.pod ? 'Podstawa: ' + q.pod : '', gr: q.gr };
+}
+function pool() { const ks = chosen(); return bank.filter(q => usable(q) && ks.includes(bankOf(q))); }
+function pick(n, base = []) {
+  const usedId = new Set(base.map(x => x.id)), usedGr = new Set(base.map(x => x.gr).filter(Boolean)), out = [...base];
+  for (const q of shuffle(pool())) {
+    if (out.length >= n) break;
+    if (usedId.has(q.id) || (q.gr && usedGr.has(q.gr))) continue;
+    out.push(toItem(q)); usedId.add(q.id); if (q.gr) usedGr.add(q.gr);
+  }
+  return out;
+}
+function generate() {
+  $('genErr').textContent = ''; saved = null; $('done').className = 'done';
+  if (!chosen().length) return void ($('genErr').textContent = 'Zaznacz co najmniej jedną bazę.');
+  const n = Number($('n').value);
+  test = pick(n);
+  if (test.length < n) $('genErr').textContent = `W zaznaczonych bazach jest tylko ${test.length} pytań do wylosowania (z uwzględnieniem grup). Zaznacz więcej baz albo zmniejsz liczbę pytań.`;
+  if (!$('setName').value) $('setName').value = BANKS.filter(b => chosen().includes(b.k)).map(b => b.name.split(/[ ,(–]/)[0]).slice(0, 2).join(' + ') + ' ' + new Date().toLocaleDateString('pl-PL');
+  renderTest();
+}
+function swap(i) {
+  const rest = test.filter((_, k) => k !== i);
+  const one = pick(rest.length + 1, rest).slice(rest.length)[0];
+  if (!one) return void ($('genErr').textContent = 'Brak innych pytań do wymiany w zaznaczonych bazach.');
+  test[i] = one; saved = null; $('done').className = 'done'; renderTest();
+}
+function ansHtml(a) { return isImg(a) ? `<img src="${esc(R + a)}" alt="${esc(a)}">` : esc(a); }
+function renderTest() {
+  $('pvInfo').textContent = test.length ? `${test.length} pytań` : '';
+  $('qlist').innerHTML = test.map((x, i) => `<div class="qi"><span class="nr">${i + 1}.</span><div><div class="tx">${esc(x.q)}</div>
+    ${x.img ? `<span class="th"><img src="${esc(R + x.img)}" alt=""></span>` : ''}
+    <ul>${x.a.map((a, k) => `<li class="${k === x.c ? 'ok' : ''}">${k === x.c ? '✓ ' : ''}${ansHtml(a)}</li>`).join('')}</ul>
+    <div class="meta2">${esc(x.id)}${x.e ? ' · ' + esc(x.e) : ''}</div></div>
+    <button class="btn ghost sm" data-i="${i}">Wymień</button></div>`).join('');
+  $('saveBox').style.display = test.length ? '' : 'none';
+}
+
+/* ---------- zapis i lista zestawów ---------- */
+const cleanName = s => String(s).replace(/[^\p{L}\p{N} \-–_.()]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 50);
+async function save() {
+  const name = cleanName($('setName').value);
+  $('saveErr').textContent = '';
+  if (name.length < 3) return void ($('saveErr').textContent = 'Wpisz nazwę zestawu (min. 3 znaki: litery, cyfry, spacje, - _ . ( )).');
+  $('saveBtn').disabled = true; $('saveErr').textContent = 'Zapisuję…';
+  try {
+    const set = { name, banks: BANKS.filter(b => chosen().includes(b.k)).map(b => b.name), times: { czytanie: Number($('tRead').value), odpowiedz: Number($('tAns').value) },
+      q: test.map(x => ({ id: x.id, q: x.q, img: x.img, a: x.a, c: x.c, e: x.e })) };
+    const j = await post({ action: 'set_save', pin, set });
+    if (!j.ok) throw new Error(j.msg || 'Nie udało się zapisać.');
+    saved = j; $('saveErr').textContent = '';
+    $('done').className = 'done on';
+    $('done').innerHTML = `✓ Zapisano zestaw „${esc(j.name)}”. ${links(j.id)}`;
+    loadSets();
+  } catch (e) { $('saveErr').textContent = e.message || 'Brak połączenia z arkuszem.'; }
+  finally { $('saveBtn').disabled = false; }
+}
+const links = id => `<span style="display:inline-flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a class="btn sm" style="text-decoration:none" href="na-zywo.html?zestaw=${encodeURIComponent(id)}">Gra na żywo</a><a class="btn ghost sm" style="text-decoration:none" href="prowadzacy.html?zestaw=${encodeURIComponent(id)}">We własnym tempie</a></span>`;
+async function loadSets() {
+  try {
+    const j = await post({ action: 'set_list', pin });
+    if (!j.ok) throw new Error(j.msg);
+    $('sets').innerHTML = j.sets.length ? j.sets.map(s => `<div class="set"><span class="nm">${esc(s.name)}</span>${links(s.id)}<span class="ct">${s.n} pytań · ${esc(s.banks)} · ${esc(new Date(s.created).toLocaleDateString('pl-PL'))}</span></div>`).join('') : '<p class="mut">Nie masz jeszcze zapisanych zestawów.</p>';
+  } catch (_) { $('sets').innerHTML = '<p class="err">Nie udało się wczytać listy zestawów.</p>'; }
+}
+
+/* ---------- start ---------- */
+const opt = (vals, sel) => vals.map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${v} s</option>`).join('');
+$('tRead').innerHTML = opt([5, 8, 10, 15, 20], 8);
+$('tAns').innerHTML = opt([10, 15, 20, 30], 20);
+$('n').oninput = () => { $('nv').textContent = $('n').value; };
+$('loginBtn').onclick = login;
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('genBtn').onclick = generate;
+$('regenBtn').onclick = generate;
+$('saveBtn').onclick = save;
+$('qlist').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) swap(Number(b.dataset.i)); };
+try { const p = sessionStorage.getItem('quiz_pin_s'); if (p) $('pin').value = p; } catch (_) {}
+}
+</script>
+</body>
+</html>

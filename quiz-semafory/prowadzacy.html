@@ -94,7 +94,8 @@ tr.p1 .place{background:#c98f00}tr.p2 .place{background:#8a8d94}tr.p3 .place{bac
 <script src="../quizy-config.js"></script>
 <script src="pytania.js"></script>
 <script>
-{
+(async () => {
+if (window.QUIZ_READY) { try { await window.QUIZ_READY; } catch (e) { document.body.innerHTML = '<p style="padding:24px;font:18px sans-serif"></p>'; document.body.firstChild.textContent = e.message || String(e); return; } }
 const Q=window.QUIZ_Q, QID=window.QUIZ_ID, API=window.QUIZ_API||'', $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let code='',timer=null,top5=false,hidden=false,last=null;
@@ -143,7 +144,7 @@ async function post(o){const r=await fetch(API,{method:'POST',headers:{'Content-
 $('newGame').onclick=async()=>{
   const pin=$('pin').value;if(!pin){$('setupErr').textContent='Wpisz hasło prowadzącego.';return}
   $('newGame').disabled=true;$('setupErr').textContent='Zakładam grę…';
-  try{const j=await post({action:'create',quiz:QID,pin,label:$('label').value.trim()});
+  try{const j=await post({action:'create',quiz:QID,pin,label:$('label').value.trim(),set:window.QUIZ_SET_ID||''});
     if(!j.ok){$('setupErr').textContent=j.msg||'Nie udało się założyć gry.';return}
     try{if($('remember').checked)localStorage.setItem('quiz_pin',pin);else localStorage.removeItem('quiz_pin')}catch(_){}
     $('setupErr').textContent='';pinMem=pin;if(!$('remember').checked)$('pin').value='';openGame(j.code);
@@ -164,7 +165,10 @@ $('back').onclick=()=>{clearInterval(timer);show('sSetup')};
 $('top5').onclick=()=>{top5=!top5;$('top5').textContent=top5?'Pokaż wszystkich':'Pokaż tylko TOP 5';render()};
 $('hideNames').onclick=()=>{hidden=!hidden;$('hideNames').textContent=hidden?'Pokaż wyniki':'Ukryj wyniki';render()};
 try{const c=localStorage.getItem(QID+'|teacher_code');if(c)$('oldCode').value=c;const p=localStorage.getItem('quiz_pin');if(p){$('pin').value=p;$('remember').checked=true}}catch(_){}
-}
+if(window.QUIZ_PIN)$('pin').value=window.QUIZ_PIN;
+if(window.QUIZ_SET_ID){$('projLink').style.display='none'}
+document.querySelectorAll('a[href="na-zywo.html"]').forEach(a=>a.href='na-zywo.html'+location.search);
+})();
 </script>
 </body>
 </html>

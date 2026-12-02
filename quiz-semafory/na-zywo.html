@@ -63,6 +63,9 @@ label{font-weight:700;font-size:14px}
 .qbody.wi .tiles.compact .tile{min-height:0}
 .qbody.wi .tiles{margin-top:0;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr}
 .qbody.wi .tile{min-height:clamp(64px,10vh,110px)}
+.tile .aimg{background:#fff;border-radius:10px;padding:6px;display:flex;height:clamp(110px,22vh,230px)}
+.tiles.compact .tile .aimg{height:clamp(90px,17vh,180px)}
+.tile .aimg img{height:100%;width:auto}
 .expl{margin-top:16px;background:var(--panel);border-radius:16px;padding:16px 20px;font-size:clamp(16px,1.5vw,21px);max-width:none;display:none}
 .expl.on{display:block;animation:fade .4s}
 .tiles.compact .tile{min-height:0;padding:10px 18px;gap:12px}
@@ -201,7 +204,8 @@ label{font-weight:700;font-size:14px}
 <script src="../quizy-wspolne/filtr.js"></script>
 <script src="pytania.js"></script>
 <script>
-{
+(async () => {
+if (window.QUIZ_READY) { try { await window.QUIZ_READY; } catch (e) { document.body.innerHTML = '<p style="padding:24px;font:18px sans-serif"></p>'; document.body.firstChild.textContent = e.message || String(e); return; } }
 const Q = window.QUIZ_Q, QID = window.QUIZ_ID, API = window.QUIZ_API || '', AV = window.AWATARY, RT = window.RT;
 const LV = window.QUIZ_LIVE || {};
 const T = { intro: (LV.czytanie || 5) * 1000, q: (LV.odpowiedz || 10) * 1000, reveal: 5000, board: 5000 };   // czasy faz [ms]
@@ -217,6 +221,7 @@ const nickOf = (p, uid) => NickFilter.safe(p && p.nick, 'Gracz ' + String(uid).s
 
 let code = '', pw = '', label = '', players = {}, state = null, timers = [], tick = null, unsubA = null, answers = {}, prevRank = {}, pauseAfter = false, armedKick = null;
 const G = () => 'games/' + code;
+const withKod = c => { const p = new URLSearchParams(location.search); if (c) p.set('kod', c); else p.delete('kod'); const q = p.toString(); return location.pathname + (q ? '?' + q : ''); };
 
 $('quizName').textContent = QID;
 function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); $('ctrl').style.display = ['vIntro', 'vQ', 'vBoard'].includes(id) ? 'flex' : 'none'; }
@@ -245,7 +250,7 @@ async function createGame() {
   for (let i = 0; i < 20; i++) { c = String(100000 + Math.floor(Math.random() * 900000)); if (!(await RT.get('games/' + c + '/meta'))) break; }
   code = c;
   await RT.set(G(), { meta: { quiz: QID, label, n: Q.length, status: 'lobby', created: RT.TS, host: RT.uid, times: { intro: T.intro, q: T.q } }, state: { phase: 'lobby', q: 0, qk: '' } });
-  history.replaceState(null, '', '?kod=' + code);
+  history.replaceState(null, '', withKod(code));
   await openGame(code);
 }
 async function openGame(c) {
@@ -254,7 +259,7 @@ async function openGame(c) {
   if (!meta || meta.quiz !== QID) throw new Error('Nie ma takiej gry w tym quizie.');
   label = meta.label || '';
   if (meta.times) { T.intro = meta.times.intro || T.intro; T.q = meta.times.q || T.q; }
-  history.replaceState(null, '', '?kod=' + code);
+  history.replaceState(null, '', withKod(code));
   $('code').textContent = code.slice(0, 3) + ' ' + code.slice(3);
   $('lbl').textContent = label;
   $('corner').innerHTML = 'Kod: <b>' + esc(code.slice(0, 3) + ' ' + code.slice(3)) + '</b>';
@@ -448,7 +453,8 @@ function showIntro(s) {
 }
 function drawTiles(q) {
   $('tiles').className = 'tiles';
-  $('tiles').innerHTML = Q[q].a.map((a, k) => `<div class="tile k${k}">${SH[k]}<span>${esc(a)}</span><span class="n"></span><i class="fill"></i></div>`).join('');
+  const ans = a => /\.svg$/i.test(a) ? `<span class="aimg"><img src="${esc((window.QUIZ_IMG_BASE || '') + a)}" alt=""></span>` : `<span>${esc(a)}</span>`;
+  $('tiles').innerHTML = Q[q].a.map((a, k) => `<div class="tile k${k}">${SH[k]}${ans(a)}<span class="n"></span><i class="fill"></i></div>`).join('');
 }
 function showQuestion(s) {
   show('vQ'); $('expl').className = 'expl';
@@ -535,7 +541,7 @@ $('skipBtn').onclick = () => {
 let endArmed = false;
 $('endBtn').onclick = () => { if (!endArmed) { endArmed = true; $('endBtn').textContent = 'Na pewno? Kliknij znowu'; setTimeout(() => { endArmed = false; $('endBtn').textContent = 'Zakończ grę'; }, 4000); return; } finish(); };
 $('saveBtn').onclick = saveSheet;
-$('newBtn').onclick = () => { location.href = location.pathname; };
+$('newBtn').onclick = () => { location.href = withKod(''); };
 { // wybór czasów: domyślne z pytania.js (QUIZ_LIVE) albo ostatnio użyte dla tego quizu
   let last = null; try { last = JSON.parse(localStorage.getItem(QID + '|times')); } catch (_) {}
   const r0 = last ? last[0] / 1000 : T.intro / 1000, a0 = last ? last[1] / 1000 : T.q / 1000;
@@ -544,7 +550,9 @@ $('newBtn').onclick = () => { location.href = location.pathname; };
   $('tAns').innerHTML = opt([10, 15, 20, 30], a0);
 }
 if (new URLSearchParams(location.search).get('kod')) { $('labelBox').style.display = 'none'; $('loginBtn').textContent = 'Wznów grę'; }
-}
+if (window.QUIZ_PIN) $('pw').value = window.QUIZ_PIN;
+document.querySelectorAll('a[href="prowadzacy.html"]').forEach(a => { a.href = 'prowadzacy.html' + location.search.replace(/[?&]kod=\d+/, ''); });
+})();
 </script>
 </body>
 </html>

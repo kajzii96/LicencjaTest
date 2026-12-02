@@ -1,0 +1,7 @@
+<svg viewBox="263.0 9.0 154.0 184.0" role="img" xmlns="http://www.w3.org/2000/svg"><title>Wskaźnik We 10c</title><desc>Wskaźnik zmiany systemu zasilania: 15 (wjazd do obszaru).</desc>
+<rect data-m="1" x="336" y="92" width="8" height="90" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/>
+<polygon points="340,20 406,86 340,152 274,86" fill="#ffffff" stroke="#8c9196" stroke-width="1.5"/>
+<polygon points="340,24 402,86 340,148 278,86" fill="#1a1c1e"/>
+<polygon points="340,30 396,86 340,142 284,86" fill="#1e63c8"/>
+<text x="340" y="84" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="26" fill="#ffffff">15</text><path d="M322 98 q4.5 -7 9 0 t9 0 t9 0 t9 0" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg viewBox="283.5 7.5 113.0 193.5" role="img" xmlns="http://www.w3.org/2000/svg"><title>Wskaźnik W 33</title><desc>Biała tablica z symbolem słuchawki, napisem GSM-R i skrótem PL w elipsie.</desc>
+<rect data-m="1" x="336" y="106" width="8" height="84" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/><rect x="296" y="20" width="88" height="124" fill="#ffffff" stroke="#1a1c1e" stroke-width="5"/>
+<path d="M318 40 L330 36 L336 50 L328 56 Q332 70 346 78 L352 70 L366 78 L362 90 Q336 94 318 40 Z" fill="#1a1c1e"/>
+<text x="340" y="114" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="20" fill="#1a1c1e">GSM-R</text>
+<ellipse cx="340" cy="130" rx="18" ry="10" fill="none" stroke="#1a1c1e" stroke-width="2.5"/>
+<text x="340" y="135" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="13" fill="#1a1c1e">PL</text>
+
+</svg>

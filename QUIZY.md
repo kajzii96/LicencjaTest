@@ -42,3 +42,9 @@ Po zmianie skryptu: Wdróż → Zarządzaj wdrożeniami → edytuj → Nowa wers
 
 ## Czasy w grze na żywo
 Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **czas na odpowiedź** (10–30 s). Domyślne wartości dla quizu: `window.QUIZ_LIVE = {czytanie: 10, odpowiedz: 10}` w `pytania.js`; panel pamięta ostatni wybór.
+
+## Generator testów (zestawy z bazy licencyjnej)
+- Strona: `zestawy/generator.html` (hasło prowadzącego). Baza: arkusz „Wynik test licencja”, karta „Baza” – tylko pytania z „Aktywne = TAK”; zmiany w bazie są widoczne od razu.
+- Zaznaczasz bazy (wg prefiksów ID), liczbę pytań 10–20 → losowanie z pilnowaniem kolumny „Grupa” (dwa pytania z tej samej grupy nigdy razem), mieszanie odpowiedzi („Nie mieszaj” = liczby rosnąco), „Wymień” podmienia pojedyncze pytanie.
+- Zestaw zapisuje się w karcie **„Zestawy”** arkusza „Quizy” (z kluczem; nie edytować kolumny „Dane”). Uruchomienie: „Gra na żywo” (`zestawy/na-zywo.html?zestaw=ID`) albo „We własnym tempie” (`zestawy/prowadzacy.html?zestaw=ID`, uczniowie: `zestawy/?kod=`). W trybie własnego tempa klucz zna tylko skrypt – telefon wysyła odpowiedź, skrypt ją sprawdza i liczy punkty.
+- Rysunki: `quizy-wspolne/rysunki/` (przycięte SVG z paczki `sygnaly_svg`), lista dostępnych plików w `lista.json`. Pytania z brakującym rysunkiem generator pomija.

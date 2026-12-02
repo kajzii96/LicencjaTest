@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="quiz.css">
+<style>
+.ans .aimg{background:#fff;border-radius:8px;padding:4px;display:flex;height:clamp(84px,13vh,140px);flex:none}
+.ans .aimg img{height:100%;width:auto}
+.ans.wait{opacity:.85}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="track" aria-hidden="true"><svg id="track"></svg></div>
+
+  <section class="screen on" id="sStart">
+    <div class="start">
+      <h1 id="title">Test</h1>
+      <p class="mut" style="margin:0;max-width:62ch">20 sekund na każde pytanie. Im szybciej odpowiesz, tym więcej punktów (maks. 1000), a seria poprawnych odpowiedzi daje bonus. Twój wynik od razu trafia do rankingu prowadzącego.</p>
+      <div class="row2">
+        <div><label for="code" class="small" style="font-weight:600">Kod gry</label>
+          <input id="code" inputmode="numeric" maxlength="6" placeholder="kod" autocomplete="off" style="max-width:140px;font-size:24px;letter-spacing:.15em;font-weight:800"></div>
+        <div style="flex:1 1 220px"><label for="nick" class="small" style="font-weight:600">Pseudonim</label>
+          <input id="nick" maxlength="16" placeholder="np. Maszynista_07" autocomplete="off"></div>
+      </div>
+      <p class="err" id="err"></p>
+      <div class="modes"><button class="btn" id="goJoin">Dołącz do gry</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="sQ">
+    <div class="meta"><span id="qNum"></span><span id="score"></span></div>
+    <div class="qbox">
+      <h2 id="qText"></h2>
+      <div class="timer" id="timer"><span id="tNum">20</span></div>
+    </div>
+    <div class="qimg" id="qImg"></div>
+    <div class="grid" id="answers"></div>
+    <div class="feedback" id="fb">
+      <div class="big" id="fbTitle"></div>
+      <p id="fbText"></p>
+      <div class="row"><span id="fbPts" style="font-weight:700"></span><button class="btn" id="next">Dalej</button></div>
+    </div>
+    <div class="status" id="net"></div>
+  </section>
+
+  <section class="screen" id="sEnd">
+    <div class="start">
+      <span class="mut" id="endWho"></span>
+      <div class="pts" id="endPts"></div>
+      <h2 id="endTitle"></h2>
+      <p class="mut" id="endSub" style="margin:0"></p>
+    </div>
+    <ul class="list" id="review"></ul>
+  </section>
+</div>
+
+<script src="../quizy-config.js"></script>
+<script src="../quizy-wspolne/filtr.js"></script>
+<script>
+{
+// Tryb „we własnym tempie” dla zestawów z generatora: pytania bez klucza, odpowiedzi sprawdza skrypt arkusza.
+const API = window.QUIZ_API || '', R = '../quizy-wspolne/rysunki/', L = 20, $ = id => document.getElementById(id);
+const SH = [
+ '<svg viewBox="0 0 40 40"><path d="M20 5 36 34H4z" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 40 40"><path d="M20 3 37 20 20 37 3 20z" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" fill="#fff"/></svg>'];
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
+const isImg = t => /\.svg$/i.test(t);
+let Q = [], name = '', game = null, i = 0, score = 0, log = [], t0 = 0, tick = null, done = false, pos = 0;
+
+async function post(o) {
+  for (let k = 0; k < 3; k++) {
+    try { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }); return await r.json(); }
+    catch (_) { $('net').textContent = 'Brak połączenia — ponawiam…'; await new Promise(r => setTimeout(r, 1500)); }
+  }
+  throw new Error('Brak połączenia z serwerem.');
+}
+
+/* ---- tor z pociągiem ---- */
+const trackSvg = $('track');
+function drawTrack() {
+  const W = trackSvg.clientWidth, H = trackSvg.clientHeight; if (!W) return;
+  const n = Math.max(1, Q.length || 10), pad = 28, y = H * 0.62, step = (W - pad * 2) / n; let s = '';
+  for (let x = pad; x < W - pad; x += 14) s += `<rect x="${x}" y="${y - 2}" width="7" height="14" rx="1" fill="var(--rail)" opacity=".5"/>`;
+  s += `<rect x="${pad - 10}" y="${y}" width="${W - pad * 2 + 20}" height="3" fill="var(--rail)"/><rect x="${pad - 10}" y="${y + 8}" width="${W - pad * 2 + 20}" height="3" fill="var(--rail)"/>`;
+  for (let k = 0; k <= n; k++) { const x = pad + k * step;
+    s += `<line x1="${x}" y1="${y - 26}" x2="${x}" y2="${y}" stroke="var(--rail)" stroke-width="2"/><circle cx="${x}" cy="${y - 28}" r="${k == n ? 8 : 5}" fill="${k <= pos ? 'var(--red)' : 'var(--panel)'}" stroke="var(--red)" stroke-width="2"/>`;
+    if (W > 520 && n <= 20 || k % 5 == 0 || k == n) s += `<text x="${x}" y="${H - 2}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--mut)">${k == 0 ? 'START' : k == n ? 'META' : k}</text>`; }
+  const tx = Math.max(2, pad + pos * step - 26);
+  s += `<g transform="translate(${tx},${y - 24})"><rect x="0" y="4" width="46" height="20" rx="4" fill="var(--red)"/><rect x="34" y="0" width="12" height="10" rx="2" fill="var(--red)"/><rect x="37" y="8" width="7" height="7" rx="1" fill="#fff" opacity=".9"/><rect x="5" y="9" width="8" height="6" rx="1" fill="#fff" opacity=".85"/><rect x="16" y="9" width="8" height="6" rx="1" fill="#fff" opacity=".85"/><circle cx="10" cy="26" r="4" fill="#15171c"/><circle cx="36" cy="26" r="4" fill="#15171c"/></g>`;
+  trackSvg.innerHTML = s;
+}
+const ro = new ResizeObserver(drawTrack); ro.observe(trackSvg);
+
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id == id); }
+function saveGame() { if (game) store.set('Z|' + game.code, { pid: game.pid, nick: game.nick, i, score, log }); }
+
+/* ---- pytania ---- */
+function ask() {
+  const q = Q[i]; done = false;
+  $('qNum').textContent = `Pytanie ${i + 1} z ${Q.length}`; $('score').textContent = `${score} pkt`;
+  $('qText').textContent = q.q; scrollTo(0, 0);
+  $('qImg').innerHTML = q.img ? `<img src="${esc(R + q.img)}" alt="">` : ''; $('qImg').style.display = q.img ? '' : 'none';
+  $('answers').className = 'grid';
+  $('answers').innerHTML = q.a.map((a, k) => `<button class="ans k${k}" data-k="${k}">${SH[k]}${isImg(a) ? `<span class="aimg"><img src="${esc(R + a)}" alt=""></span>` : `<span>${esc(a)}</span>`}</button>`).join('');
+  $('fb').className = 'feedback'; $('net').textContent = ''; $('timer').style.display = '';
+  show('sQ'); t0 = performance.now(); clearInterval(tick); tick = setInterval(upd, 100); upd();
+}
+function upd() {
+  const left = Math.max(0, L - (performance.now() - t0) / 1000);
+  $('tNum').textContent = Math.ceil(left); $('timer').style.setProperty('--p', (left / L * 100) + '%');
+  if (left <= 0) answer(null);
+}
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function collapse(k, c) {
+  $('timer').style.display = 'none';
+  const tiles = [...document.querySelectorAll('.ans')], first = new Map(tiles.map(t => [t, t.getBoundingClientRect()]));
+  $('answers').classList.add('answered');
+  for (const t of tiles) { const tk = +t.dataset.k; t.disabled = true; t.classList.remove('wait');
+    if (tk === c) { t.classList.add('ok'); t.style.order = 1; t.insertAdjacentHTML('beforeend', '<span class="tag">✓ poprawna</span>'); }
+    else if (tk === k) { t.classList.add('mine'); t.style.order = 0; t.insertAdjacentHTML('beforeend', '<span class="tag">✗ twoja</span>'); }
+    else t.classList.add('gone'); }
+  if (!still.matches) for (const t of tiles) { if (t.classList.contains('gone')) continue; const f = first.get(t), l = t.getBoundingClientRect();
+    t.animate([{ transform: `translate(${f.left - l.left}px,${f.top - l.top}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+  setTimeout(() => { const r = $('fb').getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 12, behavior: still.matches ? 'auto' : 'smooth' }); }, 470);
+}
+async function answer(k) {
+  if (done) return; done = true; clearInterval(tick);
+  const sec = Math.round(Math.min((performance.now() - t0) / 1000, L) * 10) / 10;
+  for (const b of document.querySelectorAll('.ans')) { b.disabled = true; if (+b.dataset.k === k) b.classList.add('wait'); }
+  $('net').textContent = 'Sprawdzam odpowiedź…';
+  let r;
+  try { r = await post({ action: 'answer2', code: game.code, pid: game.pid, nick: game.nick, q: i + 1, a: k === null ? -1 : k, sec }); }
+  catch (e) { $('net').textContent = e.message; done = false; for (const b of document.querySelectorAll('.ans')) b.disabled = false; return; }
+  if (!r.ok) { $('net').textContent = r.reason === 'ended' ? 'Gra została zakończona przez prowadzącego.' : 'Nie udało się zapisać odpowiedzi.'; return; }
+  $('net').textContent = '✓ Wynik zapisany w rankingu';
+  collapse(k, r.c);
+  score = typeof r.total === 'number' ? r.total : score + (r.pts || 0);
+  log[i] = { ok: !!r.right, c: r.c };
+  $('fb').className = 'feedback on ' + (r.right ? 'good' : 'bad');
+  $('fbTitle').textContent = r.right ? ((r.streak || 0) > 2 ? `Świetnie! Seria: ${r.streak}` : 'Dobrze!') : (k === null ? 'Czas minął!' : 'Niestety, nie tym razem');
+  $('fbText').textContent = r.e || '';
+  $('fbPts').textContent = r.right ? `+${r.pts} pkt` : '+0 pkt';
+  $('score').textContent = `${score} pkt`;
+  i++; saveGame(); i--;
+  pos = i + 1; drawTrack(); $('next').textContent = i == Q.length - 1 ? 'Wyniki' : 'Dalej'; $('next').focus({ preventScroll: true });
+}
+function end() {
+  show('sEnd'); const good = log.filter(x => x && x.ok).length, n = Q.length;
+  $('endWho').textContent = game.nick + ' — wynik końcowy'; $('endPts').textContent = score + ' pkt';
+  const p = good / n;
+  $('endTitle').textContent = p === 1 ? 'Komplet! Zostajesz maszynistą roku' : p >= .8 ? 'Pociąg punktualnie na stacji końcowej' : p >= .5 ? 'Dojechałeś — z małym opóźnieniem' : 'Postój nieplanowany — powtórka materiału!';
+  $('endSub').textContent = `Poprawne odpowiedzi: ${good} z ${n}. Spójrz na tablicę — tam jest ranking klasy.`;
+  $('review').innerHTML = Q.map((q, k) => { const l = log[k]; const c = l ? q.a[l.c] : '';
+    return `<li><b>${l && l.ok ? '✓' : '✗'}</b><span>${esc(q.q)} <strong>${isImg(c) ? '' : esc(c)}</strong></span></li>`; }).join('');
+}
+
+/* ---- dołączanie ---- */
+async function join() {
+  const code = $('code').value.replace(/\D/g, ''), nick = $('nick').value.trim().replace(/\s+/g, ' ');
+  if (code.length == 6) { location.href = 'graj.html?kod=' + code; return; }
+  if (code.length != 4) { $('err').textContent = 'Wpisz kod gry z tablicy (4 lub 6 cyfr).'; return; }
+  const f = NickFilter.check(nick); if (!f.ok) { $('err').textContent = f.msg; return; }
+  $('err').textContent = 'Wczytuję test…'; $('goJoin').disabled = true;
+  try {
+    const j = await post({ action: 'self_q', code });
+    if (!j.ok) { $('err').textContent = j.reason === 'ended' ? 'Ta gra jest już zakończona.' : 'Nie ma takiej gry. Sprawdź kod na tablicy.'; return; }
+    Q = j.q; name = j.name; document.title = 'Test: ' + name; $('title').textContent = name;
+    store.set('quiz_nick', nick);
+    const saved = store.get('Z|' + code);
+    if (saved && saved.pid && saved.nick === nick) { game = { code, pid: saved.pid, nick }; i = saved.i; score = saved.score; log = saved.log || []; }
+    else { game = { code, pid: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), nick }; i = 0; score = 0; log = []; saveGame(); }
+    $('err').textContent = ''; pos = i; drawTrack();
+    if (i >= Q.length) end(); else ask();
+  } catch (e) { $('err').textContent = e.message || 'Brak połączenia z serwerem.'; }
+  finally { $('goJoin').disabled = false; }
+}
+$('goJoin').onclick = join;
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+$('answers').onclick = e => { const b = e.target.closest('.ans'); if (b && !b.disabled) answer(+b.dataset.k); };
+$('next').onclick = () => { if (i < Q.length - 1) { i++; ask(); } else end(); };
+document.addEventListener('keydown', e => { if ($('sQ').classList.contains('on') && !done && '1234'.includes(e.key) && e.key <= Q[i].a.length) answer(+e.key - 1); });
+const p = new URLSearchParams(location.search);
+if (p.get('kod')) $('code').value = p.get('kod').replace(/\D/g, '').slice(0, 6);
+const n0 = store.get('quiz_nick'); if (n0) $('nick').value = n0;
+if (!API.startsWith('https://')) $('err').textContent = 'Brak adresu serwera w quizy-config.js.';
+}
+</script>
+</body>
+</html>

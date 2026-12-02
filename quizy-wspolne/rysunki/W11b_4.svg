@@ -1,0 +1,36 @@
+<svg viewBox="206.0 9.0 268.0 204.0" role="img" xmlns="http://www.w3.org/2000/svg"><title>Wskaźniki W 11b (przed semaforem)</title><desc>Cztery białe tablice z czterema, trzema, dwoma i jednym pasem.</desc>
+<rect data-m="1" x="238" y="150" width="6" height="52" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/><rect data-m="1" x="304" y="150" width="6" height="52" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/><rect data-m="1" x="370" y="150" width="6" height="52" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/><rect data-m="1" x="436" y="150" width="6" height="52" fill="#c8cacc" stroke="#8c9196" stroke-width="1.5"/>
+<clipPath id="c404"><rect x="217" y="20" width="48" height="150"/></clipPath>
+<rect x="217" y="20" width="48" height="150" fill="#ffffff" stroke="#1a1c1e" stroke-width="2"/>
+<g clip-path="url(#c404)">
+<line x1="209" y1="79.0" x2="273" y2="39.0" stroke="#1a1c1e" stroke-width="9"/>
+<line x1="209" y1="103.0" x2="273" y2="63.0" stroke="#1a1c1e" stroke-width="9"/>
+<line x1="209" y1="127.0" x2="273" y2="87.0" stroke="#1a1c1e" stroke-width="9"/>
+<line x1="209" y1="151.0" x2="273" y2="111.0" stroke="#1a1c1e" stroke-width="9"/>
+</g>
+<polyline points="251,34 231,100 247,96 239,160" fill="none" stroke="#e30613" stroke-width="4"/><polygon points="233,152 245,152 239,164" fill="#e30613"/>
+
+<clipPath id="c413"><rect x="283" y="20" width="48" height="150"/></clipPath>
+<rect x="283" y="20" width="48" height="150" fill="#ffffff" stroke="#1a1c1e" stroke-width="2"/>
+<g clip-path="url(#c413)">
+<line x1="275" y1="91.0" x2="339" y2="51.0" stroke="#1a1c1e" stroke-width="9"/>
+<line x1="275" y1="115.0" x2="339" y2="75.0" stroke="#1a1c1e" stroke-width="9"/>
+<line x1="275" y1="139.0" x2="339" y2="99.0" stroke="#1a1c1e" stroke-width="9"/>
+</g>
+<polyline points="317,34 297,100 313,96 305,160" fill="none" stroke="#e30613" stroke-width="4"/><polygon points="299,152 311,152 305,164" fill="#e30613"/>
+
+<clipPath id="c422"><rect x="349" y="20" width="48" height="150"/></clipPath>
+<rect x="349" y="20" width="48" height="150" fill="#ffffff" stroke="#1a1c1e" stroke-width="2"/>
+<g clip-path="url(#c422)">
+<line x1="341" y1="103.0" x2="405" y2="63.0" stroke="#1a1c1e" stroke-width="9"/>
+<line x1="341" y1="127.0" x2="405" y2="87.0" stroke="#1a1c1e" stroke-width="9"/>
+</g>
+<polyline points="383,34 363,100 379,96 371,160" fill="none" stroke="#e30613" stroke-width="4"/><polygon points="365,152 377,152 371,164" fill="#e30613"/>
+
+<clipPath id="c431"><rect x="415" y="20" width="48" height="150"/></clipPath>
+<rect x="415" y="20" width="48" height="150" fill="#ffffff" stroke="#1a1c1e" stroke-width="2"/>
+<g clip-path="url(#c431)">
+<line x1="407" y1="115.0" x2="471" y2="75.0" stroke="#1a1c1e" stroke-width="9"/>
+</g>
+<polyline points="449,34 429,100 445,96 437,160" fill="none" stroke="#e30613" stroke-width="4"/><polygon points="431,152 443,152 437,164" fill="#e30613"/>
+</svg>
