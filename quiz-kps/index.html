@@ -140,7 +140,7 @@ function finish(k){
     $('fbTitle').textContent=ok?(streak>2?`Świetnie! Seria: ${streak}`:'Dobrze!'):(k===null?'Czas minął!':'Niestety, nie tym razem');
     $('fbPts').textContent=ok?`+${got} pkt${streak>1?' (w tym bonus za serię)':''}`:'+0 pkt';
     if(mode=='game'){
-      send({quiz:QID,code:game.code,pid:game.pid,nick:game.nick,q:i+1,a:k===null?0:k+1,ok,pts:got,total:score,sec:Math.round(el*10)/10});
+      send({quiz:QID,n:Q.length,code:game.code,pid:game.pid,nick:game.nick,q:i+1,a:k===null?0:k+1,ok,pts:got,total:score,sec:Math.round(el*10)/10});
       i++;saveGame();i--;
     }
   }else{$('fb').className='feedback on neutral';$('fbTitle').textContent='Poprawna odpowiedź: '+q.a[q.c];$('fbPts').textContent=''}

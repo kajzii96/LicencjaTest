@@ -2,6 +2,8 @@
 
 Wszystkie quizy zapisują wyniki do jednego arkusza Google **„Quizy”** — każdy quiz ma własną kartę (tworzoną automatycznie), a karta **„Spis”** zawiera listę quizów.
 
+Na karcie quizu **jeden wiersz = jeden gracz w jednej grze**: kod gry, data, pseudonim, wynik, liczba poprawnych, postęp, potem punkty za każde pytanie (zielone = dobrze, czerwone 0 = źle, puste = brak odpowiedzi) i średni czas odpowiedzi. Nagłówek ma filtr — wybierz kod gry, żeby zobaczyć tylko jedną lekcję.
+
 ## Jednorazowa konfiguracja
 1. Utwórz arkusz Google „Quizy”.
 2. Rozszerzenia → Apps Script → wklej `quizy-apps-script.gs` → zapisz.
