@@ -170,7 +170,7 @@ function liveSave_(d) {
     const h = Array.from({ length: n }, (_, i) => { const v = Array.isArray(p.h) ? Number(p.h[i]) : -1; return v >= 0 ? Math.min(1500, v) : ''; });
     const secs = (Array.isArray(p.s) ? p.s : []).map(Number).filter(x => x >= 0);
     const answered = h.filter(x => x !== '').length;
-    return [code, now, clean_(p.nick, 16), h.reduce((a, b) => a + (Number(b) || 0), 0), h.filter(x => Number(x) > 0).length,
+    return [code, now, clean_(p.nick, 12), h.reduce((a, b) => a + (Number(b) || 0), 0), h.filter(x => Number(x) > 0).length,
       answered + '/' + n].concat(h, [secs.length ? Math.round(secs.reduce((a, b) => a + b, 0) / secs.length * 10) / 10 : '']);
   });
   if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, W).setValues(rows);
@@ -190,7 +190,7 @@ function doPost(e) {
   const d = JSON.parse(e.postData.contents);
   if (d.action === 'answer2') return json_(answer2_(d));
   if (d.action === 'self_q') return json_(selfQuestions_(d));
-  const PIN_ACTIONS = ['create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get'];
+  const PIN_ACTIONS = ['create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get', 'set_delete'];
   if (PIN_ACTIONS.indexOf(d.action) < 0) return json_(answer_(d));
   try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
   catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
@@ -204,6 +204,7 @@ function doPost(e) {
     if (d.action === 'set_save') return json_(setSave_(d));
     if (d.action === 'set_list') return json_(setList_());
     if (d.action === 'set_get') return json_(setGet_(d.id));
+    if (d.action === 'set_delete') return json_(setDelete_(d.id));
   } catch (err) {
     return json_({ ok: false, reason: 'error', msg: String(err.message || err) });
   } finally {
@@ -235,7 +236,7 @@ function answer_(d, grade) {
     if (at >= 0) row = at + 2;
     else {
       row = last + 1;
-      s.getRange(row, 1, 1, 3).setValues([[clean_(d.code, 4), new Date(), clean_(d.nick, 20)]]);
+      s.getRange(row, 1, 1, 3).setValues([[clean_(d.code, 4), new Date(), clean_(d.nick, 12)]]);
       s.getRange(row, idCol).setValue(pid);
       g.s.getRange(g.row, G.players + 1).setValue((Number(g.r[G.players]) || 0) + 1);
     }
@@ -476,6 +477,19 @@ function loadSet_(id) {
   const raw = String(s.getRange(at + 2, 6).getValue());
   try { cache.put('set_' + id, raw, 21600); } catch (_) {}
   return JSON.parse(raw);
+}
+
+/** Usuwa zestaw z karty „Zestawy” (wyniki gier zostają w arkuszu). */
+function setDelete_(id) {
+  id = clean_(id, 20);
+  const s = setsSheet_();
+  if (s.getLastRow() < 2) return { ok: false, msg: 'Nie ma takiego zestawu.' };
+  const ids = s.getRange(2, 1, s.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
+  const at = ids.indexOf(id);
+  if (at < 0) return { ok: false, msg: 'Nie ma takiego zestawu.' };
+  s.deleteRow(at + 2);
+  try { CacheService.getScriptCache().remove('set_' + id); } catch (_) {}
+  return { ok: true };
 }
 
 function setGet_(id) {

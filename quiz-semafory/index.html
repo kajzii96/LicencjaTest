@@ -21,7 +21,7 @@
         <div><label for="code" class="small" style="font-weight:600">Kod gry</label>
           <input id="code" inputmode="numeric" maxlength="6" placeholder="kod" autocomplete="off" style="max-width:140px;font-size:24px;letter-spacing:.15em;font-weight:800"></div>
         <div style="flex:1 1 220px"><label for="nick" class="small" style="font-weight:600">Pseudonim</label>
-          <input id="nick" maxlength="20" placeholder="np. Maszynista_07" autocomplete="off"></div>
+          <input id="nick" maxlength="12" placeholder="np. Maszynista_07" autocomplete="off"></div>
       </div>
       <p class="err" id="err"></p>
       <div class="modes">
@@ -61,6 +61,7 @@
 </div>
 
 <script src="../quizy-config.js"></script>
+<script src="../quizy-wspolne/filtr.js"></script>
 <script src="pytania.js"></script>
 <script>
 {
@@ -184,7 +185,7 @@ async function join(){
   const code=$('code').value.replace(/\D/g,''),nick=$('nick').value.trim();
   if(code.length==6){location.href='graj.html?kod='+code;return}   // gra na żywo (rundy wspólne)
   if(code.length!=4){$('err').textContent='Wpisz kod gry z tablicy (4 lub 6 cyfr).';return}
-  if(nick.length<2){$('err').textContent='Wpisz pseudonim (min. 2 znaki).';return}
+  {const f=window.NickFilter?NickFilter.check(nick):{ok:nick.length>=2&&nick.length<=12,msg:'Pseudonim: 2–12 znaków.'};if(!f.ok){$('err').textContent=f.msg;return}}
   if(!API.startsWith('https://')){$('err').textContent='Ranking nie jest jeszcze skonfigurowany (brak adresu w quizy-config.js).';return}
   $('err').textContent='Sprawdzam kod gry…';$('goJoin').disabled=true;
   try{const r=await fetch(API+'?action=check&quiz='+encodeURIComponent(QID)+'&code='+code);const j=await r.json();

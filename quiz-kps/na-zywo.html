@@ -89,7 +89,25 @@ label{font-weight:700;font-size:14px}
 .final h1{text-align:center;font-size:clamp(34px,4.4vw,64px);margin:0}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,28px);align-items:end;max-width:1000px;margin:26px auto 0}
 .step{text-align:center}
-.step .av{width:clamp(80px,9vw,140px);margin:0 auto 8px;animation:pop .6s both}
+.step .av{width:clamp(80px,9vw,140px);margin:0 auto 8px;animation:pop .6s both;position:relative}
+.step .av .medal{position:absolute;right:-18%;bottom:-6%;width:46%;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+/* licznik postępu: stacje = pytania */
+.prog{display:flex;align-items:center;gap:10px;font-weight:800;font-size:clamp(13px,1.2vw,16px);white-space:nowrap}
+.prog .st{display:flex;align-items:center}
+.prog .st i{width:12px;height:12px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);display:block}
+.prog .st i+i{margin-left:clamp(4px,.7vw,10px)}
+.prog .st i.d{background:var(--red);box-shadow:none}
+.prog .st i.c{background:var(--gold);box-shadow:0 0 0 4px rgba(242,183,5,.25)}
+/* odliczanie przed startem */
+.count{min-height:70vh;display:grid;place-items:center;text-align:center}
+.count .big{font-size:clamp(60px,10vw,140px);font-stretch:125%;font-weight:800;line-height:1}
+.count .lead{font-size:clamp(22px,2.6vw,36px);font-weight:800;margin-top:10px}
+.count .stations{display:flex;justify-content:center;gap:clamp(8px,1.4vw,18px);margin:30px auto 26px;position:relative}
+.count .stations::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--line)}
+.count .stations i{width:clamp(18px,2vw,28px);aspect-ratio:1;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 3px var(--red);position:relative;animation:pop .45s both}
+.count .num{font-size:clamp(90px,16vw,220px);font-weight:800;font-stretch:125%;color:var(--gold);line-height:1;animation:pop .5s both}
+.nextin{text-align:center;margin-top:18px;font-weight:800;font-size:clamp(16px,1.6vw,22px);color:var(--mut)}
+.nextin b{color:var(--gold);font-stretch:125%;font-size:1.3em}
 .step .nm{font-weight:800;font-size:clamp(18px,2vw,28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .step .sc{color:var(--mut);font-weight:700;margin-bottom:8px}
 .step .blk{border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:14px;font-size:clamp(36px,4vw,64px);font-weight:800;font-stretch:125%;transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
@@ -110,7 +128,7 @@ label{font-weight:700;font-size:14px}
 </head>
 <body>
 <div class="wrap">
-  <div class="bar"><span class="quiz" id="quizName"></span><span class="pill" id="corner"></span></div>
+  <div class="bar"><span class="quiz" id="quizName"></span><span class="prog" id="prog"></span><span class="pill" id="corner"></span></div>
 
   <!-- 1. logowanie -->
   <section class="view on" id="vLogin">
@@ -159,6 +177,16 @@ label{font-weight:700;font-size:14px}
     </div>
   </section>
 
+  <!-- odliczanie przed startem -->
+  <section class="view" id="vCount">
+    <div class="count"><div>
+      <div class="big disp" id="cTitle"></div>
+      <div class="stations" id="cStations"></div>
+      <div class="lead">Start za</div>
+      <div class="num" id="cNum">3</div>
+    </div></div>
+  </section>
+
   <!-- 3. zapowiedź pytania -->
   <section class="view" id="vIntro">
     <div class="intro"><div>
@@ -184,6 +212,7 @@ label{font-weight:700;font-size:14px}
   <section class="view board" id="vBoard">
     <h1 class="disp">Ranking</h1>
     <div class="rows" id="rows"></div>
+    <div class="nextin" id="nextIn"></div>
   </section>
 
   <!-- 7. podium -->
@@ -209,6 +238,7 @@ label{font-weight:700;font-size:14px}
 <script src="../quizy-wspolne/rt.js"></script>
 <script src="../quizy-wspolne/awatary.js"></script>
 <script src="../quizy-wspolne/filtr.js"></script>
+<script src="../quizy-wspolne/efekty.js"></script>
 <script src="pytania.js"></script>
 <script>
 (async () => {
@@ -231,7 +261,24 @@ const G = () => 'games/' + code;
 const withKod = c => { const p = new URLSearchParams(location.search); if (c) p.set('kod', c); else p.delete('kod'); const q = p.toString(); return location.pathname + (q ? '?' + q : ''); };
 
 $('quizName').textContent = QID;
-function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); $('ctrl').style.display = ['vIntro', 'vQ', 'vBoard'].includes(id) ? 'flex' : 'none'; }
+function show(id) {
+  for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id);
+  $('ctrl').style.display = ['vIntro', 'vQ', 'vBoard'].includes(id) ? 'flex' : 'none';
+  if (!['vIntro', 'vQ', 'vBoard'].includes(id)) $('prog').innerHTML = '';
+}
+/* licznik „Pytanie 3 z 10” + stacje w górnym pasku */
+function prog(q, done) {
+  $('prog').innerHTML = `<span>Pytanie ${q + 1} z ${Q.length}</span><span class="st">${Q.map((_, k) => `<i class="${k < q || (k === q && done) ? 'd' : k === q ? 'c' : ''}"></i>`).join('')}</span>`;
+}
+const COUNT_MS = 4000;
+function showCount(s) {
+  show('vCount');
+  $('cTitle').textContent = Q.length + ' pytań';
+  $('cStations').innerHTML = Q.map((_, k) => `<i style="animation-delay:${k * 0.12}s"></i>`).join('');
+  const upd = () => { const left = Math.max(0, s.endsAt - RT.now()); const n = Math.ceil(left / 1000); const el = $('cNum'); const txt = n > 3 ? '3' : n > 0 ? String(n) : 'Start!';
+    if (el.textContent !== txt) { el.textContent = txt; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; } };
+  clearInterval(tick); tick = setInterval(upd, 100); upd();
+}
 function later(fn, ms) { timers.push(setTimeout(fn, Math.max(0, ms))); }
 function clearTimers() { timers.forEach(clearTimeout); timers = []; clearInterval(tick); }
 
@@ -325,11 +372,18 @@ function resume() {
   clearTimers();
   const s = state || { phase: 'lobby' }, now = RT.now();
   if (s.phase === 'lobby') return show('vLobby');
+  if (s.phase === 'countdown') { showCount(s); return later(() => next(), s.endsAt - now); }
   if (s.phase === 'final') return showFinal(false);
   if (s.phase === 'intro') { showIntro(s); return later(() => startQuestion(s.q), s.endsAt - now); }
   if (s.phase === 'question') { showQuestion(s); return later(() => endQuestion(), s.endsAt - now); }
   if (s.phase === 'reveal') { showReveal(s); return later(afterReveal, s.endsAt - now); }
   if (s.phase === 'board') { showBoard(); return later(() => next(), s.endsAt - now); }
+}
+async function startCountdown() {
+  clearTimers();
+  const now = RT.now();
+  await setState({ phase: 'countdown', q: -1, qk: '', startAt: now, endsAt: now + COUNT_MS });
+  showCount(state); later(() => next(), COUNT_MS);
 }
 async function next() {
   clearTimers();
@@ -396,7 +450,7 @@ async function afterReveal() {
   if (!pauseAfter) later(() => next(), T.board);
   else holdForNext();
 }
-function holdForNext() { $('skipBtn').textContent = 'Dalej ▶'; }
+function holdForNext() { $('skipBtn').textContent = 'Dalej ▶'; clearInterval(tick); $('nextIn').innerHTML = 'Wstrzymane – kliknij <b>Dalej ▶</b>, gdy będziesz gotów'; }
 async function finish() {
   clearTimers();
   await setState({ phase: 'final', q: Q.length - 1, qk: '' });
@@ -463,6 +517,7 @@ function setImg(el, q) {
   el.style.display = src ? '' : 'none'; el.style.height = '';
 }
 function showIntro(s) {
+  prog(s.q, false);
   show('vIntro'); setImg($('iImg'), s.q);
   $('iNum').textContent = `Pytanie ${s.q + 1} z ${Q.length}`;
   $('iText').textContent = Q[s.q].q;
@@ -476,7 +531,7 @@ function drawTiles(q) {
   $('tiles').innerHTML = Q[q].a.map((a, k) => `<div class="tile k${k}">${SH[k]}${ans(a)}<span class="n"></span><i class="fill"></i></div>`).join('');
 }
 function showQuestion(s) {
-  show('vQ'); $('expl').className = 'expl';
+  show('vQ'); $('expl').className = 'expl'; prog(s.q, false);
   $('qNum').textContent = `Pytanie ${s.q + 1} z ${Q.length}`;
   $('qText').textContent = Q[s.q].q;
   setImg($('qImg'), s.q);
@@ -490,6 +545,7 @@ function showQuestion(s) {
   fit();
 }
 function showReveal(s) {
+  setTimeout(() => prog(s.q, true), 0);
   if (!$('vQ').classList.contains('on') || !$('tiles').children.length) { showQuestion({ ...s, endsAt: RT.now() }); }
   clearInterval(tick); $('tNum').textContent = '0'; $('timer').style.setProperty('--p', '0%');
   if (unsubA) { unsubA(); unsubA = null; }
@@ -506,8 +562,11 @@ function showReveal(s) {
 }
 function ranking() { return activeIds().sort((a, b) => (players[b].score || 0) - (players[a].score || 0)); }
 function showBoard() {
-  const prev = new Map([...$('rows').children].map(r => [r.dataset.u, r.getBoundingClientRect().top]));
-  show('vBoard');
+  show('vBoard'); prog(state.q, true);
+  const s = state;
+  const tickNext = () => { const left = Math.max(0, s.endsAt - RT.now()); const n = Math.ceil(left / 1000);
+    $('nextIn').innerHTML = pauseAfter ? 'Wstrzymane – kliknij <b>Dalej ▶</b>, gdy będziesz gotów' : n > 0 ? `Następne pytanie za <b>${n}</b>` : 'Następne pytanie…'; };
+  clearInterval(tick); tick = setInterval(tickNext, 200); tickNext();
   const top = ranking().slice(0, 5);
   $('rows').innerHTML = top.map((u, i) => { const p = players[u]; const d = p.last && p.last.q === state.q ? p.last.pts : 0;
     return `<div class="row" data-u="${esc(u)}"><span class="pos">${i + 1}.</span>${av(p.av)}<span class="nm"></span><span class="sc">${p.score || 0}</span><span class="dl">${d ? '+' + d : ''}</span></div>`; }).join('');
@@ -522,10 +581,12 @@ function showFinal(save) {
   show('vFinal');
   const r = ranking(), order = [1, 0, 2];
   $('podium').innerHTML = order.map(i => { const u = r[i]; if (!u) return '<div></div>'; const p = players[u];
-    return `<div class="step s${i + 1}">${av(p.av)}<div class="nm" data-u="${esc(u)}"></div><div class="sc">${p.score || 0} pkt</div><div class="blk">${i + 1}</div></div>`; }).join('');
+    return `<div class="step s${i + 1}"><span class="av">${(AV[p.av] || AV[0]).svg}${Efekty.medal(i + 1)}</span><div class="nm" data-u="${esc(u)}"></div><div class="sc">${p.score || 0} pkt</div><div class="blk">${i + 1}</div></div>`; }).join('');
   $('podium').querySelectorAll('.nm').forEach(e => { e.textContent = nickOf(players[e.dataset.u], e.dataset.u); });
   $('rest').innerHTML = r.slice(3).map((u, i) => `<div><b>${i + 4}.</b><span data-u="${esc(u)}"></span><span>${players[u].score || 0}</span></div>`).join('');
   $('rest').querySelectorAll('span[data-u]').forEach(e => { e.textContent = nickOf(players[e.dataset.u], e.dataset.u); });
+  // konfetti z pociągów na podium: 3. → 2. → 1. miejsce (zgodnie z animacją wjazdu)
+  [[3, 1100], [2, 1600], [1, 2200]].forEach(([pl, ms]) => { const el = $('podium').querySelector(`.s${pl} .av`); if (el) setTimeout(() => Efekty.konfetti(el, pl), ms); });
   if (save) saveSheet();
 }
 
@@ -547,7 +608,7 @@ async function saveSheet() {
 /* ---------- przyciski ---------- */
 $('loginBtn').onclick = login;
 $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-$('startBtn').onclick = async () => { await RT.set(G() + '/meta/status', 'running'); next(); };
+$('startBtn').onclick = async () => { $('startBtn').disabled = true; await RT.set(G() + '/meta/status', 'running'); startCountdown(); };
 $('pauseBtn').onclick = () => { pauseAfter = !pauseAfter; $('pauseBtn').textContent = pauseAfter ? 'Wznów automat' : 'Zatrzymaj po tym pytaniu'; if (!pauseAfter && state && state.phase === 'board' && !timers.length) next(); };
 $('skipBtn').onclick = () => {
   $('skipBtn').textContent = 'Pomiń';

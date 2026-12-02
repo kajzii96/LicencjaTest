@@ -43,6 +43,9 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
 .btn.sm{font-size:14px;padding:8px 12px;min-height:38px}
 .done{background:#e6f4ea;color:#14532d;border-radius:14px;padding:14px 16px;margin-top:14px;display:none}
 .done.on{display:block}
+.done .btn.ghost{color:#14532d;box-shadow:inset 0 0 0 2px #14532d}
+.set .del{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 2px var(--rail)}
+.set .del.armed{background:var(--red);color:#fff;box-shadow:none}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -217,7 +220,7 @@ async function loadSets() {
   try {
     const j = await post({ action: 'set_list', pin });
     if (!j.ok) throw new Error(j.msg);
-    $('sets').innerHTML = j.sets.length ? j.sets.map(s => `<div class="set"><span class="nm">${esc(s.name)}</span>${links(s.id)}<span class="ct">${s.n} pytań · ${esc(s.banks)} · ${esc(new Date(s.created).toLocaleDateString('pl-PL'))}</span></div>`).join('') : '<p class="mut">Nie masz jeszcze zapisanych zestawów.</p>';
+    $('sets').innerHTML = j.sets.length ? j.sets.map(s => `<div class="set"><span class="nm">${esc(s.name)}</span>${links(s.id)}<button class="btn sm del" data-del="${esc(s.id)}">Usuń</button><span class="ct">${s.n} pytań · ${esc(s.banks)} · ${esc(new Date(s.created).toLocaleDateString('pl-PL'))}</span></div>`).join('') : '<p class="mut">Nie masz jeszcze zapisanych zestawów.</p>';
   } catch (_) { $('sets').innerHTML = '<p class="err">Nie udało się wczytać listy zestawów.</p>'; }
 }
 
@@ -231,6 +234,14 @@ $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('genBtn').onclick = generate;
 $('regenBtn').onclick = generate;
 $('saveBtn').onclick = save;
+let armed = null;
+$('sets').onclick = async e => {
+  const b = e.target.closest('button[data-del]'); if (!b) return;
+  if (armed !== b) { document.querySelectorAll('.del.armed').forEach(x => { x.classList.remove('armed'); x.textContent = 'Usuń'; }); armed = b; b.classList.add('armed'); b.textContent = 'Na pewno? Kliknij znowu'; setTimeout(() => { if (armed === b) { armed = null; b.classList.remove('armed'); b.textContent = 'Usuń'; } }, 4000); return; }
+  armed = null; b.disabled = true; b.textContent = 'Usuwam…';
+  try { const j = await post({ action: 'set_delete', pin, id: b.dataset.del }); if (!j.ok) throw new Error(j.msg); loadSets(); }
+  catch (er) { b.disabled = false; b.textContent = 'Nie udało się'; }
+};
 $('qlist').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) swap(Number(b.dataset.i)); };
 try { const p = sessionStorage.getItem('quiz_pin_s'); if (p) $('pin').value = p; } catch (_) {}
 }

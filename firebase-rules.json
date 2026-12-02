@@ -10,7 +10,7 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('games/' + $code + '/meta').exists() && root.child('games/' + $code + '/meta/status').val() !== 'ended' && !root.child('games/' + $code + '/kicked/' + $uid).exists()",
             ".validate": "newData.hasChildren(['nick', 'av'])",
-            "nick": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16" },
+            "nick": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 12" },
             "av": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11" },
             "joined": { ".validate": "newData.val() === now || auth.uid === 'Nt8t3TQQM6SjSUTIwgKxEARQD1J3'" },
             "on": {

@@ -42,7 +42,7 @@
   function check(nick) {
     const n = String(nick || '').trim();
     if (n.length < 2) return { ok: false, msg: 'Pseudonim musi mieć co najmniej 2 znaki.' };
-    if (n.length > 16) return { ok: false, msg: 'Pseudonim może mieć najwyżej 16 znaków.' };
+    if (n.length > 12) return { ok: false, msg: 'Pseudonim może mieć najwyżej 12 znaków.' };
     if (!/^[\p{L}\p{N} _.\-]+$/u.test(n)) return { ok: false, msg: 'Użyj tylko liter, cyfr, spacji, kropki, - lub _.' };
     const vs = variants(n);
     for (const v of vs) for (const r of ROOTS_N) if (v.includes(r)) return { ok: false, msg: 'Ten pseudonim jest niedozwolony. Wybierz inny.' };

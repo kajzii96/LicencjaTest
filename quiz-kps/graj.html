@@ -27,7 +27,8 @@ label{font-weight:700;font-size:14px}
 .avs button[aria-pressed=true]{outline-color:var(--gold);transform:scale(1.04);background:#2a2f39}
 .center{flex:1;display:grid;place-items:center;text-align:center;align-content:center;gap:14px}
 .big{font-size:clamp(30px,9vw,46px)}
-.hero{width:min(46vw,190px);margin:0 auto}
+.hero{width:min(46vw,190px);margin:0 auto;position:relative}
+.hero .medal{position:absolute;right:-16%;bottom:-4%;width:46%;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
 .btns{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px;min-height:60vh}
 .btns.n2{grid-template-columns:minmax(0,1fr)}
 .btns button{border-radius:18px;display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .12s}
@@ -72,7 +73,7 @@ label{font-weight:700;font-size:14px}
     <div class="card">
       <h1 class="disp">Dołącz do gry</h1>
       <div><label for="code">Kod gry z rzutnika</label><input id="code" class="codein" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></div>
-      <div><label for="nick">Pseudonim</label><input id="nick" maxlength="16" placeholder="np. Maszynista_07" autocomplete="off"></div>
+      <div><label for="nick">Pseudonim</label><input id="nick" maxlength="12" placeholder="np. Maszynista_07" autocomplete="off"></div>
       <div><label>Twój pociąg</label><div class="avs" id="avs" role="group" aria-label="Wybierz awatar"></div></div>
       <p class="err" id="err"></p>
       <button class="btn" id="joinBtn">Wsiadam!</button>
@@ -135,6 +136,7 @@ label{font-weight:700;font-size:14px}
 <script src="../quizy-wspolne/rt.js"></script>
 <script src="../quizy-wspolne/awatary.js"></script>
 <script src="../quizy-wspolne/filtr.js"></script>
+<script src="../quizy-wspolne/efekty.js"></script>
 <script>
 {
 const AV = window.AWATARY, RT = window.RT, $ = id => document.getElementById(id);
@@ -145,7 +147,7 @@ const SH = [
   '<svg class="shape" viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" fill="#fff"/></svg>'];
 const NAMES = ['trójkąt', 'romb', 'koło', 'kwadrat'];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
-let isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
+let qTotal = 0, fired = false, isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
 const G = () => 'games/' + code;
 
 function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); }
@@ -167,7 +169,7 @@ async function join() {
   try {
     await RT.signInAnon();
     code = c;
-    const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote);
+    const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote); qTotal = (meta && meta.n) || 0;
     if (!meta) throw new Error('Nie ma takiej gry. Sprawdź kod na rzutniku.');
     if (meta.status === 'ended') throw new Error('Ta gra już się zakończyła.');
     if (await RT.get(G() + '/kicked/' + RT.uid)) throw new Error('Prowadzący usunął Cię z tej gry.');
@@ -217,7 +219,7 @@ function remoteQ(s, live) {
   const p = s.pub;
   if (answeredQ === s.q && live) return;
   show('vR');
-  $('rNum').textContent = 'Pytanie ' + (s.q + 1); $('rText').textContent = p.q;
+  $('rNum').textContent = 'Pytanie ' + (s.q + 1) + (qTotal ? ' z ' + qTotal : ''); $('rText').textContent = p.q;
   $('rImg').innerHTML = p.img ? `<img src="${escH(p.img)}" alt="">` : ''; $('rImg').style.display = p.img ? '' : 'none';
   $('rbtns').className = 'rbtns' + (live ? '' : ' wait');
   $('rbtns').innerHTML = arr(p.a).map((a, k) => `<button class="k${k}" data-k="${k}"${live ? '' : ' disabled'}>${SH[k]}${isSvg(a) ? `<span class="ai"><img src="${escH(a)}" alt=""></span>` : `<span>${escH(a)}</span>`}</button>`).join('');
@@ -233,8 +235,13 @@ function render() {
   if (s.pub && (s.phase === 'intro' || s.phase === 'question')) return remoteQ(s, s.phase === 'question');
   if (s.phase === 'lobby') {
     show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; $('waitTitle').textContent = 'Jesteś w grze!'; $('waitSub').textContent = R ? 'Zaraz ruszamy — pytania pojawią się na tym ekranie.' : 'Patrz na rzutnik — zaraz ruszamy.';
+  } else if (s.phase === 'countdown') {
+    show('vWait'); $('waitAv').innerHTML = AV[me.av].svg;
+    $('waitSub').textContent = (qTotal ? qTotal + ' pytań. ' : '') + 'Uwaga, odjazd!';
+    const upd = () => { const n = Math.ceil(Math.max(0, s.endsAt - RT.now()) / 1000); $('waitTitle').textContent = n > 0 ? 'Start za ' + Math.min(n, 3) : 'Start!'; };
+    tick = setInterval(upd, 200); upd();
   } else if (s.phase === 'intro') {
-    show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; $('waitTitle').textContent = 'Pytanie ' + (s.q + 1); $('waitSub').textContent = 'Przeczytaj pytanie na rzutniku. Przygotuj się!';
+    show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; $('waitTitle').textContent = 'Pytanie ' + (s.q + 1) + (qTotal ? ' z ' + qTotal : ''); $('waitSub').textContent = 'Przeczytaj pytanie na rzutniku. Przygotuj się!';
   } else if (s.phase === 'question') {
     if (answeredQ === s.q) return;
     show('vQ');
@@ -259,7 +266,8 @@ function render() {
     if (R && s.phase === 'board') topList($('resTop')); else $('resTop').innerHTML = '';
     if (answeredQ !== -2 - s.q) { vibrate(l.ok ? 60 : [80, 60, 80]); answeredQ = -2 - s.q; }
   } else if (s.phase === 'final') {
-    show('vEnd'); $('endAv').innerHTML = AV[me.av].svg;
+    show('vEnd'); $('endAv').innerHTML = AV[me.av].svg + (me.rank && me.rank <= 3 ? Efekty.medal(me.rank) : '');
+    if (me.rank && me.rank <= 3 && !fired) { fired = true; setTimeout(() => Efekty.konfetti($('endAv'), me.rank), 400); }
     $('endPlace').textContent = me.rank ? me.rank + '. miejsce' : 'Koniec gry';
     $('endPts').textContent = (me.score || 0) + ' pkt';
     if (R) topList($('endTop'));
@@ -287,7 +295,7 @@ $('otherBtn').onclick = () => { store.set('live_code', ''); location.href = loca
   const c = $('code').value || store.get('live_code') || '';
   if (c && c === store.get('live_code')) {
     show('vLoad');
-    try { await RT.signInAnon(); code = c; const mine = await RT.get(G() + '/players/' + RT.uid); const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote);
+    try { await RT.signInAnon(); code = c; const mine = await RT.get(G() + '/players/' + RT.uid); const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote); qTotal = (meta && meta.n) || 0;
       if (mine && meta) { $('code').value = c; if (meta.status !== 'ended') await RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); enter(); return; } } catch (_) {}
   }
   show('vJoin');
