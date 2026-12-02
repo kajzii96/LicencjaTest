@@ -59,11 +59,11 @@
   </section>
 </div>
 
-<script src="config.js"></script>
+<script src="../quizy-config.js"></script>
 <script src="pytania.js"></script>
 <script>
 {
-const Q=window.QUIZ_Q, API=window.QUIZ_API||'', L=20, $=id=>document.getElementById(id);
+const Q=window.QUIZ_Q, QID=window.QUIZ_ID, API=window.QUIZ_API||'', L=20, $=id=>document.getElementById(id);
 const shapes=[
  '<svg viewBox="0 0 40 40"><path d="M20 5 36 34H4z" fill="#fff"/></svg>',
  '<svg viewBox="0 0 40 40"><path d="M20 3 37 20 20 37 3 20z" fill="#fff"/></svg>',
@@ -104,7 +104,7 @@ async function pump(){
 }
 
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id==id)}
-function saveGame(){if(game)store.set('kps_'+game.code,{pid:game.pid,nick:game.nick,i,score,streak,log})}
+function saveGame(){if(game)store.set(QID+'|'+game.code,{pid:game.pid,nick:game.nick,i,score,streak,log})}
 
 function start(m,resume){
   mode=m;i=0;score=0;streak=0;log=[];
@@ -140,7 +140,7 @@ function finish(k){
     $('fbTitle').textContent=ok?(streak>2?`Świetnie! Seria: ${streak}`:'Dobrze!'):(k===null?'Czas minął!':'Niestety, nie tym razem');
     $('fbPts').textContent=ok?`+${got} pkt${streak>1?' (w tym bonus za serię)':''}`:'+0 pkt';
     if(mode=='game'){
-      send({code:game.code,pid:game.pid,nick:game.nick,q:i+1,a:k===null?0:k+1,ok,pts:got,total:score,sec:Math.round(el*10)/10});
+      send({quiz:QID,code:game.code,pid:game.pid,nick:game.nick,q:i+1,a:k===null?0:k+1,ok,pts:got,total:score,sec:Math.round(el*10)/10});
       i++;saveGame();i--;
     }
   }else{$('fb').className='feedback on neutral';$('fbTitle').textContent='Poprawna odpowiedź: '+q.a[q.c];$('fbPts').textContent=''}
@@ -164,9 +164,9 @@ function join(){
   const code=$('code').value.replace(/\D/g,''),nick=$('nick').value.trim();
   if(code.length!=4){$('err').textContent='Wpisz 4-cyfrowy kod gry z tablicy.';return}
   if(nick.length<2){$('err').textContent='Wpisz pseudonim (min. 2 znaki).';return}
-  if(!API.startsWith('https://')){$('err').textContent='Ranking nie jest jeszcze skonfigurowany (brak adresu w config.js).';return}
-  $('err').textContent='';store.set('kps_nick',nick);
-  const saved=store.get('kps_'+code);
+  if(!API.startsWith('https://')){$('err').textContent='Ranking nie jest jeszcze skonfigurowany (brak adresu w quizy-config.js).';return}
+  $('err').textContent='';store.set('quiz_nick',nick);
+  const saved=store.get(QID+'|'+code);
   if(saved&&saved.pid&&saved.nick===nick){game={code,pid:saved.pid,nick:saved.nick};start('game',saved);return}
   game={code,pid:Math.random().toString(36).slice(2,10)+Date.now().toString(36),nick};
   saveGame();start('game');
@@ -185,7 +185,7 @@ document.addEventListener('keydown',e=>{
 });
 const p=new URLSearchParams(location.search);
 if(p.get('kod'))$('code').value=p.get('kod').replace(/\D/g,'').slice(0,4);
-const n=store.get('kps_nick');if(n)$('nick').value=n;
+const n=store.get('quiz_nick');if(n)$('nick').value=n;
 if(location.hash=='#rzutnik'){game=null;start('proj')}
 }
 </script>

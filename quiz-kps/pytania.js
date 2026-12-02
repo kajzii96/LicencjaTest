@@ -1,4 +1,6 @@
 // Pytania quizu: q – treść, a – odpowiedzi, c – indeks poprawnej (0–3), e – wyjaśnienie
+// QUIZ_ID = nazwa karty w arkuszu „Quizy” (unikalna dla każdego quizu, max 50 znaków)
+window.QUIZ_ID="KPS kl4 – pojazdy szynowe";
 window.QUIZ_Q=[
  {q:"Jaki jest normalny rozstaw toru (prześwit) na większości linii kolejowych w Polsce?",a:["1520 mm","1435 mm","1000 mm","1668 mm"],c:1,e:"1435 mm to tor normalnotorowy — standard w większości Europy. 1520 mm to tor szeroki (np. Linia Hutnicza Szerokotorowa), 1000 mm to typowy tor wąski, a 1668 mm spotkasz w Hiszpanii i Portugalii."},
  {q:"Lokomotywa SM42 — co oznacza w jej nazwie litera „S”?",a:["Szybka","Specjalna","Spalinowa","Sieciowa"],c:2,e:"W oznaczeniach PKP pierwsza litera mówi o rodzaju napędu: S — spalinowa, E — elektryczna. Druga litera mówi o przeznaczeniu: M — manewrowa, P — pasażerska, T — towarowa, U — uniwersalna. SM42 = spalinowa manewrowa."},

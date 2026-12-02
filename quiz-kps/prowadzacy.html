@@ -41,6 +41,7 @@ tr.p1 .place{background:#c98f00}tr.p2 .place{background:#8a8d94}tr.p3 .place{bac
   <section class="screen on" id="sSetup">
     <div class="start">
       <h1>Panel prowadzącego</h1>
+      <p style="margin:0;font-weight:700" id="qname"></p>
       <p class="mut" style="margin:0;max-width:62ch">Utwórz grę — dostaniesz 4-cyfrowy kod i kod QR dla klasy. Uczniowie grają na telefonach we własnym tempie, a tutaj na bieżąco widzisz ranking i to, z którymi pytaniami klasa miała kłopot.</p>
       <p class="err" id="cfgErr"></p>
       <div class="modes"><button class="btn" id="newGame">Nowa gra</button></div>
@@ -78,18 +79,19 @@ tr.p1 .place{background:#c98f00}tr.p2 .place{background:#8a8d94}tr.p3 .place{bac
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js"></script>
+<script src="../quizy-config.js"></script>
 <script src="pytania.js"></script>
 <script>
 {
-const Q=window.QUIZ_Q, API=window.QUIZ_API||'', $=id=>document.getElementById(id);
+const Q=window.QUIZ_Q, QID=window.QUIZ_ID, API=window.QUIZ_API||'', $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let code='',timer=null,top5=false,hidden=false,last=null;
-if(!API.startsWith('https://'))$('cfgErr').textContent='Najpierw wklej adres Apps Script do pliku config.js — bez niego ranking nie zadziała.';
+$('qname').textContent='Quiz: '+QID;
+if(!API.startsWith('https://'))$('cfgErr').textContent='Najpierw wklej adres Apps Script do pliku quizy-config.js — bez niego ranking nie zadziała.';
 
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id==id)}
 function openGame(c){
-  code=c;try{localStorage.setItem('kps_teacher_code',c)}catch(_){}
+  code=c;try{localStorage.setItem(QID+'|teacher_code',c)}catch(_){}
   const join=new URL('index.html',location.href);join.search='?kod='+c;
   $('code').textContent=c;$('url').textContent=join.href;
   $('projLink').href=new URL('index.html#rzutnik',location.href).href;
@@ -99,9 +101,9 @@ function openGame(c){
   show('sGame');last=null;render();poll();clearInterval(timer);timer=setInterval(poll,4000);
 }
 async function poll(){
-  if(!API.startsWith('https://')){$('upd').textContent='Brak adresu Apps Script w config.js';return}
+  if(!API.startsWith('https://')){$('upd').textContent='Brak adresu Apps Script w quizy-config.js';return}
   try{
-    const r=await fetch(API+'?code='+encodeURIComponent(code)+'&t='+Date.now());
+    const r=await fetch(API+'?quiz='+encodeURIComponent(QID)+'&code='+encodeURIComponent(code)+'&n='+Q.length+'&t='+Date.now());
     last=await r.json();render();
     $('upd').textContent='Aktualizacja: '+new Date().toLocaleTimeString('pl-PL');
   }catch(_){$('upd').textContent='Brak połączenia z arkuszem — ponawiam…'}
@@ -124,7 +126,7 @@ $('openGame').onclick=()=>{const c=$('oldCode').value.replace(/\D/g,'');if(c.len
 $('back').onclick=()=>{clearInterval(timer);show('sSetup')};
 $('top5').onclick=()=>{top5=!top5;$('top5').textContent=top5?'Pokaż wszystkich':'Pokaż tylko TOP 5';render()};
 $('hideNames').onclick=()=>{hidden=!hidden;$('hideNames').textContent=hidden?'Pokaż wyniki':'Ukryj wyniki';render()};
-try{const c=localStorage.getItem('kps_teacher_code');if(c)$('oldCode').value=c}catch(_){}
+try{const c=localStorage.getItem(QID+'|teacher_code');if(c)$('oldCode').value=c}catch(_){}
 }
 </script>
 </body>
