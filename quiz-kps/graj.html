@@ -47,8 +47,11 @@ label{font-weight:700;font-size:14px}
 <div class="wrap">
   <div class="top"><div class="me" id="me"></div><div class="pts" id="myPts" style="display:none"></div></div>
 
+  <!-- łączenie (powrót po odświeżeniu) -->
+  <section class="view" id="vLoad"><div class="center"><div class="mut" style="font-weight:700">Łączę z grą…</div></div></section>
+
   <!-- dołączanie -->
-  <section class="view on" id="vJoin">
+  <section class="view" id="vJoin">
     <div class="card">
       <h1 class="disp">Dołącz do gry</h1>
       <div><label for="code">Kod gry z rzutnika</label><input id="code" class="codein" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></div>
@@ -92,6 +95,7 @@ label{font-weight:700;font-size:14px}
     <div class="mut" style="font-weight:700">Stacja końcowa</div>
     <div class="big disp" id="endPlace"></div>
     <div style="font-size:22px;font-weight:700" id="endPts"></div>
+    <button class="btn ghost" id="otherBtn" style="margin-top:10px">Dołącz do innej gry</button>
   </div></section>
 </div>
 
@@ -216,12 +220,15 @@ $('nick').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
 const p = new URLSearchParams(location.search);
 $('code').value = (p.get('kod') || '').replace(/\D/g, '').slice(0, 6);
 $('nick').value = store.get('live_nick') || '';
+$('otherBtn').onclick = () => { store.set('live_code', ''); location.href = location.pathname; };
 (async () => {
-  const c = $('code').value;
+  const c = $('code').value || store.get('live_code') || '';
   if (c && c === store.get('live_code')) {
+    show('vLoad');
     try { await RT.signInAnon(); code = c; const mine = await RT.get(G() + '/players/' + RT.uid); const meta = await RT.get(G() + '/meta');
-      if (mine && meta) { await RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); enter(); } } catch (_) {}
+      if (mine && meta) { $('code').value = c; if (meta.status !== 'ended') await RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); enter(); return; } } catch (_) {}
   }
+  show('vJoin');
 })();
 }
 </script>

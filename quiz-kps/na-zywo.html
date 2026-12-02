@@ -55,6 +55,9 @@ label{font-weight:700;font-size:14px}
 .tile .fill{position:absolute;inset:auto 0 0 0;height:8px;background:rgba(255,255,255,.55);transform-origin:left;transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .expl{margin-top:16px;background:var(--panel);border-radius:16px;padding:16px 20px;font-size:clamp(16px,1.5vw,21px);max-width:none;display:none}
 .expl.on{display:block;animation:fade .4s}
+.tiles.compact .tile{min-height:0;padding:10px 18px;gap:12px}
+.tiles.compact .tile .shape{width:32px}
+.qhead.compact{padding:14px 22px}
 .intro{min-height:60vh;display:grid;place-items:center;text-align:center}
 .intro .qn{color:var(--gold);font-size:clamp(18px,2vw,26px)}
 .intro h1{font-size:clamp(34px,5vw,72px);margin:14px 0 26px;max-width:22ch}
@@ -357,12 +360,45 @@ async function finish() {
   showFinal(true);
 }
 
+/* ---------- dopasowanie do ekranu (długie pytania i odpowiedzi) ---------- */
+function fit() {
+  const on = id => $(id).classList.contains('on');
+  const over = () => document.documentElement.scrollHeight > innerHeight + 1;
+  if (on('vIntro')) {
+    const h = $('iText'); h.style.fontSize = '';
+    let f = parseFloat(getComputedStyle(h).fontSize);
+    if (h.textContent.length > 110) f = Math.min(f, 48);
+    h.style.fontSize = f + 'px';
+    for (let g = 0; g < 30 && over() && f > 22; g++) { f -= 2; h.style.fontSize = f + 'px'; }
+    return;
+  }
+  if (!on('vQ')) return;
+  const h = $('qText'), tiles = $('tiles'), ex = $('expl'), tt = [...tiles.children];
+  h.style.fontSize = ''; ex.style.fontSize = ''; tiles.classList.remove('compact'); $('vQ').querySelector('.qhead').classList.remove('compact');
+  tt.forEach(t => { t.style.fontSize = ''; });
+  let fq = parseFloat(getComputedStyle(h).fontSize), ft = tt[0] ? parseFloat(getComputedStyle(tt[0]).fontSize) : 24, fe = parseFloat(getComputedStyle(ex).fontSize);
+  const L = h.textContent.length, LA = Math.max(0, ...tt.map(t => t.textContent.length));
+  if (L > 140) fq = Math.min(fq, 34); else if (L > 90) fq = Math.min(fq, 42);
+  if (LA > 60) ft = Math.min(ft, 22); else if (LA > 35) ft = Math.min(ft, 28);
+  const apply = () => { h.style.fontSize = fq + 'px'; tt.forEach(t => { t.style.fontSize = ft + 'px'; }); ex.style.fontSize = fe + 'px'; };
+  apply();
+  for (let g = 0; g < 60 && over(); g++) {
+    if (g === 3) { tiles.classList.add('compact'); $('vQ').querySelector('.qhead').classList.add('compact'); }
+    if (fe > 14 && ex.classList.contains('on')) fe -= 1;
+    if (fq > 20) fq -= 2;
+    if (ft > 15 && (g % 2 || fq <= 20)) ft -= 1;
+    apply();
+  }
+}
+addEventListener('resize', () => fit());
+
 /* ---------- widoki ---------- */
 function showIntro(s) {
   show('vIntro');
   $('iNum').textContent = `Pytanie ${s.q + 1} z ${Q.length}`;
   $('iText').textContent = Q[s.q].q;
   const b = $('iBar'); b.style.transition = 'none'; b.style.transform = 'scaleX(1)';
+  fit();
   requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = `transform ${Math.max(0, s.endsAt - RT.now())}ms linear`; b.style.transform = 'scaleX(0)'; }));
 }
 function drawTiles(q) {
@@ -379,6 +415,7 @@ function showQuestion(s) {
   unsubA = RT.on(G() + '/answers/' + s.qk, v => { answers = v || {}; checkAll(); });
   const upd = () => { const left = Math.max(0, s.endsAt - RT.now()); $('tNum').textContent = Math.ceil(left / 1000); $('timer').style.setProperty('--p', (left / T.q * 100) + '%'); };
   clearInterval(tick); tick = setInterval(upd, 100); upd();
+  fit();
 }
 function showReveal(s) {
   if (!$('vQ').classList.contains('on') || !$('tiles').children.length) { showQuestion({ ...s, endsAt: RT.now() }); }
@@ -393,6 +430,7 @@ function showReveal(s) {
   requestAnimationFrame(() => tiles.forEach((t, k) => { t.querySelector('.fill').style.transform = `scaleX(${counts[k] / total})`; }));
   $('aCount').textContent = Object.keys(answers || {}).length;
   $('expl').textContent = qd.e || ''; $('expl').className = qd.e ? 'expl on' : 'expl';
+  fit();
 }
 function ranking() { return activeIds().sort((a, b) => (players[b].score || 0) - (players[a].score || 0)); }
 function showBoard() {
