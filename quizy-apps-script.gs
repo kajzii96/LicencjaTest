@@ -20,6 +20,9 @@ const GAME_HOURS = 3;            // ile godzin gra przyjmuje odpowiedzi, jeśli 
 
 const INDEX_SHEET = 'Spis';
 const GAMES_SHEET = 'Gry';
+const GRADES_SHEET = 'Oceny';
+const SCALE_SHEET = 'Skala ocen';
+const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET];
 const MAX_Q = 50;
 const FIXED = ['Kod gry', 'Data', 'Pseudonim', 'Wynik', 'Poprawne', 'Postęp']; // kolumny A–F
 const Q0 = FIXED.length + 1;                                                   // pierwsza kolumna pytań (G)
@@ -28,7 +31,7 @@ function clean_(v, max) { return String(v == null ? '' : v).replace(/[\r\n\t]/g,
 
 function quizName_(v) {
   const n = clean_(v, 50).replace(/[^\p{L}\p{N} \-–_.()]/gu, '').trim();
-  if (!n || n === INDEX_SHEET || n === GAMES_SHEET) throw new Error('Nieprawidłowa nazwa quizu');
+  if (!n || SYSTEM_SHEETS.indexOf(n) >= 0) throw new Error('Nieprawidłowa nazwa quizu');
   return n;
 }
 
@@ -144,6 +147,7 @@ function endGame_(d) {
   if (!g || String(g.r[G.quiz]) !== quizName_(d.quiz)) return { ok: false, reason: 'none' };
   g.s.getRange(g.row, G.status + 1).setValue('zakończona');
   g.s.getRange(g.row, G.until + 1).setValue(new Date());
+  try { rebuildGrades_(); } catch (_) {}
   return { ok: true };
 }
 
@@ -168,6 +172,7 @@ function liveSave_(d) {
   const gs = gamesSheet_(), g = findGame_(code);
   const reg = [code, name, clean_(d.label, 40) + (d.label ? ' · ' : '') + 'na żywo', now, now, 'zakończona', rows.length];
   if (g) g.s.getRange(g.row, 1, 1, 7).setValues([reg]); else gs.appendRow(reg);
+  try { rebuildGrades_(); } catch (_) {}
   return { ok: true, saved: rows.length };
 }
 
@@ -271,4 +276,121 @@ function doGet(e) {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+
+/* =====================================================================
+ *  OCENY SZKOLNE
+ *  Karta „Skala ocen” – progi procentowe (do zmiany zgodnie ze statutem szkoły).
+ *  Karta „Oceny” – jeden wiersz na ucznia w każdej grze, przeliczana automatycznie
+ *  po zakończeniu gry, a ręcznie z menu: Quizy → Przelicz oceny.
+ *  Celujący (premia): 100% poprawnych ORAZ najlepszy wynik punktowy w danej grze
+ *  (punkty rosną z szybkością odpowiedzi, więc to najszybszy bezbłędny uczeń).
+ * ===================================================================== */
+const DEFAULT_SCALE = [
+  ['Ocena', 'Nazwa', 'Od [% poprawnych]'],
+  [6, 'celujący', 'premia – patrz niżej'],
+  [5, 'bardzo dobry', 90],
+  [4, 'dobry', 70],
+  [3, 'dostateczny', 50],
+  [2, 'dopuszczający', 30],
+  [1, 'niedostateczny', 0]
+];
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Quizy').addItem('Przelicz oceny', 'przeliczOceny').addToUi();
+}
+function przeliczOceny() { rebuildGrades_(); }
+
+function scaleSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(SCALE_SHEET);
+  if (!s) {
+    s = ss.insertSheet(SCALE_SHEET);
+    s.getRange(1, 1, DEFAULT_SCALE.length, 3).setValues(DEFAULT_SCALE);
+    s.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+    s.getRange(9, 1, 4, 2).setValues([
+      ['Celujący – warunki premii', ''],
+      ['Wymagane 100% poprawnych', 'TAK'],
+      ['Wymagany najlepszy wynik punktowy w grze', 'TAK'],
+      ['Albo średni czas odpowiedzi nie dłuższy niż [s] (puste = nie stosuj)', '']
+    ]);
+    s.getRange(9, 1).setFontWeight('bold');
+    s.setColumnWidth(1, 330); s.setColumnWidth(2, 140); s.setColumnWidth(3, 170);
+    s.getRange(12, 3).setValue('np. 4 – wtedy celujący dostaje też każdy bezbłędny uczeń ze średnim czasem ≤ 4 s');
+  }
+  return s;
+}
+
+function readScale_() {
+  const v = scaleSheet_().getRange(1, 1, 12, 3).getValues();
+  const th = [];
+  for (let r = 2; r <= 6; r++) {                       // wiersze ocen 5…1
+    const g = Number(v[r][0]), from = Number(v[r][2]);
+    if (g >= 1 && g <= 5 && !isNaN(from)) th.push([g, from, String(v[r][1])]);
+  }
+  th.sort((a, b) => b[1] - a[1]);
+  const yes = x => String(x).trim().toUpperCase() !== 'NIE';
+  const maxSec = v[11][1] === '' || v[11][1] === null ? null : Number(v[11][1]);
+  return { th, celName: String(v[1][1] || 'celujący'), celFull: yes(v[9][1]), celFirst: yes(v[10][1]), celMaxSec: isNaN(maxSec) ? null : maxSec };
+}
+
+function rebuildGrades_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sc = readScale_();
+  const games = {};
+  const gs = ss.getSheetByName(GAMES_SHEET);
+  if (gs && gs.getLastRow() > 1) gs.getRange(2, 1, gs.getLastRow() - 1, 7).getValues().forEach(r => { games[String(r[0])] = { label: String(r[2]), created: r[3] }; });
+
+  const out = [];
+  ss.getSheets().forEach(s => {
+    const name = s.getName();
+    if (SYSTEM_SHEETS.indexOf(name) >= 0 || / \(stary układ\)$/.test(name)) return;
+    if (s.getLastRow() < 2 || s.getRange(1, 1).getValue() !== 'Kod gry') return;
+    const n = qCount_(s);
+    if (!(n > 0)) return;
+    const rows = s.getRange(2, 1, s.getLastRow() - 1, FIXED.length + n + 1).getValues();
+    const byGame = {};
+    rows.forEach(r => { const c = String(r[0]); if (c) (byGame[c] = byGame[c] || []).push(r); });
+    Object.keys(byGame).forEach(code => {
+      const list = byGame[code].map(r => ({
+        date: r[1], nick: String(r[2]), score: Number(r[3]) || 0, good: Number(r[4]) || 0,
+        sec: r[FIXED.length + n] === '' ? null : Number(r[FIXED.length + n])
+      }));
+      const best = Math.max.apply(null, list.filter(p => p.good >= n).map(p => p.score).concat([-1]));
+      const sorted = list.map(p => p.score).sort((a, b) => b - a);
+      list.forEach(p => {
+        const pct = Math.round(p.good / n * 1000) / 10;
+        let grade = 1, gname = 'niedostateczny';
+        for (const t of sc.th) if (pct >= t[1]) { grade = t[0]; gname = t[2]; break; }
+        const full = !sc.celFull || p.good >= n;
+        const first = p.score === best && best >= 0;
+        const fast = sc.celMaxSec !== null && p.sec !== null && p.sec <= sc.celMaxSec;
+        if (full && p.good > 0 && ((sc.celFirst ? first : true) || fast)) { grade = 6; gname = sc.celName; }
+        const place = sorted.indexOf(p.score) + 1;
+        const g = games[code] || {};
+        out.push([p.date, name, g.label || '', code, p.nick, p.good + '/' + n, pct, p.score, place, p.sec === null ? '' : p.sec, grade, gname]);
+      });
+    });
+  });
+  out.sort((a, b) => (new Date(b[0]) - new Date(a[0])) || String(a[3]).localeCompare(String(b[3])) || a[8] - b[8]);
+
+  let o = ss.getSheetByName(GRADES_SHEET);
+  if (!o) {
+    o = ss.insertSheet(GRADES_SHEET, Math.min(1, ss.getSheets().length));
+    o.setFrozenRows(1);
+    o.setColumnWidth(1, 120); o.setColumnWidth(2, 200); o.setColumnWidth(3, 120); o.setColumnWidth(5, 150); o.setColumnWidth(12, 120);
+  }
+  o.clearContents();
+  const head = ['Data', 'Quiz', 'Klasa / opis', 'Kod gry', 'Pseudonim', 'Poprawne', 'Wynik %', 'Punkty', 'Miejsce w grze', 'Śr. czas [s]', 'Ocena', 'Ocena słownie'];
+  o.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+  if (out.length) {
+    o.getRange(2, 1, out.length, 1).setNumberFormat('dd.MM.yyyy HH:mm');
+    o.getRange(2, 4, out.length, 1).setNumberFormat('@');
+    o.getRange(2, 1, out.length, head.length).setValues(out);
+  }
+  const gr = o.getRange('K2:K');
+  const rule = (v, bg) => SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(v).setBackground(bg).setRanges([gr]).build();
+  o.setConditionalFormatRules([rule(6, '#f6d36b'), rule(5, '#b7e1cd'), rule(4, '#d9ead3'), rule(3, '#fff2cc'), rule(2, '#fce5cd'), rule(1, '#f4c7c3')]);
+  return out.length;
 }

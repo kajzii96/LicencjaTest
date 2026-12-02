@@ -14,6 +14,7 @@
 .bar .quiz{font-stretch:125%;font-weight:800;font-size:clamp(16px,1.6vw,22px)}
 .pill{background:var(--panel);border-radius:999px;padding:6px 14px;font-size:clamp(14px,1.3vw,18px);white-space:nowrap}
 .pill b{color:var(--gold);letter-spacing:.06em}
+.pill:empty{display:none}
 /* logowanie */
 .login{max-width:520px;margin:8vh auto 0;background:var(--panel);border-radius:22px;padding:clamp(22px,3vw,40px);display:grid;gap:16px}
 .login h1{font-size:clamp(30px,4vw,44px);margin:0}
@@ -106,7 +107,13 @@ label{font-weight:700;font-size:14px}
       <h1 class="disp">Quiz na żywo</h1>
       <p class="mut" style="margin:0">Rundy wspólne: pytanie na rzutniku, uczniowie odpowiadają kolorami na telefonach. Zaloguj się hasłem prowadzącego.</p>
       <div><label for="pw">Hasło prowadzącego</label><input id="pw" type="password" autocomplete="current-password"></div>
-      <div id="labelBox"><label for="label">Klasa / opis (opcjonalnie)</label><input id="label" maxlength="40" placeholder="np. 4a"></div>
+      <div id="labelBox" style="display:grid;gap:14px">
+        <div><label for="label">Klasa / opis (opcjonalnie)</label><input id="label" maxlength="40" placeholder="np. 4a"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div><label for="tRead">Czytanie pytania</label><select id="tRead"></select></div>
+          <div><label for="tAns">Czas na odpowiedź</label><select id="tAns"></select></div>
+        </div>
+      </div>
       <p class="err" id="loginErr"></p>
       <button class="btn" id="loginBtn">Utwórz grę</button>
       <a class="mut" href="prowadzacy.html" style="font-size:14px">Tryb „każdy we własnym tempie” →</a>
@@ -187,7 +194,8 @@ label{font-weight:700;font-size:14px}
 <script>
 {
 const Q = window.QUIZ_Q, QID = window.QUIZ_ID, API = window.QUIZ_API || '', AV = window.AWATARY, RT = window.RT;
-const T = { intro: 3000, q: 10000, reveal: 5000, board: 5000 };          // czasy faz [ms]
+const LV = window.QUIZ_LIVE || {};
+const T = { intro: (LV.czytanie || 5) * 1000, q: (LV.odpowiedz || 10) * 1000, reveal: 5000, board: 5000 };   // czasy faz [ms]
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const SH = [
@@ -216,6 +224,8 @@ async function login() {
     const resume = new URLSearchParams(location.search).get('kod');
     if (resume) { await openGame(resume); return; }
     label = $('label').value.trim();
+    T.intro = Number($('tRead').value) * 1000; T.q = Number($('tAns').value) * 1000;
+    try { localStorage.setItem(QID + '|times', JSON.stringify([T.intro, T.q])); } catch (_) {}
     await createGame();
   } catch (e) { $('loginErr').textContent = e.message || String(e); }
   finally { $('loginBtn').disabled = false; }
@@ -225,7 +235,7 @@ async function createGame() {
   let c;
   for (let i = 0; i < 20; i++) { c = String(100000 + Math.floor(Math.random() * 900000)); if (!(await RT.get('games/' + c + '/meta'))) break; }
   code = c;
-  await RT.set(G(), { meta: { quiz: QID, label, n: Q.length, status: 'lobby', created: RT.TS, host: RT.uid }, state: { phase: 'lobby', q: 0, qk: '' } });
+  await RT.set(G(), { meta: { quiz: QID, label, n: Q.length, status: 'lobby', created: RT.TS, host: RT.uid, times: { intro: T.intro, q: T.q } }, state: { phase: 'lobby', q: 0, qk: '' } });
   history.replaceState(null, '', '?kod=' + code);
   await openGame(code);
 }
@@ -234,6 +244,7 @@ async function openGame(c) {
   const meta = await RT.get(G() + '/meta');
   if (!meta || meta.quiz !== QID) throw new Error('Nie ma takiej gry w tym quizie.');
   label = meta.label || '';
+  if (meta.times) { T.intro = meta.times.intro || T.intro; T.q = meta.times.q || T.q; }
   history.replaceState(null, '', '?kod=' + code);
   $('code').textContent = code.slice(0, 3) + ' ' + code.slice(3);
   $('lbl').textContent = label;
@@ -489,6 +500,13 @@ let endArmed = false;
 $('endBtn').onclick = () => { if (!endArmed) { endArmed = true; $('endBtn').textContent = 'Na pewno? Kliknij znowu'; setTimeout(() => { endArmed = false; $('endBtn').textContent = 'Zakończ grę'; }, 4000); return; } finish(); };
 $('saveBtn').onclick = saveSheet;
 $('newBtn').onclick = () => { location.href = location.pathname; };
+{ // wybór czasów: domyślne z pytania.js (QUIZ_LIVE) albo ostatnio użyte dla tego quizu
+  let last = null; try { last = JSON.parse(localStorage.getItem(QID + '|times')); } catch (_) {}
+  const r0 = last ? last[0] / 1000 : T.intro / 1000, a0 = last ? last[1] / 1000 : T.q / 1000;
+  const opt = (vals, sel) => [...new Set(vals.concat([sel]))].sort((x, y) => x - y).map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${v} s</option>`).join('');
+  $('tRead').innerHTML = opt([3, 5, 8, 10, 15, 20], r0);
+  $('tAns').innerHTML = opt([10, 15, 20, 30], a0);
+}
 if (new URLSearchParams(location.search).get('kod')) { $('labelBox').style.display = 'none'; $('loginBtn').textContent = 'Wznów grę'; }
 }
 </script>

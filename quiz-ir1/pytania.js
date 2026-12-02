@@ -1,5 +1,7 @@
 // QUIZ_ID = nazwa karty w arkuszu „Quizy” (unikalna dla każdego quizu, max 50 znaków)
 window.QUIZ_ID="Ir-1 – paragrafy 2 i 3";
+// Gra na żywo: domyślne czasy w sekundach (prowadzący może je zmienić przy zakładaniu gry)
+window.QUIZ_LIVE={czytanie:10, odpowiedz:10};
 // Źródło: Ir-1 po zm. 19 (obowiązuje od 01.07.2026), § 2 i § 3.
 // q – treść, a – odpowiedzi, c – indeks poprawnej (0–3), e – wyjaśnienie
 window.QUIZ_Q=[
