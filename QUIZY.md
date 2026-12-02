@@ -48,3 +48,8 @@ Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **c
 - Zaznaczasz bazy (wg prefiksów ID), liczbę pytań 10–20 → losowanie z pilnowaniem kolumny „Grupa” (dwa pytania z tej samej grupy nigdy razem), mieszanie odpowiedzi („Nie mieszaj” = liczby rosnąco), „Wymień” podmienia pojedyncze pytanie.
 - Zestaw zapisuje się w karcie **„Zestawy”** arkusza „Quizy” (z kluczem; nie edytować kolumny „Dane”). Uruchomienie: „Gra na żywo” (`zestawy/na-zywo.html?zestaw=ID`) albo „We własnym tempie” (`zestawy/prowadzacy.html?zestaw=ID`, uczniowie: `zestawy/?kod=`). W trybie własnego tempa klucz zna tylko skrypt – telefon wysyła odpowiedź, skrypt ją sprawdza i liczy punkty.
 - Rysunki: `quizy-wspolne/rysunki/` (przycięte SVG z paczki `sygnaly_svg`), lista dostępnych plików w `lista.json`. Pytania z brakującym rysunkiem generator pomija.
+
+## Tryb zdalny (gra na odległość)
+- Przy zakładaniu gry na żywo zaznacz „Tryb zdalny”. Treść pytania, rysunek i odpowiedzi pojawiają się wtedy na telefonach graczy (klucz dopiero po zakończeniu pytania), po pytaniu – poprawna odpowiedź z podstawą i TOP 5, na końcu ranking.
+- W poczekalni panel pokazuje link do wysłania znajomym (`…/gra/?kod=…`) z przyciskiem „Kopiuj link”.
+- Dla uczniów jeden adres do wpisania kodu: `…/gra/` (6 cyfr – gra na żywo, 4 cyfry – „we własnym tempie”).

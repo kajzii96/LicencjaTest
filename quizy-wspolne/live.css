@@ -19,6 +19,7 @@ button:disabled{opacity:.45;cursor:default}
 input,select{font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);width:100%}
 .mut{color:var(--mut)}
 .err{color:#ff6b81;font-weight:700;min-height:1.4em;margin:0}
+label{display:block;margin-bottom:8px}
 .view{display:none;position:relative;z-index:1}.view.on{display:block;animation:fade .35s ease}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes arrive{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}

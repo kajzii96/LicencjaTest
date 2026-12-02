@@ -41,6 +41,23 @@ label{font-weight:700;font-size:14px}
 .res.good{background:#1f7a36}.res.bad{background:#a3001c}.res.none{background:#3a3f4a}
 .res .big{font-weight:800;font-stretch:125%}
 .rank{font-size:20px;font-weight:700}
+/* tryb zdalny: pytanie i odpowiedzi na telefonie */
+.rq{background:#fff;color:#15171c;border-radius:18px;padding:16px 18px;font-weight:800;font-size:clamp(18px,5vw,24px);line-height:1.25}
+.rq small{display:block;color:#5d6068;font-size:13px;font-weight:700;margin-bottom:4px}
+.rimg{background:#fff;border-radius:14px;padding:8px;display:flex;justify-content:center;height:clamp(120px,24vh,220px);margin-top:10px}
+.rimg img{height:100%;width:auto;max-width:100%}
+.rbtns{display:grid;gap:10px;margin-top:12px}
+.rbtns button{display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:17px;text-align:left;padding:12px 14px;min-height:60px;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.rbtns button .shape{width:28px;flex:none}
+.rbtns button .ai{background:#fff;border-radius:8px;padding:4px;display:flex;height:80px}
+.rbtns button .ai img{height:100%}
+.rbtns.wait button{opacity:.5}
+.corr{background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;font-size:15px}
+.top{display:grid;gap:6px;width:100%;max-width:420px}
+.top div{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:10px;padding:6px 10px;font-weight:700}
+.top div.me{outline:2px solid var(--gold)}
+.top .av{width:30px;flex:none}
+.top span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -75,6 +92,15 @@ label{font-weight:700;font-size:14px}
     <div class="btns" id="btns"></div>
   </section>
 
+  <!-- tryb zdalny: pytanie na telefonie -->
+  <section class="view" id="vR">
+    <div class="tbar"><i id="rbar"></i></div>
+    <div class="rq"><small id="rNum"></small><span id="rText"></span></div>
+    <div class="rimg" id="rImg"></div>
+    <div class="rbtns" id="rbtns"></div>
+    <p class="mut" id="rSub" style="text-align:center;margin:12px 0 0"></p>
+  </section>
+
   <!-- odpowiedź wysłana -->
   <section class="view" id="vSent"><div class="center sent">
     <div id="sentTile"></div>
@@ -86,7 +112,9 @@ label{font-weight:700;font-size:14px}
   <section class="view" id="vRes"><div class="center">
     <div class="res" id="res"><div class="big" id="resTitle"></div><div id="resPts" style="font-size:22px;font-weight:700"></div></div>
     <div class="rank" id="resRank"></div>
-    <div class="mut">Patrz na rzutnik.</div>
+    <div class="corr" id="resCorr" style="display:none"></div>
+    <div class="top" id="resTop"></div>
+    <div class="mut" id="resLook">Patrz na rzutnik.</div>
   </div></section>
 
   <!-- koniec -->
@@ -95,6 +123,7 @@ label{font-weight:700;font-size:14px}
     <div class="mut" style="font-weight:700">Stacja końcowa</div>
     <div class="big disp" id="endPlace"></div>
     <div style="font-size:22px;font-weight:700" id="endPts"></div>
+    <div class="top" id="endTop"></div>
     <button class="btn ghost" id="otherBtn" style="margin-top:10px">Dołącz do innej gry</button>
   </div></section>
 </div>
@@ -116,7 +145,7 @@ const SH = [
   '<svg class="shape" viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" fill="#fff"/></svg>'];
 const NAMES = ['trójkąt', 'romb', 'koło', 'kwadrat'];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
-let code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
+let isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
 const G = () => 'games/' + code;
 
 function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); }
@@ -138,7 +167,7 @@ async function join() {
   try {
     await RT.signInAnon();
     code = c;
-    const meta = await RT.get(G() + '/meta');
+    const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote);
     if (!meta) throw new Error('Nie ma takiej gry. Sprawdź kod na rzutniku.');
     if (meta.status === 'ended') throw new Error('Ta gra już się zakończyła.');
     if (await RT.get(G() + '/kicked/' + RT.uid)) throw new Error('Prowadzący usunął Cię z tej gry.');
@@ -161,6 +190,7 @@ function enter() {
     if (!p) { if (me) kicked(); return; }
     me = p; renderMe(); render();
   });
+  if (isRemote) unAll = RT.on(G() + '/players', v => { all = v || {}; if (state && ['board', 'final'].includes(state.phase)) render(); });
   RT.on(G() + '/state', s => { state = s; render(); });
 }
 async function kicked() {
@@ -175,12 +205,34 @@ function renderMe() {
 }
 
 /* ---------- reakcja na stan gry ---------- */
+const escH = t => String(t).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const isSvg = a => /^https?:.*\.svg$/i.test(a);
+const arr = x => (Array.isArray(x) ? x : Object.keys(x || {}).sort((a, b) => a - b).map(k => x[k]));   // baza może zwrócić tablicę jako obiekt
+function topList(el) {
+  const ids = Object.keys(all).filter(u => all[u] && all[u].nick).sort((a, b) => (all[b].score || 0) - (all[a].score || 0)).slice(0, 5);
+  el.innerHTML = ids.map((u, i) => `<div class="${u === RT.uid ? 'me' : ''}"><b>${i + 1}.</b><span class="av">${(AV[all[u].av] || AV[0]).svg}</span><span></span><span>${all[u].score || 0}</span></div>`).join('');
+  [...el.children].forEach((d, i) => { d.children[2].textContent = NickFilter.safe(all[ids[i]].nick, 'Gracz'); });
+}
+function remoteQ(s, live) {
+  const p = s.pub;
+  if (answeredQ === s.q && live) return;
+  show('vR');
+  $('rNum').textContent = 'Pytanie ' + (s.q + 1); $('rText').textContent = p.q;
+  $('rImg').innerHTML = p.img ? `<img src="${escH(p.img)}" alt="">` : ''; $('rImg').style.display = p.img ? '' : 'none';
+  $('rbtns').className = 'rbtns' + (live ? '' : ' wait');
+  $('rbtns').innerHTML = arr(p.a).map((a, k) => `<button class="k${k}" data-k="${k}"${live ? '' : ' disabled'}>${SH[k]}${isSvg(a) ? `<span class="ai"><img src="${escH(a)}" alt=""></span>` : `<span>${escH(a)}</span>`}</button>`).join('');
+  $('rSub').textContent = live ? '' : 'Przeczytaj pytanie – odpowiedzi za chwilę…';
+  const upd = () => { const left = Math.max(0, s.endsAt - RT.now()); $('rbar').style.transform = `scaleX(${left / Math.max(1, s.endsAt - s.startAt)})`; if (!left) clearInterval(tick); };
+  tick = setInterval(upd, 100); upd();
+}
 function render() {
   if (!state || !me) return;
   clearInterval(tick);
-  const s = state;
+  const s = state, R = !!s.pub || isRemote;
+  $('resLook').style.display = R ? 'none' : '';
+  if (s.pub && (s.phase === 'intro' || s.phase === 'question')) return remoteQ(s, s.phase === 'question');
   if (s.phase === 'lobby') {
-    show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; $('waitTitle').textContent = 'Jesteś w grze!'; $('waitSub').textContent = 'Patrz na rzutnik — zaraz ruszamy.';
+    show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; $('waitTitle').textContent = 'Jesteś w grze!'; $('waitSub').textContent = R ? 'Zaraz ruszamy — pytania pojawią się na tym ekranie.' : 'Patrz na rzutnik — zaraz ruszamy.';
   } else if (s.phase === 'intro') {
     show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; $('waitTitle').textContent = 'Pytanie ' + (s.q + 1); $('waitSub').textContent = 'Przeczytaj pytanie na rzutniku. Przygotuj się!';
   } else if (s.phase === 'question') {
@@ -199,20 +251,30 @@ function render() {
     $('resTitle').textContent = l.ok ? 'Dobrze!' : l.ans < 0 ? 'Brak odpowiedzi' : 'Niestety, źle';
     $('resPts').textContent = l.ok ? '+' + l.pts + ' pkt' + ((me.streak || 0) > 1 ? ' · seria ' + me.streak : '') : 'Seria przerwana';
     $('resRank').textContent = me.rank ? `Jesteś na ${me.rank}. miejscu` : '';
+    if (s.pub && s.pub.c !== undefined) {
+      const a = arr(s.pub.a)[s.pub.c], box = $('resCorr'); box.style.display = ''; box.innerHTML = '<b>Poprawna odpowiedź:</b> ';
+      box.append(isSvg(a) ? Object.assign(document.createElement('img'), { src: a, style: 'height:70px;background:#fff;border-radius:6px;vertical-align:middle' }) : a);
+      if (s.pub.e) { const d = document.createElement('div'); d.className = 'mut'; d.style.marginTop = '6px'; d.textContent = s.pub.e; box.append(d); }
+    } else $('resCorr').style.display = 'none';
+    if (R && s.phase === 'board') topList($('resTop')); else $('resTop').innerHTML = '';
     if (answeredQ !== -2 - s.q) { vibrate(l.ok ? 60 : [80, 60, 80]); answeredQ = -2 - s.q; }
   } else if (s.phase === 'final') {
     show('vEnd'); $('endAv').innerHTML = AV[me.av].svg;
     $('endPlace').textContent = me.rank ? me.rank + '. miejsce' : 'Koniec gry';
     $('endPts').textContent = (me.score || 0) + ' pkt';
+    if (R) topList($('endTop'));
   }
 }
-$('btns').onclick = async e => {
-  const b = e.target.closest('button'); if (!b || !state || state.phase !== 'question') return;
+$('rbtns').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) sendAnswer(+b.dataset.k); };
+$('btns').onclick = e => { const b = e.target.closest('button'); if (b) sendAnswer(+b.dataset.k); };
+async function sendAnswer(k0) {
+  if (!state || state.phase !== 'question') return;
+  const b = { dataset: { k: k0 } };
   const k = +b.dataset.k, q = state.q; answeredQ = q; vibrate(30);
-  show('vSent'); $('sentTile').innerHTML = `<div class="tile k${k}">${SH[k]}</div>`; $('sentTitle').textContent = 'Wysłane!'; $('sentSub').textContent = 'Czekamy na resztę klasy…';
+  show('vSent'); $('sentTile').innerHTML = `<div class="tile k${k}">${SH[k]}</div>`; $('sentTitle').textContent = 'Wysłane!'; $('sentSub').textContent = isRemote ? 'Czekamy na pozostałych graczy…' : 'Czekamy na resztę klasy…';
   try { await RT.set(G() + '/answers/' + state.qk + '/' + RT.uid, { a: k, t: RT.TS }); }
   catch (_) { $('sentTitle').textContent = 'Za późno!'; $('sentSub').textContent = 'Czas na to pytanie już minął.'; }
-};
+}
 $('joinBtn').onclick = join;
 $('nick').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
 
@@ -225,7 +287,7 @@ $('otherBtn').onclick = () => { store.set('live_code', ''); location.href = loca
   const c = $('code').value || store.get('live_code') || '';
   if (c && c === store.get('live_code')) {
     show('vLoad');
-    try { await RT.signInAnon(); code = c; const mine = await RT.get(G() + '/players/' + RT.uid); const meta = await RT.get(G() + '/meta');
+    try { await RT.signInAnon(); code = c; const mine = await RT.get(G() + '/players/' + RT.uid); const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote);
       if (mine && meta) { $('code').value = c; if (meta.status !== 'ended') await RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); enter(); return; } } catch (_) {}
   }
   show('vJoin');

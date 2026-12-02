@@ -120,6 +120,7 @@ label{font-weight:700;font-size:14px}
       <div><label for="pw">Hasło prowadzącego</label><input id="pw" type="password" autocomplete="current-password"></div>
       <div id="labelBox" style="display:grid;gap:14px">
         <div><label for="label">Klasa / opis (opcjonalnie)</label><input id="label" maxlength="40" placeholder="np. 4a"></div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:15px;cursor:pointer"><input type="checkbox" id="remote" style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)"><span>Tryb zdalny – pytania i odpowiedzi na telefonach graczy (gra na odległość, bez wspólnego ekranu)</span></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div><label for="tRead">Czytanie pytania</label><select id="tRead"></select></div>
           <div><label for="tAns">Czas na odpowiedź</label><select id="tAns"></select></div>
@@ -140,6 +141,12 @@ label{font-weight:700;font-size:14px}
         <div class="mut" style="font-weight:700">Kod gry</div>
         <div class="code" id="code"></div>
         <div class="mut" id="lbl" style="margin-top:8px;font-weight:700"></div>
+        <div id="remoteBox" style="display:none;margin-top:14px;text-align:left">
+          <div style="font-weight:800;color:var(--gold)">Tryb zdalny</div>
+          <div class="mut" style="font-size:14px">Wyślij znajomym link – pytania zobaczą na swoich telefonach:</div>
+          <div id="remoteUrl" style="font-weight:700;overflow-wrap:anywhere;margin:6px 0"></div>
+          <button class="btn small" id="copyBtn" type="button">Kopiuj link</button>
+        </div>
       </div>
       <div class="platform">
         <h2 class="disp">Peron: <span id="pcount">0</span> <span class="mut" style="font-size:.6em">graczy</span></h2>
@@ -219,7 +226,7 @@ const SH = [
 const av = i => `<span class="av">${(AV[i] || AV[0]).svg}</span>`;
 const nickOf = (p, uid) => NickFilter.safe(p && p.nick, 'Gracz ' + String(uid).slice(-3));
 
-let code = '', pw = '', label = '', players = {}, state = null, timers = [], tick = null, unsubA = null, answers = {}, prevRank = {}, pauseAfter = false, armedKick = null;
+let remote = false, code = '', pw = '', label = '', players = {}, state = null, timers = [], tick = null, unsubA = null, answers = {}, prevRank = {}, pauseAfter = false, armedKick = null;
 const G = () => 'games/' + code;
 const withKod = c => { const p = new URLSearchParams(location.search); if (c) p.set('kod', c); else p.delete('kod'); const q = p.toString(); return location.pathname + (q ? '?' + q : ''); };
 
@@ -239,6 +246,7 @@ async function login() {
     if (resume) { await openGame(resume); return; }
     label = $('label').value.trim();
     T.intro = Number($('tRead').value) * 1000; T.q = Number($('tAns').value) * 1000;
+    remote = $('remote').checked;
     try { localStorage.setItem(QID + '|times', JSON.stringify([T.intro, T.q])); } catch (_) {}
     await createGame();
   } catch (e) { $('loginErr').textContent = e.message || String(e); }
@@ -249,7 +257,7 @@ async function createGame() {
   let c;
   for (let i = 0; i < 20; i++) { c = String(100000 + Math.floor(Math.random() * 900000)); if (!(await RT.get('games/' + c + '/meta'))) break; }
   code = c;
-  await RT.set(G(), { meta: { quiz: QID, label, n: Q.length, status: 'lobby', created: RT.TS, host: RT.uid, times: { intro: T.intro, q: T.q } }, state: { phase: 'lobby', q: 0, qk: '' } });
+  await RT.set(G(), { meta: { quiz: QID, label, n: Q.length, status: 'lobby', created: RT.TS, host: RT.uid, remote, times: { intro: T.intro, q: T.q } }, state: { phase: 'lobby', q: 0, qk: '' } });
   history.replaceState(null, '', withKod(code));
   await openGame(code);
 }
@@ -259,6 +267,10 @@ async function openGame(c) {
   if (!meta || meta.quiz !== QID) throw new Error('Nie ma takiej gry w tym quizie.');
   label = meta.label || '';
   if (meta.times) { T.intro = meta.times.intro || T.intro; T.q = meta.times.q || T.q; }
+  remote = !!meta.remote;
+  const joinUrl = new URL('../gra/?kod=' + c, location.href).href;
+  $('remoteBox').style.display = remote ? '' : 'none'; $('remoteUrl').textContent = joinUrl;
+  $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(joinUrl); $('copyBtn').textContent = 'Skopiowano ✓'; } catch (_) { $('copyBtn').textContent = 'Zaznacz i skopiuj link powyżej'; } };
   history.replaceState(null, '', withKod(code));
   $('code').textContent = code.slice(0, 3) + ' ' + code.slice(3);
   $('lbl').textContent = label;
@@ -301,6 +313,13 @@ async function kick(u, el) {
 }
 
 /* ---------- silnik rund ---------- */
+/* tryb zdalny: treść pytania dla telefonów (klucz dopiero przy wyniku) */
+function pub(q, key) {
+  const abs = s => (s ? new URL(s, location.href).href : '');
+  const p = { q: Q[q].q, img: abs(Q[q].img), a: Q[q].a.map(x => (/\.svg$/i.test(x) ? abs((window.QUIZ_IMG_BASE || '') + x) : x)) };
+  if (key) { p.c = Q[q].c; p.e = Q[q].e || ''; }
+  return p;
+}
 async function setState(s) { state = s; await RT.set(G() + '/state', s); }
 function resume() {
   clearTimers();
@@ -317,14 +336,14 @@ async function next() {
   const q = state && state.phase !== 'lobby' ? state.q + 1 : 0;
   if (q >= Q.length) return finish();
   const now = RT.now();
-  await setState({ phase: 'intro', q, qk: 'q' + q, na: Q[q].a.length, startAt: now, endsAt: now + T.intro });
+  await setState({ phase: 'intro', q, qk: 'q' + q, na: Q[q].a.length, startAt: now, endsAt: now + T.intro, ...(remote ? { pub: pub(q) } : {}) });
   showIntro(state); later(() => startQuestion(q), T.intro);
 }
 async function startQuestion(q) {
   clearTimers();
   const now = RT.now();
   answers = {};
-  await setState({ phase: 'question', q, qk: 'q' + q, na: Q[q].a.length, startAt: now, endsAt: now + T.q });
+  await setState({ phase: 'question', q, qk: 'q' + q, na: Q[q].a.length, startAt: now, endsAt: now + T.q, ...(remote ? { pub: pub(q) } : {}) });
   showQuestion(state);
   later(() => endQuestion(), T.q + 300);
 }
@@ -361,7 +380,7 @@ async function endQuestion() {
     }
     Object.keys(scores).sort((x, y) => scores[y] - scores[x]).forEach((u, i) => { upd['players/' + u + '/rank'] = i + 1; });
     const now = RT.now();
-    upd['state'] = { phase: 'reveal', q, qk, na: qd.a.length, startAt: now, endsAt: now + T.reveal };
+    upd['state'] = { phase: 'reveal', q, qk, na: qd.a.length, startAt: now, endsAt: now + T.reveal, ...(remote ? { pub: pub(q, true) } : {}) };
     await RT.update(G(), upd);
     state = upd['state'];
     showReveal(state);
@@ -548,6 +567,7 @@ $('newBtn').onclick = () => { location.href = withKod(''); };
   const opt = (vals, sel) => [...new Set(vals.concat([sel]))].sort((x, y) => x - y).map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${v} s</option>`).join('');
   $('tRead').innerHTML = opt([3, 5, 8, 10, 15, 20], r0);
   $('tAns').innerHTML = opt([10, 15, 20, 30], a0);
+  try { $('remote').checked = localStorage.getItem('quiz_remote') === '1'; $('remote').onchange = () => localStorage.setItem('quiz_remote', $('remote').checked ? '1' : '0'); } catch (_) {}
 }
 if (new URLSearchParams(location.search).get('kod')) { $('labelBox').style.display = 'none'; $('loginBtn').textContent = 'Wznów grę'; }
 if (window.QUIZ_PIN) $('pw').value = window.QUIZ_PIN;
