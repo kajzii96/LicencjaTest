@@ -9,6 +9,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans
 body::before{content:"";position:fixed;inset:auto 0 0 0;height:64px;pointer-events:none;z-index:0;opacity:.55;
   background:linear-gradient(#6b7180,#6b7180) 0 16px/100% 4px no-repeat,linear-gradient(#6b7180,#6b7180) 0 42px/100% 4px no-repeat,
   repeating-linear-gradient(90deg,transparent 0 34px,#3a332c 34px 54px) 0 8px/100% 46px no-repeat}
+body.notrack::before{display:none}   /* tor w tle ukryty przy pytaniach – nie przebija przez treść */
 .disp{font-stretch:125%;font-weight:800;line-height:1.02;letter-spacing:-.01em;text-wrap:balance}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:48px;color:inherit}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}

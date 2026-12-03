@@ -272,6 +272,7 @@ $('quizName').textContent = QID;
 function show(id) {
   for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id);
   $('ctrl').style.display = ['vIntro', 'vQ', 'vBoard'].includes(id) ? 'flex' : 'none';
+  document.body.classList.toggle('notrack', ['vIntro', 'vQ'].includes(id));
   if (!['vIntro', 'vQ', 'vBoard'].includes(id)) $('prog').innerHTML = '';
 }
 /* licznik „Pytanie 3 z 10” + stacje w górnym pasku */

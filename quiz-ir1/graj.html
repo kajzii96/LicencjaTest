@@ -55,7 +55,12 @@ label{font-weight:700;font-size:14px}
 .rbtns.wait button{opacity:.5}
 .corr{background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;font-size:15px}
 .tl{display:grid;gap:6px;width:100%;max-width:420px}
-.tl div{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:10px;padding:6px 10px;font-weight:700}
+.tl div{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:10px;padding:6px 10px;font-weight:700;position:relative}
+.tl .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .tmv{font-size:12px;padding:2px 8px;border-radius:999px;background:#1f7a36;color:#fff;opacity:0}
+.tl .tmv:empty{display:none}
+.tl .tmv.on{animation:pop .5s both;opacity:1}
+.tl div.up{z-index:2;box-shadow:0 0 0 2px var(--gold),0 6px 16px rgba(0,0,0,.5)}
 .tl div.me{outline:2px solid var(--gold)}
 .tl .av{width:30px;flex:none}
 .tl span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
@@ -181,10 +186,10 @@ const SH = [
   '<svg class="shape" viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" fill="#fff"/></svg>'];
 const NAMES = ['trójkąt', 'romb', 'koło', 'kwadrat'];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
-let leaving = false, unMe = null, unSt = null, visOn = false, yPos = {}, yKey = '', rq = -1, hiSeen = {}, hiLock = 0, hiTimer = null, qTotal = 0, fired = false, isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
+let boardQ = -1, leaving = false, unMe = null, unSt = null, visOn = false, yPos = {}, yKey = '', rq = -1, hiSeen = {}, hiLock = 0, hiTimer = null, qTotal = 0, fired = false, isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
 const G = () => 'games/' + code;
 
-function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); }
+function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); document.body.classList.toggle('notrack', ['vQ', 'vR'].includes(id)); }
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }
 
 /* ---------- wybór awatara ---------- */
@@ -268,10 +273,34 @@ function renderMe() {
 const escH = t => String(t).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const isSvg = a => /^https?:.*\.svg$/i.test(a);
 const arr = x => (Array.isArray(x) ? x : Object.keys(x || {}).sort((a, b) => a - b).map(k => x[k]));   // baza może zwrócić tablicę jako obiekt
-function topList(el) {
-  const ids = Object.keys(all).filter(u => all[u] && all[u].nick).sort((a, b) => (all[b].score || 0) - (all[a].score || 0)).slice(0, 5);
-  el.innerHTML = ids.map((u, i) => `<div class="${u === RT.uid ? 'me' : ''}"><b>${i + 1}.</b><span class="av">${(AV[all[u].av] || AV[0]).svg}</span><span></span><span>${all[u].score || 0}</span></div>`).join('');
-  [...el.children].forEach((d, i) => { d.children[2].textContent = NickFilter.safe(all[ids[i]].nick, 'Gracz'); });
+/* ranking top 5 na telefonie (tryb zdalny); anim = jak na rzutniku: stara kolejność → przejazd na nowe miejsca, punkty doliczają się, „▲ n” */
+function topList(el, anim) {
+  const sc = u => all[u].score || 0;
+  const ids = Object.keys(all).filter(u => all[u] && all[u].nick).sort((a, b) => sc(b) - sc(a)).slice(0, 5);
+  const gain = u => { const l = all[u].last; return l && state && l.q === state.q ? l.pts || 0 : 0; };
+  el.innerHTML = ids.map((u, i) => { const w = all[u].pr || 0;
+    return `<div class="${u === RT.uid ? 'me' : ''}"><b class="pos">${anim && w && w <= 5 ? w : i + 1}.</b><span class="av">${(AV[all[u].av] || AV[0]).svg}</span><span class="nm"></span><span class="tmv"></span><span class="sc">${anim ? sc(u) - gain(u) : sc(u)}</span></div>`; }).join('');
+  const rows = [...el.children];
+  rows.forEach((d, i) => { d.querySelector('.nm').textContent = NickFilter.safe(all[ids[i]].nick, 'Gracz'); });
+  if (!anim || matchMedia('(prefers-reduced-motion: reduce)').matches || !rows.length) return;
+  const H = rows[0].offsetHeight + 6, HOLD = 700, MOVE = 900;
+  rows.forEach((r, i) => {
+    const u = ids[i], w = all[u].pr || 0, to = sc(u), from = to - gain(u), scEl = r.querySelector('.sc');
+    const fin = () => { scEl.textContent = to; r.querySelector('.pos').textContent = (i + 1) + '.'; };
+    const t0 = performance.now() + HOLD;
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / MOVE)); scEl.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else fin(); };
+    requestAnimationFrame(step);
+    const oldIdx = w ? w - 1 : -1;
+    if (oldIdx < 0) { r.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: 100 + i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); return; }
+    const dy = (Math.min(oldIdx, ids.length) - i) * H;
+    if (oldIdx > i) {
+      const mv = r.querySelector('.tmv'); mv.textContent = '▲ ' + (oldIdx - i);
+      setTimeout(() => { r.classList.add('up'); mv.classList.add('on'); }, HOLD + MOVE * 0.4);
+      setTimeout(() => r.classList.remove('up'), HOLD + MOVE + 1600);
+    }
+    if (dy) r.animate([{ transform: `translateY(${dy}px)`, opacity: oldIdx >= ids.length ? 0 : 1 }, { transform: `translateY(${dy}px)`, opacity: 1, offset: HOLD / (HOLD + MOVE) }, { transform: 'none', opacity: 1 }],
+      { duration: HOLD + MOVE, easing: 'cubic-bezier(.45,0,.2,1)' });
+  });
 }
 function remoteQ(s, live) {
   const p = s.pub;
@@ -425,7 +454,8 @@ function render() {
       box.append(isSvg(a) ? Object.assign(document.createElement('img'), { src: a, style: 'height:70px;background:#fff;border-radius:6px;vertical-align:middle' }) : a);
       if (s.pub.e) { const d = document.createElement('div'); d.className = 'mut'; d.style.marginTop = '6px'; d.textContent = s.pub.e; box.append(d); }
     } else $('resCorr').style.display = 'none';
-    if (R && s.phase === 'board') topList($('resTop')); else $('resTop').innerHTML = '';
+    if (R && s.phase === 'board') { if (boardQ !== s.q) { boardQ = s.q; topList($('resTop'), true); } }   // raz na pytanie, żeby animacja się nie restartowała
+    else { $('resTop').innerHTML = ''; if (s.phase === 'reveal') boardQ = -1; }
     if (answeredQ !== -2 - s.q) { vibrate(l.ok ? 60 : [80, 60, 80]); answeredQ = -2 - s.q; }
   } else if (s.phase === 'final') {
     show('vEnd'); $('endAv').innerHTML = AV[me.av].svg + (me.rank && me.rank <= 3 ? Efekty.medal(me.rank) : '');
