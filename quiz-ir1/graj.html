@@ -441,7 +441,9 @@ function render() {
     show('vRes');
     $('res').className = 'res ' + (l.ok ? 'good' : l.ans < 0 ? 'none' : 'bad');
     $('resTitle').textContent = l.ok ? 'Dobrze!' : l.ans < 0 ? 'Brak odpowiedzi' : 'Niestety, źle';
-    $('resPts').textContent = l.ok ? '+' + l.pts + ' pkt' + ((me.streak || 0) > 1 ? ' · seria ' + me.streak : '') : 'Seria przerwana';
+    // seria przed tym pytaniem = ile dobrych odpowiedzi z rzędu (premia za serię jest od 2. dobrej odpowiedzi)
+    let was = 0; for (let k = s.q - 1; k >= 0 && ((me.h || {})['q' + k] || 0) > 0; k--) was++;
+    $('resPts').textContent = l.ok ? '+' + l.pts + ' pkt' + ((me.streak || 0) > 1 ? ' · seria ' + me.streak : '') : was >= 2 ? '0 pkt · seria przerwana' : '0 pkt';
     $('resRank').textContent = me.rank ? `Jesteś na ${me.rank}. miejscu` : '';
     if (me.rank && me.pr && me.pr !== me.rank) {   // awans lub spadek w rankingu
       const d = me.pr - me.rank, m = document.createElement('span');
