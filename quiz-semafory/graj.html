@@ -73,11 +73,12 @@ label{font-weight:700;font-size:14px}
 .pdots i.c{background:var(--gold);box-shadow:0 0 0 3px rgba(242,183,5,.25)}
 #rSub{min-height:2.9em}
 /* poczekalnia: dymek powitania nad pociągiem */
-.greet{display:grid;justify-items:center;gap:8px;min-height:64px;align-content:end}
+.greet{display:grid;justify-items:center;gap:8px;min-height:64px;align-content:end;position:relative;z-index:6}
 .bub{position:relative;background:#fff;color:#15171c;font-weight:800;font-size:17px;padding:10px 18px;border-radius:16px;min-height:0;box-shadow:0 4px 0 rgba(0,0,0,.3);animation:pop .4s}
 .bub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
 .bub.said{background:var(--gold);color:#2b2000}.bub.said::after{border-top-color:var(--gold)}
-.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:360px;animation:pop .3s}
+/* lista powitań wysuwa się NAD peronem (nakładka) – nie zmienia układu, więc pociągi stoją w miejscu */
+.opts{position:absolute;top:0;left:50%;width:min(360px,92vw);margin-left:calc(min(360px,92vw) / -2);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px;border-radius:18px;background:rgba(24,27,33,.96);box-shadow:0 0 0 2px var(--line),0 12px 30px rgba(0,0,0,.55);animation:pop .3s}
 .opts button{background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);font-weight:800;font-size:15px;padding:8px 14px;min-height:42px;border-radius:999px}
 .lob .center{display:flex;flex-direction:column;align-items:center;gap:10px}
 .lob .hero{width:min(30vw,120px)}
@@ -242,7 +243,7 @@ async function leave(change) {
   try { await RT.remove(G() + '/players/' + RT.uid); }
   catch (_) { leaving = false; $('chgBtn').disabled = $('leaveBtn').disabled = false; $('waitSub').textContent = 'Nie udało się wyjść z gry – spróbuj jeszcze raz.'; return; }
   [unMe, unSt, unAll].forEach(f => f && f()); unMe = unSt = unAll = null;
-  me = null; state = null; joined = false; all = {}; yPos = {}; yKey = ''; hiSeen = {};
+  me = null; state = null; joined = false; all = {}; yPos = {}; yKey = ''; yGrid = null; hiSeen = {};
   $('me').innerHTML = ''; $('myPts').style.display = 'none'; $('pdots').innerHTML = ''; $('waitAv').innerHTML = ''; $('yard').innerHTML = '';
   $('chgBtn').disabled = $('leaveBtn').disabled = false; $('leaveBtn').textContent = 'Wyjdź z gry';
   for (const x of $('avs').children) x.setAttribute('aria-pressed', +x.dataset.i === myAv);
@@ -335,39 +336,42 @@ function dots(s) {
 /* poczekalnia: licznik pociągów w rogu, małe pociągi innych graczy i ich powitania */
 const others = () => Object.keys(all).filter(u => u !== RT.uid && all[u] && all[u].nick).sort((a, b) => (all[a].joined || 0) - (all[b].joined || 0));
 function rng(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+let yGrid = null;   // {cols, rows} – zmienia się tylko, gdy zabraknie wolnych miejsc
 function layoutYard() {
   const box = $('yard'), ids = others(), W = box.clientWidth, H = box.clientHeight;
   box.dataset.empty = ids.length ? '' : 'Czekamy na innych maszynistów…';
   for (const e of [...box.querySelectorAll('.ma')]) if (!ids.includes(e.dataset.u)) { e.remove(); delete yPos[e.dataset.u]; }
   if (!W || !H || !ids.length) return;
-  // siatka z losowym przesunięciem w komórce: każdy pociąg (z nickiem) ma własną komórkę, więc nic na siebie nie nachodzi
   const top0 = 28, pad = 4;   // u góry zapas na dymek
-  let sz = Math.min(110, Math.floor(Math.min((W - 2 * pad) / 1.75, (H - top0 - pad - 6) / 1.45))), cols, rows;   // przy kilku graczach duże pociągi
-  for (; sz > 16; sz -= 2) {
-    cols = Math.floor((W - 2 * pad) / (sz * 1.75)); rows = Math.floor((H - top0 - pad) / (sz * 1.45 + 6));
-    if (cols * rows >= ids.length + Math.ceil(ids.length * 0.25) || (sz <= 18 && cols * rows >= ids.length)) break;   // trochę wolnych komórek = luźniejszy układ
+  const fit = (c, r) => Math.min(110, ((W - 2 * pad) / c) / 1.75, ((H - top0 - pad) / r - 6) / 1.45);
+  // nowa siatka tylko na start albo gdy brakuje komórek; zmiana rozmiaru okna niczego nie przetasowuje
+  if (!yGrid || yGrid.cols * yGrid.rows < ids.length) {
+    let best = null;
+    for (let c = 1; c <= 12; c++) for (let r = 1; r <= 12; r++) {
+      if (c * r < ids.length + Math.ceil(ids.length * 0.25)) continue;   // trochę wolnych komórek = luźniejszy układ
+      const z = fit(c, r); if (!best || z > best.z + 0.01 || (Math.abs(z - best.z) <= 0.01 && c * r < best.c * best.r)) best = { c, r, z };
+    }
+    yGrid = { cols: best.c, rows: best.r }; yPos = {};
   }
-  cols = Math.max(1, cols); rows = Math.max(1, rows);
+  const { cols, rows } = yGrid, sz = Math.max(16, fit(cols, rows));
   box.style.setProperty('--sz', sz + 'px');
-  const key = W + 'x' + H + ':' + sz;
-  if (key !== yKey) { yKey = key; yPos = {}; }
   const cw = (W - 2 * pad) / cols, chh = (H - top0 - pad) / rows, ew = sz * 1.75, eh = sz * 1.45 + 6;
   const used = new Set(Object.values(yPos).map(p => p.cell));
   for (const u of ids) {
     if (yPos[u]) continue;
-    const r = rng(u + key); let cell = Math.floor(r() * cols * rows);
+    const r = rng(u + ':' + cols + 'x' + rows); let cell = Math.floor(r() * cols * rows);
     for (let t = 0; used.has(cell) && t < cols * rows; t++) cell = (cell + 1) % (cols * rows);
-    used.add(cell);
-    const cx = cell % cols, cy = Math.floor(cell / cols);
-    yPos[u] = { cell, x: pad + cx * cw + ew / 2 + r() * Math.max(0, cw - ew), y: top0 + cy * chh + eh / 2 + r() * Math.max(0, chh - eh) };
+    used.add(cell); yPos[u] = { cell, fx: r(), fy: r() };   // położenie w komórce jako ułamek – stałe przy skalowaniu
   }
   for (const u of ids) {
+    const p = yPos[u], cx = p.cell % cols, cy = Math.floor(p.cell / cols);
+    p.x = pad + cx * cw + ew / 2 + p.fx * Math.max(0, cw - ew); p.y = top0 + cy * chh + eh / 2 + p.fy * Math.max(0, chh - eh);
     let e = box.querySelector(`.ma[data-u="${CSS.escape(u)}"]`);
     if (!e) { e = document.createElement('div'); e.className = 'ma'; e.dataset.u = u; e.innerHTML = '<span class="av"></span><small></small>'; box.appendChild(e); }
     e.querySelector('.av').innerHTML = (AV[all[u].av] || AV[0]).svg;
     e.querySelector('small').textContent = NickFilter.safe(all[u].nick, 'Gracz');
     e.style.width = Math.round(ew) + 'px'; e.style.setProperty('--sz', Math.round(sz) + 'px'); e.querySelector('.av').style.width = Math.round(sz) + 'px';
-    e.style.left = (yPos[u].x - ew / 2) + 'px'; e.style.top = (yPos[u].y - eh / 2) + 'px';   // bez transform: animacja „pop” go nadpisuje
+    e.style.left = (p.x - ew / 2) + 'px'; e.style.top = (p.y - eh / 2) + 'px';   // bez transform: animacja „pop” go nadpisuje
   }
 }
 function yardSay(u, text) {
@@ -398,13 +402,14 @@ function lobbyInfo() {
 if (window.ResizeObserver) new ResizeObserver(() => { if (state && state.phase === 'lobby') layoutYard(); }).observe($('yard'));   // np. po pojawieniu się paska przewijania
 $('hiBtn').onclick = () => {
   if (Date.now() < hiLock) return;
-  $('hiBtn').hidden = true; $('hiOpts').hidden = false;
+  $('hiBtn').style.visibility = 'hidden'; $('hiOpts').hidden = false;
   $('hiOpts').innerHTML = Efekty.POWITANIA.map((t, k) => `<button type="button" data-m="${k}">${t}</button>`).join('');
 };
+document.addEventListener('click', e => { if (!$('hiOpts').hidden && !e.target.closest('#greet')) { $('hiOpts').hidden = true; $('hiBtn').style.visibility = ''; } });
 $('hiOpts').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const m = +b.dataset.m; hiLock = Date.now() + 3000;
-  $('hiOpts').hidden = true; const bub = $('hiBtn'); bub.hidden = false; bub.textContent = Efekty.POWITANIA[m]; bub.classList.add('said'); bub.disabled = true;
+  $('hiOpts').hidden = true; const bub = $('hiBtn'); bub.style.visibility = ''; bub.textContent = Efekty.POWITANIA[m]; bub.classList.add('said'); bub.disabled = true;
   bub.style.animation = 'none'; void bub.offsetWidth; bub.style.animation = '';
   vibrate(20);
   try { await RT.set(G() + '/players/' + RT.uid + '/hi', { m, t: RT.TS }); } catch (_) { bub.textContent = 'Nie udało się wysłać'; }
@@ -418,7 +423,7 @@ function render() {
   dots(s);
   if (s.pub && (s.phase === 'intro' || s.phase === 'question')) return remoteQ(s, s.phase === 'question');
   $('vWait').classList.toggle('lob', s.phase === 'lobby'); $('yard').hidden = $('lobActs').hidden = s.phase !== 'lobby';
-  if (s.phase !== 'lobby') { $('greet').hidden = true; $('yard').innerHTML = ''; yPos = {}; yKey = ''; if (!isRemote && unAll) { unAll(); unAll = null; } }
+  if (s.phase !== 'lobby') { $('greet').hidden = true; $('yard').innerHTML = ''; yPos = {}; yKey = ''; yGrid = null; if (!isRemote && unAll) { unAll(); unAll = null; } }
   if (s.phase === 'lobby') {
     show('vWait'); if (!$('waitAv').innerHTML) $('waitAv').innerHTML = AV[me.av].svg; $('greet').hidden = false; lobbyInfo(); $('waitTitle').textContent = 'Jesteś w grze!'; $('waitSub').textContent = R ? 'Zaraz ruszamy — pytania pojawią się na tym ekranie.' : 'Patrz na rzutnik — zaraz ruszamy.';
   } else if (s.phase === 'countdown') {
