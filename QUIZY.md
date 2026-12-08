@@ -47,7 +47,7 @@ Gotowe — karta w arkuszu założy się sama przy pierwszej odpowiedzi ucznia.
 | `quiz-obwod-glowny/` | TS kl4 – obwód główny | Obwód główny lokomotywy elektrycznej (Tabor szynowy kl. IV) |
 | `quiz-sprzegi/` | KPS kl1 – sprzęgi | Urządzenia pociągowo-zderzne (KPS kl. I) |
 
-Te same pytania co w `quiz-obwod-glowny` i `quiz-sprzegi` są przygotowane do bazy generatora (ID `OBW-…`, `SPR-…`, osobne bazy w generatorze).
+Te same pytania co w `quiz-obwod-glowny` i `quiz-sprzegi` są w karcie „Baza” (ID `OBW-…`, `SPR-…`, Dział 5, Status „dla uczniów – nieweryfikowane”). W generatorze to osobne bazy z dopiskiem „dla uczniów, nieweryfikowane” – nie łączyć ich z testem na licencję, dopóki nie zostaną sprawdzone.
 
 ## Adresy
 - Panel prowadzącego: `…/<folder>/prowadzacy.html`
