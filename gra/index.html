@@ -34,7 +34,9 @@ const API = window.QUIZ_API || '', $ = id => document.getElementById(id);
 const QUIZY = [   // [nazwa karty (QUIZ_ID), folder]
   ['KPS kl4 – pojazdy szynowe', 'quiz-kps'],
   ['Ir-1 – paragrafy 2 i 3', 'quiz-ir1'],
-  ['Sygnały – semafory świetlne', 'quiz-semafory']
+  ['Sygnały – semafory świetlne', 'quiz-semafory'],
+  ['TS kl4 – obwód główny', 'quiz-obwod-glowny'],
+  ['KPS kl1 – sprzęgi', 'quiz-sprzegi']
 ];
 const go = url => { location.href = url; };
 $('f').onsubmit = async e => {

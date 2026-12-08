@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#101216">
+<title>Quiz na żywo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../quizy-wspolne/live.css">
+<style>
+body{min-height:100dvh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 24px;min-height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;margin-bottom:12px;min-height:40px}
+.me{display:flex;align-items:center;gap:8px;overflow:hidden}
+.me .av{width:38px;flex:none}
+.me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pts{background:var(--panel);border-radius:999px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.view.on{flex:1;display:flex;flex-direction:column}
+.card{background:var(--panel);border-radius:20px;padding:20px;display:grid;gap:14px}
+h1{font-size:30px;margin:0}
+label{font-weight:700;font-size:14px}
+.codein{font-size:28px;letter-spacing:.2em;font-weight:800;text-align:center}
+.avs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.avs button{background:var(--bg2);border-radius:14px;padding:6px;min-height:0;outline:3px solid transparent;transition:outline-color .15s,transform .15s}
+.avs button[aria-pressed=true]{outline-color:var(--gold);transform:scale(1.04);background:#2a2f39}
+.center{flex:1;display:grid;place-items:center;text-align:center;align-content:center;gap:14px}
+.big{font-size:clamp(30px,9vw,46px)}
+.hero{width:min(46vw,190px);margin:0 auto;position:relative}
+.hero .medal{position:absolute;right:-16%;bottom:-4%;width:46%;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.btns{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px;min-height:60vh}
+.btns.n2{grid-template-columns:minmax(0,1fr)}
+.btns button{border-radius:18px;display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .12s}
+.btns button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btns .shape{width:min(26vw,110px)}
+.tbar{height:8px;border-radius:4px;background:var(--panel);overflow:hidden;margin-bottom:12px}
+.tbar i{display:block;height:100%;background:var(--red);transform-origin:left}
+.sent .shape{width:110px;margin:0 auto}
+.sent .tile{width:150px;height:150px;border-radius:24px;display:grid;place-items:center;margin:0 auto;animation:pop .4s}
+.res{border-radius:24px;padding:28px 20px;display:grid;gap:10px;animation:pop .45s}
+.res.good{background:#1f7a36}.res.bad{background:#a3001c}.res.none{background:#3a3f4a}
+.res .big{font-weight:800;font-stretch:125%}
+.rank{font-size:20px;font-weight:700}
+/* tryb zdalny: pytanie i odpowiedzi na telefonie */
+.rq{background:#fff;color:#15171c;border-radius:18px;padding:16px 18px;font-weight:800;font-size:clamp(18px,5vw,24px);line-height:1.25}
+.rq small{display:block;color:#5d6068;font-size:13px;font-weight:700;margin-bottom:4px}
+.rimg{background:#fff;border-radius:14px;padding:8px;display:flex;justify-content:center;height:clamp(120px,24vh,220px);margin-top:10px}
+.rimg img{height:100%;width:auto;max-width:100%}
+.rbtns{display:grid;gap:10px;margin-top:12px}
+.rbtns button{display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:17px;text-align:left;padding:12px 14px;min-height:60px;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.rbtns button .shape{width:28px;flex:none}
+.rbtns button .ai{background:#fff;border-radius:8px;padding:4px;display:flex;height:80px}
+.rbtns button .ai img{height:100%}
+.rbtns.wait button{opacity:.5}
+.corr{background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;font-size:15px}
+.tl{display:grid;gap:6px;width:100%;max-width:420px}
+.tl div{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:10px;padding:6px 10px;font-weight:700;position:relative}
+.tl .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .tmv{font-size:12px;padding:2px 8px;border-radius:999px;background:#1f7a36;color:#fff;opacity:0}
+.tl .tmv:empty{display:none}
+.tl .tmv.on{animation:pop .5s both;opacity:1}
+.tl div.up{z-index:2;box-shadow:0 0 0 2px var(--gold),0 6px 16px rgba(0,0,0,.5)}
+.tl div.me{outline:2px solid var(--gold)}
+.tl .av{width:30px;flex:none}
+.tl span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
+/* postęp gry: stacje = pytania (zielona – dobrze, czerwona – źle, szara – brak odpowiedzi) */
+.pdots{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;font-weight:800;font-size:13px;color:var(--mut);white-space:nowrap}
+.pdots:empty{display:none}
+.pdots .st{display:flex;flex-wrap:wrap;gap:6px}
+.pdots i{width:11px;height:11px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);display:block}
+.pdots i.ok{background:#2fbf5b;box-shadow:none}.pdots i.bad{background:var(--red);box-shadow:none}.pdots i.no{background:#5a606b;box-shadow:none}
+.pdots i.c{background:var(--gold);box-shadow:0 0 0 3px rgba(242,183,5,.25)}
+#rSub{min-height:2.9em}
+/* poczekalnia: dymek powitania nad pociągiem */
+.greet{display:grid;justify-items:center;gap:8px;min-height:64px;align-content:end;position:relative;z-index:6}
+.bub{position:relative;background:#fff;color:#15171c;font-weight:800;font-size:17px;padding:10px 18px;border-radius:16px;min-height:0;box-shadow:0 4px 0 rgba(0,0,0,.3);animation:pop .4s}
+.bub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+.bub.said{background:var(--gold);color:#2b2000}.bub.said::after{border-top-color:var(--gold)}
+/* lista powitań wysuwa się NAD peronem (nakładka) – nie zmienia układu, więc pociągi stoją w miejscu */
+.opts{position:absolute;top:0;left:50%;width:min(360px,92vw);margin-left:calc(min(360px,92vw) / -2);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px;border-radius:18px;background:rgba(24,27,33,.96);box-shadow:0 0 0 2px var(--line),0 12px 30px rgba(0,0,0,.55);animation:pop .3s}
+.opts button{background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);font-weight:800;font-size:15px;padding:8px 14px;min-height:42px;border-radius:999px}
+.lob .center{display:flex;flex-direction:column;align-items:center;gap:10px}
+.lob .hero{width:min(30vw,120px)}
+.lob .big{font-size:clamp(24px,7vw,34px)}
+/* wirtualna poczekalnia: małe pociągi innych graczy, rozrzucone bez nachodzenia */
+.yard{position:relative;align-self:stretch;flex:1;min-height:200px;max-height:500px;border-radius:18px;background:var(--bg2);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
+.yard::before{content:attr(data-empty);position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:700;font-size:14px;padding:0 16px}
+.yard .ma{position:absolute;animation:pop .4s both;transition:left .5s,top .5s}
+.yard .ma .av{display:block;margin:0 auto}
+.yard .ma small{display:block;font-size:clamp(10px,calc(var(--sz,40px) * .26),15px);line-height:1.2;font-weight:700;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lobacts{position:fixed;left:0;right:0;bottom:11px;z-index:4;justify-content:center;pointer-events:none}   /* środek wagonów (44 px) = środek toru w tle: 33 px od dołu */
+.lobacts .btn{pointer-events:auto;font-size:14px;padding:10px 14px;white-space:nowrap}
+.lob .center{padding-bottom:64px;justify-content:center}
+.yard .yb{position:absolute;background:#fff;color:#15171c;font-weight:800;font-size:clamp(12px,calc(var(--sz,40px) * .3),18px);line-height:1.2;white-space:nowrap;padding:5px 9px;border-radius:10px;z-index:3;box-shadow:0 3px 0 rgba(0,0,0,.3);animation:pop .3s;transition:opacity .4s;pointer-events:none}
+.mv{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;font-size:.85em;font-weight:800;animation:pop .5s .3s both}
+.mv.up{background:#1f7a36;color:#fff}.mv.down{background:#3a3f4a;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="me" id="me"></div><div class="pts" id="myPts" style="display:none"></div></div>
+  <div class="pdots" id="pdots"></div>
+
+  <!-- łączenie (powrót po odświeżeniu) -->
+  <section class="view" id="vLoad"><div class="center"><div class="mut" style="font-weight:700">Łączę z grą…</div></div></section>
+
+  <!-- dołączanie -->
+  <section class="view" id="vJoin">
+    <div class="card">
+      <h1 class="disp">Dołącz do gry</h1>
+      <div><label for="code">Kod gry z rzutnika</label><input id="code" class="codein" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></div>
+      <div><label for="nick">Pseudonim</label><input id="nick" maxlength="16" placeholder="np. Maszynista_07" autocomplete="off"></div>
+      <div><label>Twój pociąg</label><div class="avs" id="avs" role="group" aria-label="Wybierz awatar"></div></div>
+      <p class="err" id="err"></p>
+      <button class="btn" id="joinBtn">Wsiadam!</button>
+    </div>
+  </section>
+
+  <!-- poczekalnia -->
+  <section class="view" id="vWait"><div class="center">
+    <div class="greet" id="greet" hidden><button class="bub" id="hiBtn" type="button">Przywitaj się!</button><div class="opts" id="hiOpts" hidden></div></div>
+    <div class="hero" id="waitAv"></div>
+    <div class="big disp" id="waitTitle">Jesteś w grze!</div>
+    <div class="mut" id="waitSub">Patrz na rzutnik — zaraz ruszamy.</div>
+    <div class="yard" id="yard" data-empty="Czekamy na innych maszynistów…" hidden></div>
+    <div class="lobacts ctrl" id="lobActs" hidden><button class="btn small" id="chgBtn" type="button">Zmień nick lub pociąg</button><span class="cpl" aria-hidden="true"></span><button class="btn small" id="leaveBtn" type="button">Wyjdź z gry</button></div>
+  </div></section>
+
+  <!-- pytanie: same kształty -->
+  <section class="view" id="vQ">
+    <div class="tbar"><i id="tbar"></i></div>
+    <div class="btns" id="btns"></div>
+  </section>
+
+  <!-- tryb zdalny: pytanie na telefonie -->
+  <section class="view" id="vR">
+    <div class="tbar"><i id="rbar"></i></div>
+    <div class="rq"><small id="rNum"></small><span id="rText"></span></div>
+    <div class="rimg" id="rImg"></div>
+    <div class="rbtns" id="rbtns"></div>
+    <p class="mut" id="rSub" style="text-align:center;margin:12px 0 0"></p>
+  </section>
+
+  <!-- odpowiedź wysłana -->
+  <section class="view" id="vSent"><div class="center sent">
+    <div id="sentTile"></div>
+    <div class="big disp" id="sentTitle">Wysłane!</div>
+    <div class="mut" id="sentSub">Czekamy na resztę klasy…</div>
+  </div></section>
+
+  <!-- wynik pytania -->
+  <section class="view" id="vRes"><div class="center">
+    <div class="res" id="res"><div class="big" id="resTitle"></div><div id="resPts" style="font-size:22px;font-weight:700"></div></div>
+    <div class="rank" id="resRank"></div>
+    <div class="corr" id="resCorr" style="display:none"></div>
+    <div class="tl" id="resTop"></div>
+    <div class="mut" id="resLook">Patrz na rzutnik.</div>
+  </div></section>
+
+  <!-- koniec -->
+  <section class="view" id="vEnd"><div class="center">
+    <div class="hero" id="endAv"></div>
+    <div class="mut" style="font-weight:700">Stacja końcowa</div>
+    <div class="big disp" id="endPlace"></div>
+    <div style="font-size:22px;font-weight:700" id="endPts"></div>
+    <div class="tl" id="endTop"></div>
+    <button class="btn ghost" id="otherBtn" style="margin-top:10px">Dołącz do innej gry</button>
+  </div></section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="../quizy-config.js"></script>
+<script src="../quizy-wspolne/rt.js"></script>
+<script src="../quizy-wspolne/awatary.js"></script>
+<script src="../quizy-wspolne/filtr.js"></script>
+<script src="../quizy-wspolne/efekty.js"></script>
+<script>
+{
+const AV = window.AWATARY, RT = window.RT, $ = id => document.getElementById(id);
+const SH = [
+  '<svg class="shape" viewBox="0 0 40 40"><path d="M20 5 36 34H4z" fill="#fff"/></svg>',
+  '<svg class="shape" viewBox="0 0 40 40"><path d="M20 3 37 20 20 37 3 20z" fill="#fff"/></svg>',
+  '<svg class="shape" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#fff"/></svg>',
+  '<svg class="shape" viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" fill="#fff"/></svg>'];
+const NAMES = ['trójkąt', 'romb', 'koło', 'kwadrat'];
+const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
+let boardQ = -1, leaving = false, unMe = null, unSt = null, visOn = false, yPos = {}, yKey = '', rq = -1, hiSeen = {}, hiLock = 0, hiTimer = null, qTotal = 0, fired = false, isRemote = false, all = {}, unAll = null, code = '', me = null, myAv = 0, state = null, answeredQ = -1, tick = null, joined = false;
+const G = () => 'games/' + code;
+
+function show(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); document.body.classList.toggle('notrack', ['vQ', 'vR'].includes(id)); }
+function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }
+
+/* ---------- wybór awatara ---------- */
+myAv = Number(store.get('live_av')) || Math.floor(Math.random() * AV.length);
+$('avs').innerHTML = AV.map((a, i) => `<button type="button" data-i="${i}" aria-label="${a.name}" title="${a.name}" aria-pressed="${i === myAv}">${a.svg}</button>`).join('');
+$('avs').onclick = e => { const b = e.target.closest('button'); if (!b) return; myAv = +b.dataset.i; for (const x of $('avs').children) x.setAttribute('aria-pressed', x === b); };
+
+/* ---------- dołączanie ---------- */
+async function join() {
+  const c = $('code').value.replace(/\D/g, ''), nick = $('nick').value.trim().replace(/\s+/g, ' ');
+  $('err').textContent = '';
+  if (c.length !== 6) return void ($('err').textContent = 'Kod gry ma 6 cyfr — jest na rzutniku.');
+  const f = NickFilter.check(nick);
+  if (!f.ok) return void ($('err').textContent = f.msg);
+  $('joinBtn').disabled = true; $('err').textContent = 'Łączę…';
+  try {
+    await RT.signInAnon();
+    code = c;
+    const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote); qTotal = (meta && meta.n) || 0;
+    if (!meta) throw new Error('Nie ma takiej gry. Sprawdź kod na rzutniku.');
+    if (meta.status === 'ended') throw new Error('Ta gra już się zakończyła.');
+    if (await RT.get(G() + '/kicked/' + RT.uid)) throw new Error('Prowadzący usunął Cię z tej gry.');
+    const mine = await RT.get(G() + '/players/' + RT.uid);
+    if (!mine) {
+      const all = (await RT.get(G() + '/players')) || {};
+      if (Object.values(all).some(p => p && String(p.nick).toLowerCase() === nick.toLowerCase())) throw new Error('Ten pseudonim jest już zajęty w tej grze.');
+      await RT.set(G() + '/players/' + RT.uid, { nick, av: myAv, joined: RT.TS, on: true });
+    }
+    store.set('live_nick', nick); store.set('live_av', String(myAv)); store.set('live_code', code);
+    enter();
+  } catch (e) { $('err').textContent = /PERMISSION/i.test(e.message || '') ? 'Nie udało się dołączyć do tej gry.' : (e.message || String(e)); }
+  finally { $('joinBtn').disabled = false; }
+}
+function enter() {
+  joined = true;
+  RT.disconnectRemove(G() + '/players/' + RT.uid + '/on');
+  if (!visOn) { visOn = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && me) RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); }); }
+  unMe = RT.on(G() + '/players/' + RT.uid, p => {
+    if (!p) { if (me && !leaving) kicked(); return; }
+    me = p; renderMe(); render();
+  });
+  // wszyscy gracze: licznik i powitania w poczekalni, ranking w trybie zdalnym
+  unAll = RT.on(G() + '/players', v => { all = v || {}; if (!state) return; if (state.phase === 'lobby') lobbyInfo(); else if (isRemote && ['board', 'final'].includes(state.phase)) render(); });
+  unSt = RT.on(G() + '/state', s => { state = s; render(); });
+}
+/* poczekalnia: wyjście z gry albo powrót do formularza (zmiana pseudonimu / pociągu) – tylko przed startem */
+async function leave(change) {
+  if (!state || state.phase !== 'lobby' || leaving) return;
+  leaving = true; $('chgBtn').disabled = $('leaveBtn').disabled = true;
+  try { await RT.remove(G() + '/players/' + RT.uid); }
+  catch (_) { leaving = false; $('chgBtn').disabled = $('leaveBtn').disabled = false; $('waitSub').textContent = 'Nie udało się wyjść z gry – spróbuj jeszcze raz.'; return; }
+  [unMe, unSt, unAll].forEach(f => f && f()); unMe = unSt = unAll = null;
+  me = null; state = null; joined = false; all = {}; yPos = {}; yKey = ''; yGrid = null; hiSeen = {};
+  $('me').innerHTML = ''; $('myPts').style.display = 'none'; $('pdots').innerHTML = ''; $('waitAv').innerHTML = ''; $('yard').innerHTML = '';
+  $('chgBtn').disabled = $('leaveBtn').disabled = false; $('leaveBtn').textContent = 'Wyjdź z gry';
+  for (const x of $('avs').children) x.setAttribute('aria-pressed', +x.dataset.i === myAv);
+  if (change) { $('code').value = code; $('err').textContent = 'Zmień pseudonim lub pociąg i wsiądź ponownie.'; }
+  else { store.set('live_code', ''); $('code').value = ''; $('err').textContent = 'Wysiadłeś z gry.'; }
+  show('vJoin'); leaving = false;
+  if (change) $('nick').focus();
+}
+$('chgBtn').onclick = () => leave(true);
+let leaveArmed = false;
+$('leaveBtn').onclick = () => {
+  if (!leaveArmed) { leaveArmed = true; $('leaveBtn').textContent = 'Na pewno? Kliknij znowu'; setTimeout(() => { leaveArmed = false; $('leaveBtn').textContent = 'Wyjdź z gry'; }, 4000); return; }
+  leaveArmed = false; leave(false);
+};
+async function kicked() {
+  me = null; show('vWait');
+  $('waitAv').innerHTML = ''; $('waitTitle').textContent = 'Usunięto Cię z gry';
+  $('waitSub').textContent = 'Prowadzący usunął Cię z tej rozgrywki.';
+}
+function renderMe() {
+  $('me').innerHTML = `<span class="av">${AV[me.av] ? AV[me.av].svg : ''}</span><span></span>`;
+  $('me').lastChild.textContent = me.nick;
+  if (state && state.phase === 'lobby') return lobbyInfo();
+  $('myPts').style.display = ''; $('myPts').textContent = (me.score || 0) + ' pkt'; $('myPts').title = '';
+}
+
+/* ---------- reakcja na stan gry ---------- */
+const escH = t => String(t).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const isSvg = a => /^https?:.*\.svg$/i.test(a);
+const arr = x => (Array.isArray(x) ? x : Object.keys(x || {}).sort((a, b) => a - b).map(k => x[k]));   // baza może zwrócić tablicę jako obiekt
+/* ranking top 5 na telefonie (tryb zdalny); anim = jak na rzutniku: stara kolejność → przejazd na nowe miejsca, punkty doliczają się, „▲ n” */
+function topList(el, anim) {
+  const sc = u => all[u].score || 0;
+  const ids = Object.keys(all).filter(u => all[u] && all[u].nick).sort((a, b) => sc(b) - sc(a)).slice(0, 5);
+  const gain = u => { const l = all[u].last; return l && state && l.q === state.q ? l.pts || 0 : 0; };
+  el.innerHTML = ids.map((u, i) => { const w = all[u].pr || 0;
+    return `<div class="${u === RT.uid ? 'me' : ''}"><b class="pos">${anim && w && w <= 5 ? w : i + 1}.</b><span class="av">${(AV[all[u].av] || AV[0]).svg}</span><span class="nm"></span><span class="tmv"></span><span class="sc">${anim ? sc(u) - gain(u) : sc(u)}</span></div>`; }).join('');
+  const rows = [...el.children];
+  rows.forEach((d, i) => { d.querySelector('.nm').textContent = NickFilter.safe(all[ids[i]].nick, 'Gracz'); });
+  if (!anim || matchMedia('(prefers-reduced-motion: reduce)').matches || !rows.length) return;
+  const H = rows[0].offsetHeight + 6, HOLD = 700, MOVE = 900;
+  rows.forEach((r, i) => {
+    const u = ids[i], w = all[u].pr || 0, to = sc(u), from = to - gain(u), scEl = r.querySelector('.sc');
+    const fin = () => { scEl.textContent = to; r.querySelector('.pos').textContent = (i + 1) + '.'; };
+    const t0 = performance.now() + HOLD;
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / MOVE)); scEl.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else fin(); };
+    requestAnimationFrame(step);
+    const oldIdx = w ? w - 1 : -1;
+    if (oldIdx < 0) { r.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: 100 + i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); return; }
+    const dy = (Math.min(oldIdx, ids.length) - i) * H;
+    if (oldIdx > i) {
+      const mv = r.querySelector('.tmv'); mv.textContent = '▲ ' + (oldIdx - i);
+      setTimeout(() => { r.classList.add('up'); mv.classList.add('on'); }, HOLD + MOVE * 0.4);
+      setTimeout(() => r.classList.remove('up'), HOLD + MOVE + 1600);
+    }
+    if (dy) r.animate([{ transform: `translateY(${dy}px)`, opacity: oldIdx >= ids.length ? 0 : 1 }, { transform: `translateY(${dy}px)`, opacity: 1, offset: HOLD / (HOLD + MOVE) }, { transform: 'none', opacity: 1 }],
+      { duration: HOLD + MOVE, easing: 'cubic-bezier(.45,0,.2,1)' });
+  });
+}
+function remoteQ(s, live) {
+  const p = s.pub;
+  if (answeredQ === s.q && live) return;
+  // to samo pytanie (czytanie → odpowiadanie): tylko odblokuj przyciski, bez przebudowy strony – nic się nie przesuwa pod palcem
+  if (!(rq === s.q && $('vR').classList.contains('on'))) {
+    rq = s.q; show('vR');
+    $('rNum').textContent = 'Pytanie ' + (s.q + 1) + (qTotal ? ' z ' + qTotal : ''); $('rText').textContent = p.q;
+    $('rImg').innerHTML = p.img ? `<img src="${escH(p.img)}" alt="">` : ''; $('rImg').style.display = p.img ? '' : 'none';
+    $('rbtns').innerHTML = arr(p.a).map((a, k) => `<button class="k${k}" data-k="${k}" disabled>${SH[k]}${isSvg(a) ? `<span class="ai"><img src="${escH(a)}" alt=""></span>` : `<span>${escH(a)}</span>`}</button>`).join('');
+  }
+  $('rbtns').classList.toggle('wait', !live);
+  for (const b of $('rbtns').children) b.disabled = !live;
+  $('rSub').textContent = live ? 'Wybierz odpowiedź!' : 'Przeczytaj pytanie – odpowiedzi za chwilę…';
+  runBar($('rbar'), s);
+}
+/* pasek czasu: płynnie przez przejście CSS od bieżącego stanu do zera (bez skoków co 100 ms) */
+function runBar(el, s) {
+  const total = Math.max(1, s.endsAt - s.startAt), left = Math.max(0, s.endsAt - RT.now());
+  el.style.transition = 'none'; el.style.transform = `scaleX(${left / total})`; void el.offsetWidth;
+  requestAnimationFrame(() => { el.style.transition = `transform ${left}ms linear`; el.style.transform = 'scaleX(0)'; });
+}
+/* postęp: kropki-stacje jak na rzutniku, kolory według własnych odpowiedzi */
+function dots(s) {
+  const el = $('pdots');
+  if (!qTotal || !me || ['lobby', 'countdown'].includes(s.phase)) { el.innerHTML = ''; return; }
+  const doneCur = ['reveal', 'board', 'final'].includes(s.phase), h = me.h || {};
+  const cls = k => { if (k < s.q || (k === s.q && doneCur)) { const v = h['q' + k]; return v > 0 ? 'ok' : v === 0 ? 'bad' : 'no'; } return k === s.q ? 'c' : ''; };
+  const n = s.phase === 'final' ? qTotal : Math.min(qTotal, s.q + 1);
+  el.innerHTML = `<span>${n}/${qTotal}</span><span class="st">${Array.from({ length: qTotal }, (_, k) => `<i class="${cls(k)}"></i>`).join('')}</span>`;
+}
+/* poczekalnia: licznik pociągów w rogu, małe pociągi innych graczy i ich powitania */
+const others = () => Object.keys(all).filter(u => u !== RT.uid && all[u] && all[u].nick).sort((a, b) => (all[a].joined || 0) - (all[b].joined || 0));
+function rng(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+let yGrid = null;   // {cols, rows} – zmienia się tylko, gdy zabraknie wolnych miejsc
+function layoutYard() {
+  const box = $('yard'), ids = others(), W = box.clientWidth, H = box.clientHeight;
+  box.dataset.empty = ids.length ? '' : 'Czekamy na innych maszynistów…';
+  for (const e of [...box.querySelectorAll('.ma')]) if (!ids.includes(e.dataset.u)) { e.remove(); delete yPos[e.dataset.u]; }
+  if (!W || !H || !ids.length) return;
+  const top0 = 28, pad = 4;   // u góry zapas na dymek
+  const fit = (c, r) => Math.min(110, ((W - 2 * pad) / c) / 1.75, ((H - top0 - pad) / r - 6) / 1.45);
+  // nowa siatka tylko na start albo gdy brakuje komórek; zmiana rozmiaru okna niczego nie przetasowuje
+  if (!yGrid || yGrid.cols * yGrid.rows < ids.length) {
+    let best = null;
+    for (let c = 1; c <= 12; c++) for (let r = 1; r <= 12; r++) {
+      if (c * r < ids.length + Math.ceil(ids.length * 0.25)) continue;   // trochę wolnych komórek = luźniejszy układ
+      const z = fit(c, r); if (!best || z > best.z + 0.01 || (Math.abs(z - best.z) <= 0.01 && c * r < best.c * best.r)) best = { c, r, z };
+    }
+    yGrid = { cols: best.c, rows: best.r }; yPos = {};
+  }
+  const { cols, rows } = yGrid, sz = Math.max(16, fit(cols, rows));
+  box.style.setProperty('--sz', sz + 'px');
+  const cw = (W - 2 * pad) / cols, chh = (H - top0 - pad) / rows, ew = sz * 1.75, eh = sz * 1.45 + 6;
+  const used = new Set(Object.values(yPos).map(p => p.cell));
+  for (const u of ids) {
+    if (yPos[u]) continue;
+    const r = rng(u + ':' + cols + 'x' + rows); let cell = Math.floor(r() * cols * rows);
+    for (let t = 0; used.has(cell) && t < cols * rows; t++) cell = (cell + 1) % (cols * rows);
+    used.add(cell); yPos[u] = { cell, fx: r(), fy: r() };   // położenie w komórce jako ułamek – stałe przy skalowaniu
+  }
+  for (const u of ids) {
+    const p = yPos[u], cx = p.cell % cols, cy = Math.floor(p.cell / cols);
+    p.x = pad + cx * cw + ew / 2 + p.fx * Math.max(0, cw - ew); p.y = top0 + cy * chh + eh / 2 + p.fy * Math.max(0, chh - eh);
+    let e = box.querySelector(`.ma[data-u="${CSS.escape(u)}"]`);
+    if (!e) { e = document.createElement('div'); e.className = 'ma'; e.dataset.u = u; e.innerHTML = '<span class="av"></span><small></small>'; box.appendChild(e); }
+    e.querySelector('.av').innerHTML = (AV[all[u].av] || AV[0]).svg;
+    e.querySelector('small').textContent = NickFilter.safe(all[u].nick, 'Gracz');
+    e.style.width = Math.round(ew) + 'px'; e.style.setProperty('--sz', Math.round(sz) + 'px'); e.querySelector('.av').style.width = Math.round(sz) + 'px';
+    e.style.left = (p.x - ew / 2) + 'px'; e.style.top = (p.y - eh / 2) + 'px';   // bez transform: animacja „pop” go nadpisuje
+  }
+}
+function yardSay(u, text) {
+  const box = $('yard'), m = box.querySelector(`.ma[data-u="${CSS.escape(u)}"]`); if (!m) return;
+  const old = box.querySelector(`.yb[data-u="${CSS.escape(u)}"]`); if (old) old.remove();
+  const b = document.createElement('div'); b.className = 'yb'; b.dataset.u = u; b.textContent = text; box.appendChild(b);
+  const W = box.clientWidth, w = b.offsetWidth, h = b.offsetHeight, mt = m.offsetTop, mh = m.offsetHeight, cx = m.offsetLeft + m.offsetWidth / 2;
+  const x = Math.max(4, Math.min(W - w - 4, cx - w / 2));
+  const hits = yy => [...box.querySelectorAll('.yb')].some(o => o !== b && x < o.offsetLeft + o.offsetWidth && o.offsetLeft < x + w && yy < o.offsetTop + o.offsetHeight && o.offsetTop < yy + h);
+  let y = mt - h - 2;   // nad pociągiem; przy górnej krawędzi albo gdy zasłoniłby inny dymek – pod pociągiem
+  if (y < 2 || hits(y)) y = mt + mh + 2;
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 400); }, 3500);
+}
+function lobbyInfo() {
+  const ids = Object.keys(all).filter(u => all[u] && all[u].nick), n = ids.length;
+  $('myPts').style.display = ''; $('myPts').textContent = 'Na peronie: ' + n;
+  $('myPts').title = n + ' ' + Efekty.plural(n, 'pociąg czeka', 'pociągi czekają', 'pociągów czeka') + ' na start';
+  if (!$('vWait').classList.contains('on')) return;
+  layoutYard();
+  const now = RT.now();
+  for (const u of ids) {
+    const hi = all[u].hi; if (!hi || !hi.t || hiSeen[u] === hi.t) continue;
+    const fresh = now - hi.t < 8000; hiSeen[u] = hi.t;
+    if (fresh && u !== RT.uid && Efekty.POWITANIA[hi.m]) yardSay(u, Efekty.POWITANIA[hi.m]);
+  }
+}
+if (window.ResizeObserver) new ResizeObserver(() => { if (state && state.phase === 'lobby') layoutYard(); }).observe($('yard'));   // np. po pojawieniu się paska przewijania
+$('hiBtn').onclick = () => {
+  if (Date.now() < hiLock) return;
+  $('hiBtn').style.visibility = 'hidden'; $('hiOpts').hidden = false;
+  $('hiOpts').innerHTML = Efekty.POWITANIA.map((t, k) => `<button type="button" data-m="${k}">${t}</button>`).join('');
+};
+document.addEventListener('click', e => { if (!$('hiOpts').hidden && !e.target.closest('#greet')) { $('hiOpts').hidden = true; $('hiBtn').style.visibility = ''; } });
+$('hiOpts').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const m = +b.dataset.m; hiLock = Date.now() + 3000;
+  $('hiOpts').hidden = true; const bub = $('hiBtn'); bub.style.visibility = ''; bub.textContent = Efekty.POWITANIA[m]; bub.classList.add('said'); bub.disabled = true;
+  bub.style.animation = 'none'; void bub.offsetWidth; bub.style.animation = '';
+  vibrate(20);
+  try { await RT.set(G() + '/players/' + RT.uid + '/hi', { m, t: RT.TS }); } catch (_) { bub.textContent = 'Nie udało się wysłać'; }
+  clearTimeout(hiTimer); hiTimer = setTimeout(() => { bub.textContent = 'Przywitaj się!'; bub.classList.remove('said'); bub.disabled = false; }, 3000);
+};
+function render() {
+  if (!state || !me) return;
+  clearInterval(tick);
+  const s = state, R = !!s.pub || isRemote;
+  $('resLook').style.display = R ? 'none' : '';
+  dots(s);
+  if (s.pub && (s.phase === 'intro' || s.phase === 'question')) return remoteQ(s, s.phase === 'question');
+  $('vWait').classList.toggle('lob', s.phase === 'lobby'); $('yard').hidden = $('lobActs').hidden = s.phase !== 'lobby';
+  if (s.phase !== 'lobby') { $('greet').hidden = true; $('yard').innerHTML = ''; yPos = {}; yKey = ''; yGrid = null; if (!isRemote && unAll) { unAll(); unAll = null; } }
+  if (s.phase === 'lobby') {
+    show('vWait'); if (!$('waitAv').innerHTML) $('waitAv').innerHTML = AV[me.av].svg; $('greet').hidden = false; lobbyInfo(); $('waitTitle').textContent = 'Jesteś w grze!'; $('waitSub').textContent = R ? 'Zaraz ruszamy — pytania pojawią się na tym ekranie.' : 'Patrz na rzutnik — zaraz ruszamy.';
+  } else if (s.phase === 'countdown') {
+    show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; renderMe();
+    $('waitSub').textContent = (qTotal ? qTotal + ' pytań. ' : '') + 'Uwaga, odjazd!';
+    const upd = () => { const n = Math.ceil(Math.max(0, s.endsAt - RT.now()) / 1000); $('waitTitle').textContent = n > 0 ? 'Start za ' + Math.min(n, 3) : 'Start!'; };
+    tick = setInterval(upd, 200); upd();
+  } else if (s.phase === 'intro') {
+    show('vWait'); $('waitAv').innerHTML = AV[me.av].svg; $('waitTitle').textContent = 'Pytanie ' + (s.q + 1) + (qTotal ? ' z ' + qTotal : ''); $('waitSub').textContent = 'Przeczytaj pytanie na rzutniku. Przygotuj się!';
+  } else if (s.phase === 'question') {
+    if (answeredQ === s.q) return;
+    show('vQ');
+    const n = s.na || 4;
+    $('btns').className = 'btns' + (n === 2 ? ' n2' : '');
+    $('btns').innerHTML = Array.from({ length: n }, (_, k) => `<button class="k${k}" data-k="${k}" aria-label="${NAMES[k]}">${SH[k]}</button>`).join('');
+    runBar($('tbar'), s);
+  } else if (s.phase === 'reveal' || s.phase === 'board') {
+    const l = me.last;
+    if (!l || l.q !== s.q) { show('vSent'); $('sentTitle').textContent = 'Liczymy punkty…'; $('sentSub').textContent = ''; $('sentTile').innerHTML = ''; return; }
+    show('vRes');
+    $('res').className = 'res ' + (l.ok ? 'good' : l.ans < 0 ? 'none' : 'bad');
+    $('resTitle').textContent = l.ok ? 'Dobrze!' : l.ans < 0 ? 'Brak odpowiedzi' : 'Niestety, źle';
+    // seria przed tym pytaniem = ile dobrych odpowiedzi z rzędu (premia za serię jest od 2. dobrej odpowiedzi)
+    let was = 0; for (let k = s.q - 1; k >= 0 && ((me.h || {})['q' + k] || 0) > 0; k--) was++;
+    $('resPts').textContent = l.ok ? '+' + l.pts + ' pkt' + ((me.streak || 0) > 1 ? ' · seria ' + me.streak : '') : was >= 2 ? '0 pkt · seria przerwana' : '0 pkt';
+    $('resRank').textContent = me.rank ? `Jesteś na ${me.rank}. miejscu` : '';
+    if (me.rank && me.pr && me.pr !== me.rank) {   // awans lub spadek w rankingu
+      const d = me.pr - me.rank, m = document.createElement('span');
+      m.className = 'mv ' + (d > 0 ? 'up' : 'down'); m.textContent = (d > 0 ? '▲ ' : '▼ ') + Math.abs(d);
+      m.title = d > 0 ? 'Wyprzedzasz ' + d + ' ' + Efekty.plural(d, 'gracza', 'graczy', 'graczy') : 'Spadek o ' + (-d);
+      $('resRank').append(m);
+    }
+    if (s.pub && s.pub.c !== undefined) {
+      const a = arr(s.pub.a)[s.pub.c], box = $('resCorr'); box.style.display = ''; box.innerHTML = '<b>Poprawna odpowiedź:</b> ';
+      box.append(isSvg(a) ? Object.assign(document.createElement('img'), { src: a, style: 'height:70px;background:#fff;border-radius:6px;vertical-align:middle' }) : a);
+      if (s.pub.e) { const d = document.createElement('div'); d.className = 'mut'; d.style.marginTop = '6px'; d.textContent = s.pub.e; box.append(d); }
+    } else $('resCorr').style.display = 'none';
+    if (R && s.phase === 'board') { if (boardQ !== s.q) { boardQ = s.q; topList($('resTop'), true); } }   // raz na pytanie, żeby animacja się nie restartowała
+    else { $('resTop').innerHTML = ''; if (s.phase === 'reveal') boardQ = -1; }
+    if (answeredQ !== -2 - s.q) { vibrate(l.ok ? 60 : [80, 60, 80]); answeredQ = -2 - s.q; }
+  } else if (s.phase === 'final') {
+    show('vEnd'); $('endAv').innerHTML = AV[me.av].svg + (me.rank && me.rank <= 3 ? Efekty.medal(me.rank) : '');
+    if (me.rank && me.rank <= 3 && !fired) { fired = true; setTimeout(() => Efekty.konfetti($('endAv'), me.rank), 400); }
+    $('endPlace').textContent = me.rank ? me.rank + '. miejsce' : 'Koniec gry';
+    $('endPts').textContent = (me.score || 0) + ' pkt';
+    if (R) topList($('endTop'));
+  }
+}
+$('rbtns').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) sendAnswer(+b.dataset.k); };
+$('btns').onclick = e => { const b = e.target.closest('button'); if (b) sendAnswer(+b.dataset.k); };
+async function sendAnswer(k0) {
+  if (!state || state.phase !== 'question') return;
+  const b = { dataset: { k: k0 } };
+  const k = +b.dataset.k, q = state.q; answeredQ = q; vibrate(30);
+  show('vSent'); $('sentTile').innerHTML = `<div class="tile k${k}">${SH[k]}</div>`; $('sentTitle').textContent = 'Wysłane!'; $('sentSub').textContent = isRemote ? 'Czekamy na pozostałych graczy…' : 'Czekamy na resztę klasy…';
+  try { await RT.set(G() + '/answers/' + state.qk + '/' + RT.uid, { a: k, t: RT.TS }); }
+  catch (_) { $('sentTitle').textContent = 'Za późno!'; $('sentSub').textContent = 'Czas na to pytanie już minął.'; }
+}
+$('joinBtn').onclick = join;
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+
+/* ---------- start: kod z QR, powrót po odświeżeniu ---------- */
+const p = new URLSearchParams(location.search);
+$('code').value = (p.get('kod') || '').replace(/\D/g, '').slice(0, 6);
+$('nick').value = store.get('live_nick') || '';
+$('otherBtn').onclick = () => { store.set('live_code', ''); location.href = location.pathname; };
+(async () => {
+  const c = $('code').value || store.get('live_code') || '';
+  if (c && c === store.get('live_code')) {
+    show('vLoad');
+    try { await RT.signInAnon(); code = c; const mine = await RT.get(G() + '/players/' + RT.uid); const meta = await RT.get(G() + '/meta'); isRemote = !!(meta && meta.remote); qTotal = (meta && meta.n) || 0;
+      if (mine && meta) { $('code').value = c; if (meta.status !== 'ended') await RT.set(G() + '/players/' + RT.uid + '/on', true).catch(() => {}); enter(); return; } } catch (_) {}
+  }
+  show('vJoin');
+})();
+}
+</script>
+</body>
+</html>

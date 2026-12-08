@@ -36,6 +36,18 @@ Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
 3. Tytuł quizu: `window.QUIZ_TITLE` w `pytania.js`. Wszystkie strony (index, prowadzacy, na-zywo, graj) są identyczne we wszystkich folderach – różni się tylko `pytania.js` (i ewentualnie folder `img/`).
 4. Pytanie z rysunkiem: pole `img: "img/plik.svg"` – na rzutniku rysunek po lewej, odpowiedzi w kolumnie po prawej; w trybie własnego tempa rysunek pod pytaniem.
 Gotowe — karta w arkuszu założy się sama przy pierwszej odpowiedzi ucznia.
+5. Dopisz quiz do listy `QUIZY` w `gra/index.html` (nazwa karty = `QUIZ_ID`, folder) – wtedy 4-cyfrowy kod „we własnym tempie” zadziała też na wspólnej stronie dla uczniów.
+
+## Lista quizów
+| Folder | Karta w arkuszu (`QUIZ_ID`) | Temat |
+|---|---|---|
+| `quiz-kps/` | KPS kl4 – pojazdy szynowe | Kolejowe pojazdy szynowe |
+| `quiz-ir1/` | Ir-1 – paragrafy 2 i 3 | Ir-1 § 2 i § 3 |
+| `quiz-semafory/` | Sygnały – semafory świetlne | Semafory świetlne (Ie-1) |
+| `quiz-obwod-glowny/` | TS kl4 – obwód główny | Obwód główny lokomotywy elektrycznej (Tabor szynowy kl. IV) |
+| `quiz-sprzegi/` | KPS kl1 – sprzęgi | Urządzenia pociągowo-zderzne (KPS kl. I) |
+
+Te same pytania co w `quiz-obwod-glowny` i `quiz-sprzegi` są przygotowane do bazy generatora (ID `OBW-…`, `SPR-…`, osobne bazy w generatorze).
 
 ## Adresy
 - Panel prowadzącego: `…/<folder>/prowadzacy.html`

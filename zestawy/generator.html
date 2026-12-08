@@ -114,6 +114,8 @@ const BANKS = [
   { k: 'zag', name: 'Zagrożenia i wypadki (Ir-8, Ir-1)', m: id => /^ZAG-/.test(id) },
   { k: 'spec', name: 'Specyfika pracy maszynisty, licencja', m: id => /^SPEC-/.test(id) },
   { k: 'tech', name: 'Organizacja ruchu, pracownicy', m: id => /^TECH-/.test(id) },
+  { k: 'obw', name: 'Obwód główny lokomotywy elektrycznej (TS kl. IV)', m: id => /^OBW-/.test(id) },
+  { k: 'spr', name: 'Urządzenia pociągowo-zderzne (KPS kl. I)', m: id => /^SPR-/.test(id) },
   { k: 'inne', name: 'Pozostałe', m: () => true }
 ];
 let pin = '', bank = [], have = new Set(), test = [], saved = null;
