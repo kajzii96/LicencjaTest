@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // QUIZ_ID = nazwa karty w arkuszu „Quizy” (unikalna dla każdego quizu, max 50 znaków)
 window.QUIZ_ID="Ir-1 – paragrafy 2 i 3";
 window.QUIZ_TITLE="Ir-1 § 2 i § 3";

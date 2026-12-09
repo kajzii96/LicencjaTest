@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 :root{color-scheme:light dark;--bg:light-dark(#f2f0ea,#15171c);--panel:light-dark(#ffffff,#20232a);--ink:light-dark(#15171c,#f4f2ec);--mut:light-dark(#5d6068,#a3a6ad);--red:#e4002b;--rail:light-dark(#8a8d94,#565a63);
 --a:#e21b3c;--b:#1368ce;--c:#c98f00;--d:#26890c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}

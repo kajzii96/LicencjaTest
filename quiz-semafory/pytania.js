@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // QUIZ_ID = nazwa karty w arkuszu „Quizy” (unikalna dla każdego quizu, max 50 znaków)
 window.QUIZ_ID="Sygnały – semafory świetlne";
 window.QUIZ_TITLE="Sygnały na semaforach świetlnych";

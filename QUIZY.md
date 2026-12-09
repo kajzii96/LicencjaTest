@@ -73,3 +73,7 @@ Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **c
 - Przy zakładaniu gry na żywo zaznacz „Tryb zdalny”. Treść pytania, rysunek i odpowiedzi pojawiają się wtedy na telefonach graczy (klucz dopiero po zakończeniu pytania), po pytaniu – poprawna odpowiedź z podstawą i TOP 5, na końcu ranking.
 - W poczekalni panel pokazuje link do wysłania znajomym (`…/gra/?kod=…`) z przyciskiem „Kopiuj link”.
 - Dla uczniów jeden adres do wpisania kodu: `…/gra/` (6 cyfr – gra na żywo, 4 cyfry – „we własnym tempie”).
+
+---
+
+© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone – szczegóły w pliku [LICENSE](LICENSE).

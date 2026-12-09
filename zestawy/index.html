@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
 <html lang="pl">
 <head>
 <meta charset="utf-8">
@@ -13,6 +14,9 @@
 .ans .aimg img{height:100%;width:auto}
 .ans.wait{opacity:.85}
 </style>
+<meta name="author" content="Maciej Kajzer">
+<meta name="copyright" content="© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.">
+<link rel="stylesheet" href="../quizy-wspolne/autor.css">
 </head>
 <body>
 <div class="wrap">
@@ -194,5 +198,6 @@ const n0 = store.get('quiz_nick'); if (n0) $('nick').value = n0;
 if (!API.startsWith('https://')) $('err').textContent = 'Brak adresu serwera w quizy-config.js.';
 }
 </script>
+<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>
 </body>
 </html>

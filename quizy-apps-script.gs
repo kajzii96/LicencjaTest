@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 /**
  * Arkusz „Quizy” – wyniki i ranking dla wszystkich quizów.
  *

@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Pytania quizu: q – treść, a – odpowiedzi, c – indeks poprawnej (0–3), e – wyjaśnienie
 // QUIZ_ID = nazwa karty w arkuszu „Quizy” (unikalna dla każdego quizu, max 50 znaków)
 window.QUIZ_ID="KPS kl1 – sprzęgi";

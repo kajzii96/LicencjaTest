@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
 <html lang="pl">
 <head>
 <meta charset="utf-8">
@@ -48,6 +49,9 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
 .set .del.armed{background:var(--red);color:#fff;box-shadow:none}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 </style>
+<meta name="author" content="Maciej Kajzer">
+<meta name="copyright" content="© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.">
+<link rel="stylesheet" href="../quizy-wspolne/autor.css">
 </head>
 <body>
 <div class="wrap">
@@ -248,5 +252,6 @@ $('qlist').onclick = e => { const b = e.target.closest('button[data-i]'); if (b)
 try { const p = sessionStorage.getItem('quiz_pin_s'); if (p) $('pin').value = p; } catch (_) {}
 }
 </script>
+<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>
 </body>
 </html>

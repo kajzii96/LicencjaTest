@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Awatary graczy: 12 stylizowanych czół pociągów (własne, uproszczone rysunki – bez barw i logo przewoźników).
 // window.AWATARY = [{name, svg}], svg to kompletny <svg> 100×100.
 (function () {

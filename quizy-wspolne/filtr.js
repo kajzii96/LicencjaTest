@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Filtr pseudonimów: wulgaryzmy i obelgi (PL + EN), także pisane z cyframi/znakami (k*rw@, ch00j, f.u.c.k).
 // window.NickFilter.check(nick) -> { ok: true } | { ok: false, msg }
 // window.NickFilter.safe(nick, fallback) -> nick albo zamiennik do wyświetlania

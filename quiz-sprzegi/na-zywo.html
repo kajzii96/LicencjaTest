@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
 <html lang="pl">
 <head>
 <meta charset="utf-8">
@@ -133,6 +134,9 @@ label{font-weight:700;font-size:14px}
 .saved{text-align:center;margin-top:18px}
 @media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}.qhead{grid-template-columns:minmax(0,1fr) auto}.qhead .cnt{display:none}.tiles{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:2.4em 48px minmax(0,1fr) auto auto}.row .dl{display:none}}
 </style>
+<meta name="author" content="Maciej Kajzer">
+<meta name="copyright" content="© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.">
+<link rel="stylesheet" href="../quizy-wspolne/autor.css">
 </head>
 <body>
 <div class="wrap">
@@ -677,5 +681,6 @@ if (window.QUIZ_PIN) $('pw').value = window.QUIZ_PIN;
 document.querySelectorAll('a[href="prowadzacy.html"]').forEach(a => { a.href = 'prowadzacy.html' + location.search.replace(/[?&]kod=\d+/, ''); });
 })();
 </script>
+<footer class="autor fix" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>
 </body>
 </html>

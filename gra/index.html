@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
 <html lang="pl">
 <head>
 <meta charset="utf-8">
@@ -15,6 +16,9 @@
 h1{font-size:clamp(30px,8vw,40px);margin:0}
 .codein{font-size:34px;letter-spacing:.2em;font-weight:800;text-align:center}
 </style>
+<meta name="author" content="Maciej Kajzer">
+<meta name="copyright" content="© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.">
+<link rel="stylesheet" href="../quizy-wspolne/autor.css">
 </head>
 <body>
 <div class="wrap">
@@ -61,5 +65,6 @@ const p = new URLSearchParams(location.search).get('kod');
 if (p) { $('code').value = p.replace(/\D/g, '').slice(0, 6); $('f').requestSubmit(); }
 }
 </script>
+<footer class="autor fix" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>
 </body>
 </html>

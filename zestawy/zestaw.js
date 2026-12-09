@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Ładuje zestaw z generatora (arkusz „Quizy”, karta „Zestawy”) zamiast pliku pytania.js.
 // Strona czeka na window.QUIZ_READY. Hasło prowadzącego bierze z sesji generatora albo pyta o nie.
 (function () {

@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Warstwa bazy dla gry na żywo (Firebase Realtime Database, SDK „compat” ładowany na stronie).
 // Strony korzystają tylko z window.RT – dzięki temu da się je testować bez Firebase.
 (function () {

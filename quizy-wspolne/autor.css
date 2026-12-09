@@ -1,0 +1,7 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
+/* Znak autorski na dole stron: zwykły (na końcu treści) i przypięty (gra na żywo, telefon, rzutnik). */
+.autor{display:block;text-align:center;font:12px/1.4 system-ui,sans-serif;letter-spacing:.02em;opacity:.6;margin:32px auto 14px;padding:0 16px;color:inherit}
+.autor.fix{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:2px 9px;
+  border-radius:7px;background:rgba(16,18,22,.72);color:#c9ccd2;opacity:.8;font-size:11px;white-space:nowrap;z-index:50;pointer-events:none}
+@media(min-width:900px){.autor.fix{left:auto;right:12px;transform:none}}
+@media print{.autor,.autor.fix{position:static;transform:none;background:none;color:#000;opacity:1}}

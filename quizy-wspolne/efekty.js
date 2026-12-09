@@ -1,3 +1,4 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Efekty gry: konfetti wystrzeliwane z pociągu (złote / srebrne / brązowe) i medale na awatarach.
 (function () {
   const PAL = {
