@@ -67,7 +67,21 @@ Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **c
 ## Tryb zdalny (gra na odległość)
 - Przy zakładaniu gry na żywo zaznacz „Tryb zdalny”. Treść pytania, rysunek i odpowiedzi pojawiają się wtedy na telefonach graczy (klucz dopiero po zakończeniu pytania), po pytaniu – poprawna odpowiedź z podstawą i TOP 5, na końcu ranking.
 - W poczekalni panel pokazuje link do wysłania znajomym (`…/gra/?kod=…`) z przyciskiem „Kopiuj link”.
-- Dla uczniów jeden adres do wpisania kodu: `…/` (6 cyfr – gra na żywo, 4 cyfry – „we własnym tempie”).
+- Dla uczniów jeden adres do wpisania kodu: `…/` (6 cyfr – gra na żywo, 5 cyfr – egzamin UTK, 4 cyfry – „we własnym tempie”).
+
+## Egzamin UTK (próbny egzamin na licencję)
+- Zakładasz go w panelu (`…/panel`, karta „Egzamin UTK”): opis grupy, ważność kodu (4 h – 3 dni), opcja pokazania klucza po egzaminie. Kod ma **5 cyfr**.
+- Zdający: `licencja.peron-wiedzy.workers.dev/egzamin/?kod=…` (albo wpisuje kod na `…/`). Imię i nazwisko + klasa, bez kont.
+- Zasady z rozporządzenia MI z 29.11.2022 (Dz.U. 2022 poz. 2557), § 6–8: 100 pytań w proporcjach 6/5/35/8/25/3/3/15 z działów 1–8, 200 minut, zalicza ≥ 75 pkt, ≥ połowa w działach 1–7 i komplet z sygnalizacji. Gdy w bazie brakuje pytań – egzamin niepełny, progi proporcjonalnie (panel pokazuje braki w działach).
+- Losowanie per zdający, klucz tylko w skrypcie (karta **„Egzaminy UTK”**, ukryta kolumna „Dane”). Odświeżenie strony albo inny komputer → to samo losowanie i ten sam czas. Na egzamin nie trafiają pytania „dla uczniów – nieweryfikowane”, nieaktywne ani z brakującym rysunkiem.
+- **Protokół do PDF** (`zestawy/protokol.html?kod=…`, z listy egzaminów w panelu): podsumowanie, wyniki w działach, średnie, najtrudniejsze pytania (z kluczem – dla egzaminatora), karta wyniku na każdego zdającego. Nazwa ośrodka i egzaminatora wpisywane na stronie (pamiętane na tym komputerze).
+- **Karta wyniku do PDF** dla zdającego – przycisk na ekranie wyniku.
+- **Statystyka pytań** (karta „Statystyka pytań”, w panelu „Najtrudniejsze pytania”): ze wszystkich egzaminów – ile razy pytanie padło, % błędnych i najczęściej wybierana zła odpowiedź.
+
+## Strona produktu (`…/strona/`)
+- `strona/index.html` + `scena.js` (pociąg 2D jadący przez krainy) + `marka.js` (nazwa, kolory, moduły, kontakt).
+- Wersja dla ośrodka: `strona/marki/<id>.json` i link `…/strona/?o=<id>`.
+- Grafiki: `strona/grafika/manifest.json`, wytyczne dla grafika – `strona/GRAFIKA.md`.
 
 ---
 
