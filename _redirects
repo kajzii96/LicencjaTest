@@ -1,20 +1,59 @@
-# Strona główna quizów prowadzi do wejścia ucznia
+# Strona główna – wejście ucznia (kod gry)
 /  /gra/  302
 
-# Stare adresy (przed 9.12.2026) – przekierowanie na nowe
+# Panel prowadzącego – generator i lista zestawów
+/panel  /zestawy/generator.html  302
+/panel/  /zestawy/generator.html  302
+
+# Dawne stałe adresy quizów (usunięte 9.12.2026)
 /zestawy/na-zywo.html  /zestawy/live.html  301
-/quiz-kps/na-zywo.html  /kps/live.html  301
-/quiz-kps/*  /kps/:splat  301
-/quiz-kps  /kps/  301
-/quiz-ir1/na-zywo.html  /ir1/live.html  301
-/quiz-ir1/*  /ir1/:splat  301
-/quiz-ir1  /ir1/  301
-/quiz-semafory/na-zywo.html  /semafory/live.html  301
-/quiz-semafory/*  /semafory/:splat  301
-/quiz-semafory  /semafory/  301
-/quiz-obwod-glowny/na-zywo.html  /obwod-glowny/live.html  301
-/quiz-obwod-glowny/*  /obwod-glowny/:splat  301
-/quiz-obwod-glowny  /obwod-glowny/  301
-/quiz-sprzegi/na-zywo.html  /sprzegi/live.html  301
-/quiz-sprzegi/*  /sprzegi/:splat  301
-/quiz-sprzegi  /sprzegi/  301
+/quiz-kps/prowadzacy.html  /panel  302
+/quiz-kps/live.html  /panel  302
+/quiz-kps/na-zywo.html  /panel  302
+/quiz-kps/*  /gra/  302
+/quiz-kps  /gra/  302
+/kps/prowadzacy.html  /panel  302
+/kps/live.html  /panel  302
+/kps/na-zywo.html  /panel  302
+/kps/*  /gra/  302
+/kps  /gra/  302
+/quiz-ir1/prowadzacy.html  /panel  302
+/quiz-ir1/live.html  /panel  302
+/quiz-ir1/na-zywo.html  /panel  302
+/quiz-ir1/*  /gra/  302
+/quiz-ir1  /gra/  302
+/ir1/prowadzacy.html  /panel  302
+/ir1/live.html  /panel  302
+/ir1/na-zywo.html  /panel  302
+/ir1/*  /gra/  302
+/ir1  /gra/  302
+/quiz-semafory/prowadzacy.html  /panel  302
+/quiz-semafory/live.html  /panel  302
+/quiz-semafory/na-zywo.html  /panel  302
+/quiz-semafory/*  /gra/  302
+/quiz-semafory  /gra/  302
+/semafory/prowadzacy.html  /panel  302
+/semafory/live.html  /panel  302
+/semafory/na-zywo.html  /panel  302
+/semafory/*  /gra/  302
+/semafory  /gra/  302
+/quiz-obwod-glowny/prowadzacy.html  /panel  302
+/quiz-obwod-glowny/live.html  /panel  302
+/quiz-obwod-glowny/na-zywo.html  /panel  302
+/quiz-obwod-glowny/*  /gra/  302
+/quiz-obwod-glowny  /gra/  302
+/obwod-glowny/prowadzacy.html  /panel  302
+/obwod-glowny/live.html  /panel  302
+/obwod-glowny/na-zywo.html  /panel  302
+/obwod-glowny/*  /gra/  302
+/obwod-glowny  /gra/  302
+/quiz-sprzegi/prowadzacy.html  /panel  302
+/quiz-sprzegi/live.html  /panel  302
+/quiz-sprzegi/na-zywo.html  /panel  302
+/quiz-sprzegi/*  /gra/  302
+/quiz-sprzegi  /gra/  302
+/sprzegi/prowadzacy.html  /panel  302
+/sprzegi/live.html  /panel  302
+/sprzegi/na-zywo.html  /panel  302
+/sprzegi/*  /gra/  302
+/sprzegi  /gra/  302

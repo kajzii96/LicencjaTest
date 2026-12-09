@@ -10,11 +10,13 @@ Na karcie quizu **jeden wiersz = jeden gracz w jednej grze**: kod gry, data, pse
 3. Wdróż → Nowe wdrożenie → Aplikacja internetowa; Wykonaj jako: **Ja**; Kto ma dostęp: **Każdy**. Skopiuj adres `/exec`.
 4. Wklej go w `quizy-config.js`.
 
-## Dwa tryby gry
-- **Rundy na żywo (jak Kahoot)** — `…/<folder>/live.html` na rzutniku. Kod 6-cyfrowy, uczniowie: `…/<folder>/graj.html` (QR). Pytanie na rzutniku, na telefonach 4 kolorowe kształty, 10 s na pytanie, automatyczne przejścia (także gdy odpowiedzą wszyscy), TOP 5 po każdym pytaniu, podium. Wyniki zapisują się do arkusza „Quizy” po zakończeniu.
-- **Każdy we własnym tempie** — `…/<folder>/prowadzacy.html`, kod 4-cyfrowy.
+## Adresy (Cloudflare: `quiz.peron-wiedzy.workers.dev`)
+- **Prowadzący:** `…/panel` → generator. Tu losujesz albo układasz quiz z bazy pytań, zapisujesz go jako zestaw i z listy zestawów uruchamiasz grę.
+- **Uczniowie:** `…/` (wejście z kodem). Każda gra ma własny kod i link – stałych adresów quizów nie ma.
 
-Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
+## Dwa tryby gry (z listy zestawów w generatorze)
+- **Gra na żywo (jak Kahoot)** — rzutnik `zestawy/live.html?zestaw=ID`, kod 6-cyfrowy, uczniowie wchodzą kodem albo QR. Pytanie na rzutniku, na telefonach 4 kolorowe kształty, automatyczne przejścia, TOP 5 po każdym pytaniu, podium. Wyniki zapisują się do arkusza „Quizy” po zakończeniu.
+- **Każdy we własnym tempie** — `zestawy/prowadzacy.html?zestaw=ID`, kod 4-cyfrowy; klucz zna tylko skrypt.
 
 ## Firebase (gra na żywo) — jednorazowo
 1. Projekt Firebase, Realtime Database (europe-west1, tryb zablokowany), Authentication: Anonimowe + E-mail/hasło.
@@ -30,28 +32,21 @@ Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
 - Tryb zdalny: po czasie na czytanie przyciski tylko się odblokowują – strona nie przebudowuje się i nie przesuwa pod palcem.
 - Ranking między pytaniami: najpierw stara kolejność, potem wiersze przejeżdżają na nowe miejsca, punkty doliczają się, a kto wyprzedził innych, dostaje złotą ramkę i plakietkę „▲ n”; telefon pokazuje „▲ n” / „▼ n” przy miejscu. Poprzednie miejsce zapisuje się w `players/$uid/pr`.
 
-## Nowy quiz (np. z innego przedmiotu)
-1. Skopiuj folder `kps/` pod nową nazwą, np. `quiz-tabor/`.
-2. W `pytania.js` zmień `QUIZ_ID` (to będzie nazwa karty w arkuszu, unikalna, max 50 znaków) i pytania (`c` = numer poprawnej odpowiedzi od 0).
-3. Tytuł quizu: `window.QUIZ_TITLE` w `pytania.js`. Wszystkie strony (index, prowadzacy, live, graj) są identyczne we wszystkich folderach – różni się tylko `pytania.js` (i ewentualnie folder `img/`).
-4. Pytanie z rysunkiem: pole `img: "img/plik.svg"` – na rzutniku rysunek po lewej, odpowiedzi w kolumnie po prawej; w trybie własnego tempa rysunek pod pytaniem.
-Gotowe — karta w arkuszu założy się sama przy pierwszej odpowiedzi ucznia.
-5. Dopisz quiz do listy `QUIZY` w `gra/index.html` (nazwa karty = `QUIZ_ID`, folder) – wtedy 4-cyfrowy kod „we własnym tempie” zadziała też na wspólnej stronie dla uczniów.
+## Nowy quiz
+1. Dopisz pytania do karty „Baza” (arkusz „Wynik test licencja”): ID z prefiksem tematu (np. `TAB-001`), Dział, treść, poprawna, trzy błędne, „Aktywne = TAK”. Pytania tylko dla uczniów: Status „dla uczniów – nieweryfikowane”.
+2. Nowy prefiks dopisz do listy `BANKS` w `zestawy/generator.html` (inaczej pytania trafią do bazy „Pozostałe”).
+3. Kolumna „Podstawa”: przepis (pokazuje się jako „Podstawa: …”) albo tekst zaczynający się od „Wyjaśnienie:” (pokazuje się jako samo wyjaśnienie).
+4. W generatorze: zaznacz bazę, losuj albo wymieniaj pytania, zapisz zestaw pod nazwą – nazwa zestawu to karta z wynikami w arkuszu „Quizy”.
 
-## Lista quizów
-| Folder | Karta w arkuszu (`QUIZ_ID`) | Temat |
+## Bazy „dla uczniów” w karcie „Baza”
+| Prefiks ID | Temat | Dział |
 |---|---|---|
-| `kps/` | KPS kl4 – pojazdy szynowe | Kolejowe pojazdy szynowe |
-| `ir1/` | Ir-1 – paragrafy 2 i 3 | Ir-1 § 2 i § 3 |
-| `semafory/` | Sygnały – semafory świetlne | Semafory świetlne (Ie-1) |
-| `obwod-glowny/` | TS kl4 – obwód główny | Obwód główny lokomotywy elektrycznej (Tabor szynowy kl. IV) |
-| `sprzegi/` | KPS kl1 – sprzęgi | Urządzenia pociągowo-zderzne (KPS kl. I) |
+| `KPS-` | Kolejowe pojazdy szynowe (KPS kl. IV) | 5 |
+| `IR1-` | Ir-1 § 2 i § 3 – podział linii i posterunki | 3 |
+| `OBW-` | Obwód główny lokomotywy elektrycznej (TS kl. IV) | 5 |
+| `SPR-` | Urządzenia pociągowo-zderzne (KPS kl. I) | 5 |
 
-Te same pytania co w `obwod-glowny` i `sprzegi` są w karcie „Baza” (ID `OBW-…`, `SPR-…`, Dział 5, Status „dla uczniów – nieweryfikowane”). W generatorze to osobne bazy z dopiskiem „dla uczniów, nieweryfikowane” – nie łączyć ich z testem na licencję, dopóki nie zostaną sprawdzone.
-
-## Adresy
-- Panel prowadzącego: `…/<folder>/prowadzacy.html`
-- Uczniowie: `…/<folder>/` (albo QR z panelu)
+Status „dla uczniów – nieweryfikowane”: nie łączyć z testem na licencję, dopóki nie zostaną sprawdzone. Dawny quiz semaforów zastępuje baza „Semafory, tarcze ostrzegawcze, Sr” (`SYG-1…`). Wyniki dawnych quizów zostają w swoich kartach arkusza „Quizy”.
 
 Po zmianie skryptu: Wdróż → Zarządzaj wdrożeniami → edytuj → Nowa wersja (adres się nie zmienia).
 
@@ -61,7 +56,7 @@ Po zmianie skryptu: Wdróż → Zarządzaj wdrożeniami → edytuj → Nowa wers
 - Karta **„Oceny”**: jeden wiersz na ucznia w każdej grze (data, quiz, klasa, kod, pseudonim, poprawne, %, punkty, miejsce, średni czas, ocena). Przelicza się sama po zakończeniu gry; ręcznie: menu **Quizy → Przelicz oceny** (np. po zmianie progów albo gdy gra „we własnym tempie” wygasła bez zakończenia).
 
 ## Czasy w grze na żywo
-Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **czas na odpowiedź** (10–30 s). Domyślne wartości dla quizu: `window.QUIZ_LIVE = {czytanie: 10, odpowiedz: 10}` w `pytania.js`; panel pamięta ostatni wybór.
+Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **czas na odpowiedź** (10–30 s). Domyślne wartości zapisuje generator razem z zestawem; panel pamięta ostatni wybór.
 
 ## Generator testów (zestawy z bazy licencyjnej)
 - Strona: `zestawy/generator.html` (hasło prowadzącego). Baza: arkusz „Wynik test licencja”, karta „Baza” – tylko pytania z „Aktywne = TAK”; zmiany w bazie są widoczne od razu.
@@ -72,7 +67,7 @@ Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **c
 ## Tryb zdalny (gra na odległość)
 - Przy zakładaniu gry na żywo zaznacz „Tryb zdalny”. Treść pytania, rysunek i odpowiedzi pojawiają się wtedy na telefonach graczy (klucz dopiero po zakończeniu pytania), po pytaniu – poprawna odpowiedź z podstawą i TOP 5, na końcu ranking.
 - W poczekalni panel pokazuje link do wysłania znajomym (`…/gra/?kod=…`) z przyciskiem „Kopiuj link”.
-- Dla uczniów jeden adres do wpisania kodu: `…/gra/` (6 cyfr – gra na żywo, 4 cyfry – „we własnym tempie”).
+- Dla uczniów jeden adres do wpisania kodu: `…/` (6 cyfr – gra na żywo, 4 cyfry – „we własnym tempie”).
 
 ---
 
