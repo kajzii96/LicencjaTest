@@ -86,10 +86,12 @@ Wymagania:
 - EP08 jest odbita w poziomie (podniesiony tylny pantograf); napis EP08-001 przywrócony do czytelnej postaci.
 - Znaki towarowe (PKP, PKP IC, WARS) są usunięte z grafik – zamalowane kolorem pudła.
 - Łuk elektryczny: pole `luk` lokomotywy (x od lewej krawędzi, y względem szyny) wskazuje styk ślizgu z siecią. W krainie z `"iskry": true` pojawiają się tam krótkie, nieregularne jasnobłękitne błyski.
-- Kraina na start jest losowana (`"losowo": true` w manifeście).
+- Kraina na start jest losowana (`"losowo": true` w manifeście). Kolejność dalej: pola, zima, puszcza, Śląsk nocą, Beskidy, zimowa noc.
+- Zimowa noc: łuk przy pantografie świeci mocniej i rozświetla dach lokomotywy, koniec pierwszego wagonu i teren pod spodem.
+- Wagony nocą: okna świecą w całości, z ciemną poprzecznicą jak w dzień.
 - **Semafory SBL** rysuje silnik:
   - stoją przed torem, po prawej stronie jadącego pociągu (bliżej widza) i zasłaniają przejeżdżający skład;
-  - biały maszt, szara latarnia, komory od góry zielona, pomarańczowa, czerwona, tabliczka z numerem;
+  - biały maszt, szara latarnia z daszkami, komory od góry zielona, czerwona, pomarańczowa, tabliczka z numerem; niższe niż sieć trakcyjna;
   - podają zielone, a gdy połowa lokomotywy minie semafor, przechodzą na czerwone.
 - Uwaga: grafiki mają logo PKP i WARS. Na stronie sprzedażowej lepiej je usunąć z grafik (znaki towarowe).
 

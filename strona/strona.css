@@ -66,6 +66,10 @@ h1{font-size:clamp(34px,4.2vw,58px);margin:0 0 14px;text-shadow:0 2px 18px rgb(0
 .sc-sig-sbl:not(.czerwony) .l-g .on,.sc-sig-sbl.czerwony .l-r .on{opacity:1}
 .sc-snieg{position:absolute;z-index:4;pointer-events:none;opacity:0;transition:opacity 2.5s;will-change:transform}
 .sc-zima .sc-snieg{opacity:.85}
+.sc-luk-swiatlo{position:absolute;opacity:0;pointer-events:none;mix-blend-mode:screen;display:none;
+ background:radial-gradient(ellipse 50% 50% at 50% 50%,rgb(185 235 255/.8) 0,rgb(140 212 255/.4) 16%,rgb(115 195 255/.16) 42%,rgb(110 190 255/0) 72%)}
+.sc-noc .sc-luk-swiatlo{display:block}
+.sc-noc .sc-luk{transform:scale(calc(var(--k,1) * 1.5))}
 .sc-luk{position:absolute;opacity:0;pointer-events:none;mix-blend-mode:screen;transform:scale(var(--k,1));
  background:radial-gradient(circle,#fff 0 7%,#d8f6ff 12%,rgb(140 225 255/.75) 24%,rgb(110 200 255/.25) 46%,rgb(110 200 255/0) 70%)}
 .sc-w{position:absolute;left:0;top:0;height:100%;background-repeat:repeat-x;background-position:0 0;will-change:transform}
