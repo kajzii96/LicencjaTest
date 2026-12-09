@@ -1,0 +1,11 @@
+// © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.
+// Hosting statyczny na Cloudflare Workers (pliki strony z katalogu głównego repo).
+{
+  "name": "licencjatest",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

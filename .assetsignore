@@ -1,0 +1,11 @@
+# Pliki, których Cloudflare NIE publikuje na stronie
+.git
+.git/**
+.github
+node_modules
+.wrangler
+wrangler.jsonc
+.assetsignore
+*.gs
+*.md
+firebase-rules.json
