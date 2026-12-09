@@ -362,7 +362,8 @@
       const s = this.s;
       for (const c of this.cars) for (const el of c.els) Object.assign(el.style, { left: c.l * s + 'px', width: c.w * s + 'px', height: c.h * s + 'px', top: (TOR - c.h) * s + 'px' });
       for (const w of this.wheels) Object.assign(w.el.style, { width: 2 * w.r * s + 'px', height: 2 * w.r * s + 'px', left: (w.x - w.r) * s + 'px', top: (TOR - 2 * w.r) * s + 'px' });
-      Object.assign(this.lamp.style, { left: (this.lampX - 40) * s + 'px', top: (TOR - 110) * s + 'px', width: 420 * s + 'px', height: 110 * s + 'px' });
+      // światło reflektorów zaczyna się ok. 1 m przed czołem (nie oświetla samej lokomotywy) i pada na tor 1–2 m dalej
+      Object.assign(this.lamp.style, { left: (this.lampX + 40) * s + 'px', top: (TOR - 120) * s + 'px', width: 380 * s + 'px', height: 175 * s + 'px' });
       Object.assign(this.arc.style, { left: (this.arcX - 75) * s + 'px', top: (this.arcY - 75) * s + 'px', width: 150 * s + 'px', height: 150 * s + 'px' });
       Object.assign(this.arcGlow.style, { left: (this.arcX - 460) * s + 'px', top: (this.arcY - 440) * s + 'px', width: 920 * s + 'px', height: 880 * s + 'px' });
       Object.assign(this.trEl.style, { width: this.trLen * s + 'px', height: H * s + 'px', top: this.oy + 'px' });
