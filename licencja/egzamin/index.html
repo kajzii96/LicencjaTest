@@ -211,7 +211,13 @@ async function start() {
   if (imie.length < 3) return void ($('inErr').textContent = 'Wpisz imię i nazwisko.');
   $('inBtn').disabled = true; $('inErr').textContent = 'Łączę z egzaminem…';
   try {
-    const j = await post({ action: 'exam_start', code, imie, klasa });
+    let j;
+    for (let t = 0; t < 6; t++) {   // przy starcie całej grupy naraz serwer może kazać chwilę poczekać
+      j = await post({ action: 'exam_start', code, imie, klasa });
+      if (j.reason !== 'busy') break;
+      $('inErr').textContent = 'Dużo osób zaczyna naraz – czekam w kolejce…';
+      await new Promise(r => setTimeout(r, 2000 + Math.random() * 2000));
+    }
     if (!j.ok) {
       if (j.reason === 'done' && saved && saved.id === j.id && saved.res) { st = saved; ex = saved.q ? { q: saved.q } : null; return result(saved.res); }
       throw new Error(j.reason === 'none' ? 'Nie ma takiego egzaminu – sprawdź kod.' : j.msg || 'Nie udało się rozpocząć egzaminu.');
@@ -297,13 +303,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').cla
 async function finish(auto) {
   clearInterval(timer);
   $('finishBtn').disabled = $('next').disabled = true;
-  for (let t = 0; t < 3; t++) {          // trzy próby wysłania (słaby internet)
+  for (let t = 0; t < 6; t++) {          // kilka prób wysłania (słaby internet, kolejka na serwerze)
     try {
       const j = await post({ action: 'exam_finish', id: st.id, ans: st.a });
       if (!j.ok) throw new Error(j.msg || 'Nie udało się zapisać wyniku.');
       st.res = j; st.auto = auto; save(); return result(j);
-    } catch (e) { if (t === 2) { alert('Nie udało się wysłać odpowiedzi. Sprawdź internet i kliknij „Zakończ egzamin” jeszcze raz – odpowiedzi są zapisane w tej przeglądarce.'); $('finishBtn').disabled = $('next').disabled = false; } }
-    await new Promise(r => setTimeout(r, 1500));
+    } catch (e) { if (t === 5) { alert('Nie udało się wysłać odpowiedzi. Sprawdź internet i kliknij „Zakończ egzamin” jeszcze raz – odpowiedzi są zapisane w tej przeglądarce.'); $('finishBtn').disabled = $('next').disabled = false; } }
+    await new Promise(r => setTimeout(r, 1500 + Math.random() * 1500));
   }
 }
 function result(r) {

@@ -4,6 +4,7 @@
 # Panel prowadzącego – generator i lista zestawów
 /panel  /zestawy/generator.html  302
 /panel/  /zestawy/generator.html  302
+/panel/egzamin  /zestawy/generator.html#egzamin  302
 
 # Dawne stałe adresy quizów (usunięte 9.12.2026); Cloudflare skraca adresy .html, więc obie formy
 /zestawy/na-zywo.html  /zestawy/live.html  301

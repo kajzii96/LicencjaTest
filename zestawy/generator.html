@@ -61,6 +61,13 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
 .hard td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hard .pc{display:inline-block;min-width:3.2em;text-align:right;font-weight:800}
 .hard .bar{height:6px;border-radius:3px;background:var(--rail);margin-top:4px;overflow:hidden}.hard .bar i{display:block;height:100%;background:var(--red)}
+.tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:2px solid var(--rail)}
+.tabs button{font:inherit;font-weight:700;font-size:17px;background:none;border:0;color:var(--mut);padding:12px 18px;cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px;min-height:48px}
+.tabs button[aria-selected=true]{color:inherit;border-bottom-color:var(--red)}
+.tabs button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+/* długie listy przewijane w miejscu, żeby nie wydłużały strony */
+.banks,.sets{max-height:min(420px,52vh);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-gutter:stable}
+.banks.more,.sets.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
 .excode{font-size:clamp(40px,6vw,64px);font-weight:800;font-stretch:125%;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 @media(max-width:900px){.layout,.ex{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -81,6 +88,11 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
   </section>
 
   <section class="screen" id="sGen">
+    <div class="tabs" role="tablist" aria-label="Panel prowadzącego">
+      <button role="tab" id="tQ" aria-selected="true" aria-controls="pQ">Quizy i zestawy</button>
+      <button role="tab" id="tE" aria-selected="false" aria-controls="pE" tabindex="-1">Egzamin UTK</button>
+    </div>
+    <div role="tabpanel" id="pQ" aria-labelledby="tQ">
     <div class="layout">
       <div class="card">
         <h2 style="font-size:24px">1. Bazy pytań</h2>
@@ -108,7 +120,9 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
       <h2 style="font-size:24px">Zapisane zestawy</h2>
       <div class="sets" id="sets"><p class="mut">Ładowanie…</p></div>
     </div>
-    <div class="card" style="margin-top:20px" id="exCard">
+    </div>
+    <div role="tabpanel" id="pE" aria-labelledby="tE" hidden>
+    <div class="card" id="exCard">
       <h2 style="font-size:24px">Egzamin UTK – próbny egzamin na licencję</h2>
       <p class="small mut" style="margin:4px 0 0;max-width:80ch">Jak w CEMM: 100 pytań z 4 odpowiedziami, 200 minut, jedno pytanie na ekranie. Każdy zdający dostaje własne losowanie z karty „Baza” (Aktywne = TAK, bez pytań „dla uczniów – nieweryfikowane”). Zalicza: co najmniej 75% punktów, połowa w każdym z działów 1–7 i komplet z sygnalizacji. Wyniki trafiają do karty „Egzaminy UTK”.</p>
       <div class="ex">
@@ -131,6 +145,7 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
       <h2 style="font-size:24px">Najtrudniejsze pytania</h2>
       <p class="small mut" style="margin:4px 0 0;max-width:80ch">Ze wszystkich zakończonych egzaminów UTK (karta „Statystyka pytań”). Pokazujemy pytania, które padły co najmniej 3 razy. „Najczęstsza pułapka” to zła odpowiedź wybierana najczęściej – często wskazuje, czego uczniowie nie rozróżniają.</p>
       <div id="stBox"><p class="mut">Ładowanie…</p></div>
+    </div>
     </div>
   </section>
 </div>
@@ -184,7 +199,7 @@ async function login() {
     if (!j.ok) throw new Error(j.msg || 'Nie udało się wczytać bazy.');
     bank = j.q; have = new Set(lista);
     try { sessionStorage.setItem('quiz_pin_s', pin); } catch (_) {}
-    renderBanks(); show('sGen'); loadSets(); loadExam(); loadExamList(); loadStats();
+    renderBanks(); show('sGen'); loadSets(); tab(location.hash === '#egzamin' ? 'E' : 'Q');
   } catch (e) { $('loginErr').textContent = e.message || 'Brak połączenia z arkuszem.'; }
   finally { $('loginBtn').disabled = false; }
 }
@@ -313,6 +328,22 @@ async function loadStats() {
       : `<p class="mut">Za mało danych – pytania pojawią się tu po kilku egzaminach${j.total ? ` (w statystyce: ${j.total} pytań)` : ''}.</p>`;
   } catch (_) { $('stBox').innerHTML = '<p class="err">Nie udało się wczytać statystyki.</p>'; }
 }
+
+// cieniowanie dołu listy, dopóki jest co przewijać
+function fade(el) { const f = () => el.classList.toggle('more', el.scrollTop + el.clientHeight < el.scrollHeight - 4); el.addEventListener('scroll', f, { passive: true }); new MutationObserver(f).observe(el, { childList: true }); new ResizeObserver(f).observe(el); f(); }
+fade($('banks')); fade($('sets'));
+/* ---------- zakładki: Quizy | Egzamin UTK (egzamin wczytuje się dopiero po otwarciu) ---------- */
+let examLoaded = false;
+function tab(t) {
+  for (const k of ['Q', 'E']) { const on = k === t; $('t' + k).setAttribute('aria-selected', on); $('t' + k).tabIndex = on ? 0 : -1; $('p' + k).hidden = !on; }
+  history.replaceState(null, '', t === 'E' ? '#egzamin' : location.pathname + location.search);
+  if (t === 'E' && !examLoaded) { examLoaded = true; loadExam(); loadExamList(); loadStats(); }
+}
+$('tQ').onclick = () => tab('Q'); $('tE').onclick = () => tab('E');
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const t = $('tQ').getAttribute('aria-selected') === 'true' ? 'E' : 'Q'; tab(t); $('t' + t).focus();
+});
 
 async function loadSets() {
   try {

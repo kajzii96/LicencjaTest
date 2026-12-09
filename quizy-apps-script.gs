@@ -198,33 +198,41 @@ function doPost(e) {
   if (PIN_ACTIONS.indexOf(d.action) < 0) return json_(answer_(d));
   try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
   catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  // odczyty bez blokady – panel wysyła kilka naraz i nie mogą czekać na siebie nawzajem
   try {
-    if (d.action === 'create') return json_(createGame_(d));
-    if (d.action === 'end') return json_(endGame_(d));
-    if (d.action === 'live_save') return json_(liveSave_(d));
     if (d.action === 'bank') return json_(bank_());
-    if (d.action === 'set_save') return json_(setSave_(d));
     if (d.action === 'set_list') return json_(setList_());
     if (d.action === 'set_get') return json_(setGet_(d.id));
-    if (d.action === 'set_delete') return json_(setDelete_(d.id));
-    if (d.action === 'exam_create') return json_(examCreate_(d));
     if (d.action === 'exam_avail') return json_(examAvail_(d));
     if (d.action === 'stats') return json_(statsGet_(d));
     if (d.action === 'exam_list') return json_(examList_(d));
-  } catch (err) {
-    return json_({ ok: false, reason: 'error', msg: String(err.message || err) });
-  } finally {
-    lock.releaseLock();
-  }
+  } catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
+  // zapisy – pod blokadą
+  return json_(locked_(() => {
+    if (d.action === 'create') return createGame_(d);
+    if (d.action === 'end') return endGame_(d);
+    if (d.action === 'live_save') return liveSave_(d);
+    if (d.action === 'set_save') return setSave_(d);
+    if (d.action === 'set_delete') return setDelete_(d.id);
+    if (d.action === 'exam_create') return examCreate_(d);
+    return { ok: false, reason: 'error', msg: 'Nieznana akcja.' };
+  }));
+}
+
+/** Blokada skryptu bez wyjątku na zewnątrz: przy dużym ruchu zwraca „busy” (strona ponawia), zamiast błędu sieci. */
+function locked_(fn, ms) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(ms || 25000)) return { ok: false, reason: 'busy', msg: 'Serwer jest zajęty – spróbuj za chwilę.' };
+  try { return fn(); }
+  catch (err) { return { ok: false, reason: 'error', msg: String(err.message || err) }; }
+  finally { lock.releaseLock(); }
 }
 
 function answer_(d, grade) {
   const name = quizName_(d.quiz);
   let res = { ok: true };
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  if (!lock.tryLock(20000)) return { ok: false, reason: 'busy', msg: 'Serwer jest zajęty – spróbuj za chwilę.' };
   try {
     const g = findGame_(clean_(d.code, 4));
     const st = gameState_(g, name);
@@ -564,12 +572,23 @@ function examSheet_() {
 }
 
 /** Baza pytań, zapamiętana na 10 minut (każdy egzamin czyta ją przy starcie). */
+// Baza w pamięci podręcznej na 10 min. Limit CacheService to 100 KB na wpis, a baza ma więcej – dzielimy na części.
+let EXAM_BANK_ = null;
 function examBank_() {
-  const c = CacheService.getScriptCache(), k = 'exam_bank_v1', hit = c.get(k);
-  if (hit) return JSON.parse(hit);
-  const all = bank_().q;
-  try { c.put(k, JSON.stringify(all), 600); } catch (_) {}
-  return all;
+  if (EXAM_BANK_) return EXAM_BANK_;
+  const c = CacheService.getScriptCache(), K = 'exam_bank_v2';
+  try {
+    const n = Number(c.get(K + '_n'));
+    if (n) {
+      const keys = []; for (let i = 0; i < n; i++) keys.push(K + '_' + i);
+      const got = c.getAll(keys);
+      if (keys.every(k => got[k] != null)) return (EXAM_BANK_ = JSON.parse(keys.map(k => got[k]).join('')));
+    }
+  } catch (_) {}
+  const all = bank_().q, str = JSON.stringify(all), parts = {}, SZ = 40000;   // 40 tys. znaków ≤ 100 KB także z polskimi literami
+  let n = 0; for (let i = 0; i < str.length; i += SZ) parts[K + '_' + (n++)] = str.slice(i, i + SZ);
+  try { c.putAll(parts, 600); c.put(K + '_n', String(n), 600); } catch (_) {}
+  return (EXAM_BANK_ = all);
 }
 const examUsable_ = (q, imgs) => {
   if (/dla uczni/i.test(String(q.st || ''))) return false;
@@ -604,11 +623,8 @@ function examCreate_(d) {
 function examOpt_(g) { try { return JSON.parse(g.s.getRange(g.row, 9).getValue() || '{}'); } catch (_) { return {}; } }
 
 function examLocked_(d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try { return d.action === 'exam_start' ? examStart_(d) : examFinish_(d); }
-  catch (err) { return { ok: false, reason: 'error', msg: String(err.message || err) }; }
-  finally { lock.releaseLock(); }
+  examBank_();   // wczytanie bazy (z pamięci podręcznej) jeszcze przed kolejką do blokady
+  return locked_(() => d.action === 'exam_start' ? examStart_(d) : examFinish_(d), 28000);
 }
 function shuffle_(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const examKey_ = (code, name, cls) => code + '|' + String(name).toLowerCase().replace(/\s+/g, ' ').trim() + '|' + String(cls).toLowerCase().replace(/\s+/g, '').trim();
