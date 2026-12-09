@@ -244,20 +244,29 @@
   }
 
   /* ================= semafor SBL (przed torem, po prawej stronie jadącego pociągu) ================= */
-  // semafor SBL: komory od góry zielona, czerwona, pomarańczowa; szara latarnia z daszkami, biały maszt,
-  // tabliczka z numerem. Niższy niż sieć trakcyjna (głowica ok. 4,5–5 m nad główką szyny).
+  // semafor SBL wg zdjęcia: czarna głowica z trzema daszkami (komory od góry: zielona, czerwona, pomarańczowa),
+  // tabliczka z numerem pod głowicą, wysięgnik na szczycie białego masztu, czarna drabina z białą barierką.
+  // Niższy niż sieć trakcyjna. Daszki skierowane w stronę nadjeżdżającego pociągu (w lewo).
   function sblSvg(nr) {
-    const halo = (id, c) => `<radialGradient id="h${id}"><stop offset=".3" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
-    const lens = (cy, cls, col) => `<g class="${cls}"><path d="M4 ${cy - 11} Q15 ${cy - 19} 26 ${cy - 11} L26 ${cy - 8} Q15 ${cy - 15} 4 ${cy - 8} Z" fill="#3a3f43"/>
-      <circle cx="15" cy="${cy}" r="8.5" fill="#1f2326" stroke="#7a8287" stroke-width="1.2"/>
-      <circle class="on" cx="15" cy="${cy}" r="20" fill="url(#h${cls})"/><circle class="on" cx="15" cy="${cy}" r="7.6" fill="${col}"/><circle class="on" cx="12.6" cy="${cy - 2.6}" r="2.2" fill="#fff" opacity=".6"/></g>`;
-    return `<svg viewBox="0 0 30 228" width="30" height="228" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>${halo('l-g', '#3dff7a')}${halo('l-r', '#ff3b30')}${halo('l-o', '#ffae2b')}</defs>
-      <rect x="11.5" y="80" width="7" height="140" fill="#f1f2ee"/><rect x="16" y="80" width="2.5" height="140" fill="#c6c9c5"/>
-      <rect x="7" y="216" width="16" height="12" fill="#8d8f8c"/>
-      <rect x="10" y="80" width="10" height="6" fill="#4a5055"/>
-      <rect x="2" y="2" width="26" height="80" rx="5" fill="#5c6267"/><rect x="2" y="2" width="6" height="80" rx="3" fill="#71787d"/>
-      ${lens(20, 'l-g', '#3dff7a')}${lens(42, 'l-r', '#ff3b30')}${lens(64, 'l-o', '#ffae2b')}
-      <rect x="3" y="100" width="24" height="13" fill="#fff" stroke="#222" stroke-width="1"/><text x="15" y="110" font-family="Arial,sans-serif" font-size="9" font-weight="700" text-anchor="middle" fill="#111">${nr}</text></svg>`;
+    const halo = (id, c) => `<radialGradient id="h${id}"><stop offset=".25" stop-color="${c}" stop-opacity=".6"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+    const lens = (cy, cls, col) => `<g class="${cls}">
+      <circle cx="21" cy="${cy}" r="6.2" fill="#2a2d30" stroke="#3c4044" stroke-width="1"/>
+      <circle class="on" cx="21" cy="${cy}" r="17" fill="url(#h${cls})"/><circle class="on" cx="21" cy="${cy}" r="5.6" fill="${col}"/><circle class="on" cx="19.4" cy="${cy - 1.8}" r="1.5" fill="#fff" opacity=".65"/>
+      <path d="M27 ${cy - 8} L4 ${cy - 4.5} Q1.5 ${cy - 3} 3 ${cy - 1} L27 ${cy - 3.5} Z" fill="#141617"/><path d="M27 ${cy - 8} L4 ${cy - 4.5} L5 ${cy - 3.6} L27 ${cy - 6.6} Z" fill="#33373a"/></g>`;
+    let ladder = '';
+    const pts = [[33, 250], [33, 130], [15, 74], [11, 16]];   // drabina: pion przy maszcie, odgięcie pod głowicę
+    for (const dx of [0, 4]) ladder += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + (p[0] + dx) + ' ' + p[1]).join(' ')}" stroke="#1d1f20" stroke-width="1.3" fill="none"/>`;
+    for (let y = 244; y > 134; y -= 9) ladder += `<line x1="33" y1="${y}" x2="37" y2="${y}" stroke="#1d1f20" stroke-width="1"/>`;
+    return `<svg viewBox="0 0 60 260" width="60" height="260" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>${halo('l-g', '#3dff7a')}${halo('l-r', '#ff3b30')}${halo('l-o', '#ffae2b')}</defs>
+      ${ladder}
+      <path d="M3 10 L3 48 M9 8 L9 46 M3 16 L9 15 M3 26 L9 25 M3 36 L9 35 M3 46 L9 45" stroke="#e9ebe8" stroke-width="1.3" fill="none"/>
+      <rect x="40" y="76" width="7" height="166" fill="#f3f4f1"/><rect x="44.5" y="76" width="2.5" height="166" fill="#cfd2ce"/>
+      <rect x="39" y="236" width="9" height="3" fill="#bfc2be"/><rect x="38.5" y="242" width="10" height="18" rx="1.5" fill="#4a4f53"/>
+      <rect x="26" y="70" width="22" height="7" rx="2" fill="#eef0ec"/><rect x="41" y="66" width="6" height="6" fill="#e2e4e0"/>
+      <rect x="18" y="60" width="9" height="12" fill="#d9dbd7"/>
+      <rect x="13" y="50" width="17" height="11" fill="#fff" stroke="#222" stroke-width=".8"/><text x="21.5" y="58.6" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" text-anchor="middle" fill="#111">${nr}</text>
+      <rect x="10" y="0" width="23" height="51" rx="10" fill="#17191b"/><rect x="10" y="2" width="4" height="47" rx="2" fill="#2c3033"/>
+      ${lens(11, 'l-g', '#3dff7a')}${lens(26, 'l-r', '#ff3b30')}${lens(41, 'l-o', '#ffae2b')}</svg>`;
   }
   const SBL_K = 1.15;   // semafor stoi bliżej widza niż pociąg – trochę większy
 
@@ -373,7 +382,7 @@
       const el = document.createElement('div'); el.className = 'sc-sig-sbl'; el.innerHTML = sblSvg(this.sblNr); this.sblNr += 1 + Math.floor(Math.random() * 2);
       this.sblBox.appendChild(el); const g = { el, x: worldX, red: false }; this.sbl.push(g); this.placeSbl(g);
     }
-    placeSbl(g) { const s = this.s * SBL_K; Object.assign(g.el.style, { width: 30 * s + 'px', height: 228 * s + 'px', top: this.oy + (938 * this.s - 228 * s) + 'px' }); }
+    placeSbl(g) { const s = this.s * SBL_K; Object.assign(g.el.style, { width: 60 * s + 'px', height: 260 * s + 'px', top: this.oy + (938 * this.s - 260 * s) + 'px' }); }
     loop(t) {
       if (reduce.matches) return;
       requestAnimationFrame(tt => this.loop(tt));
@@ -438,7 +447,7 @@
       this.sbl = this.sbl.filter(g => {
         const x = (g.x - this.cam) * s;
         if (x < -80 * s) { g.el.remove(); return false; }
-        g.el.style.transform = `translate3d(${(x - 15 * s * SBL_K).toFixed(2)}px,0,0)`;
+        g.el.style.transform = `translate3d(${(x - 43 * s * SBL_K).toFixed(2)}px,0,0)`;
         if (!g.red && this.T - this.lokoLen / 2 >= g.x) { g.red = true; g.el.classList.add('czerwony'); }
         return true;
       });
