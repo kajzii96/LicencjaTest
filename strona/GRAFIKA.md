@@ -78,7 +78,19 @@ Wymagania:
 - Pojazdy są przeskalowane do prawdziwych długości: EP08 16,7 m = 668 px, wagony 24,5 m = 980 px.
 - Wysokość toru dobrana tak, że przewód jezdny dotyka ślizgu pantografu EP08. Kafel toru to dwa przęsła, 1094 px, z wygładzonym szwem.
 - Wersje nocne (`*-noc.webp`) mają przyciemnione pudła i świecące okna, wygenerowane automatycznie.
-- Koła się nie obracają. Ruch oddają: paralaksa tła, szybko przesuwające się słupy i podkłady, rozmyta trawa na pierwszym planie, bujanie pudeł i „stuknięcia” na złączach szyn co 25 m. Do tego kamera, która powoli zostaje w tyle i dogania pociąg (`pociag.przejazd`: okres w sekundach), dzięki czemu widać po kolei cały skład.
+- Koła się nie obracają, pudła się nie bujają (wyłączone na życzenie – sprawiało wrażenie szarpania). Ruch oddają:
+  - paralaksa tła;
+  - szybko przesuwające się słupy i podkłady;
+  - rozmyta trawa na pierwszym planie;
+  - kamera, która powoli zostaje w tyle i dogania pociąg (`pociag.przejazd`: okres w sekundach), dzięki czemu widać po kolei cały skład.
+- EP08 jest odbita w poziomie (podniesiony tylny pantograf); napis EP08-001 przywrócony do czytelnej postaci.
+- Znaki towarowe (PKP, PKP IC, WARS) są usunięte z grafik – zamalowane kolorem pudła.
+- Łuk elektryczny: pole `luk` lokomotywy (x od lewej krawędzi, y względem szyny) wskazuje styk ślizgu z siecią. W krainie z `"iskry": true` pojawiają się tam krótkie, nieregularne jasnobłękitne błyski.
+- Kraina na start jest losowana (`"losowo": true` w manifeście).
+- **Semafory SBL** rysuje silnik:
+  - stoją przed torem, po prawej stronie jadącego pociągu (bliżej widza) i zasłaniają przejeżdżający skład;
+  - biały maszt, szara latarnia, komory od góry zielona, pomarańczowa, czerwona, tabliczka z numerem;
+  - podają zielone, a gdy połowa lokomotywy minie semafor, przechodzą na czerwone.
 - Uwaga: grafiki mają logo PKP i WARS. Na stronie sprzedażowej lepiej je usunąć z grafik (znaki towarowe).
 
 Nowy pojazd z takiego samego źródła: wyrenderuj SVG, przytnij do obrysu (dół = spód kół = szyna) i przeskaluj do 40 px/m × 2. W manifeście `szer` to długość w px projektu, `wys` to wysokość obrazka ÷ 2. Wspólny tor dla wszystkich krain podaje pole `tor` w manifeście.

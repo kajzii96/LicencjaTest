@@ -15,7 +15,7 @@
   'use strict';
   const H = 1080, TOR = 880;
   // kolejność od najdalszej; współczynnik = jak szybko warstwa przesuwa się względem toru
-  const WARSTWY = [['chmury', 0.03], ['daleko', 0.1], ['srodek', 0.32], ['blisko', 0.62], ['tor', 1], ['przod', 1.45]];
+  const WARSTWY = [['chmury', 0.03], ['daleko', 0.1], ['srodek', 0.32], ['blisko', 0.62], ['tor', 1], ['tor2', 1], ['przod', 1.45]];
   const PRZOD = new Set(['przod']);   // nad pociągiem
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -153,6 +153,8 @@
         blisko: { plik: svg(w3, near, gv('hn', '#79a35a', '#4f7a3c')), szer: w3 },
         przod: { plik: grass('#5d9440', '#3d6e2a', 27), szer: 2600 } } });
     }
+    /* --- Zima: szron, nagie drzewa, oszronione świerki, padający śnieg, iskrzenie pantografu --- */
+    K.push(zima());
     /* --- Śląsk nocą: szyby kopalń, familoki, latarnie --- */
     {
       const r = rnd(41); let far = '', x = 0;
@@ -176,6 +178,50 @@
     }
     return K;
   }
+
+  // nagie drzewo: pień i rozgałęzienia (rekurencyjnie), lekko losowe
+  function bare(x, y, s, c, r, op) {
+    let o = '';
+    const br = (x0, y0, len, ang, wd, d) => {
+      const x1 = x0 + Math.cos(ang) * len, y1 = y0 - Math.sin(ang) * len;
+      o += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${c}" stroke-width="${wd.toFixed(2)}" stroke-linecap="round"/>`;
+      if (d <= 0) return;
+      const n = 2 + (r() < 0.4 ? 1 : 0);
+      for (let i = 0; i < n; i++) br(x1, y1, len * (0.62 + r() * 0.15), ang + (i - (n - 1) / 2) * (0.45 + r() * 0.3), wd * 0.66, d - 1);
+    };
+    br(x, y, 46 * s, Math.PI / 2 + (r() - 0.5) * 0.15, 7 * s, 5);
+    return `<g opacity="${op || 1}">${o}</g>`;
+  }
+  // świerk przyprószony śniegiem
+  const snowSpruce = (x, y, s) => spruce(x, y, s, '#4d6b5d', '#38524a') +
+    [0, 1, 2, 3].map(k => { const top = y - (120 - k * 22) * s, half = (18 + k * 9) * s, bot = y - (14 + (3 - k) * 20) * s;
+      return `<path d="M${x} ${top} L${x - half * 0.9} ${bot} Q${x - half * 0.3} ${bot - 8 * s} ${x} ${bot - 4 * s} Z" fill="#f3f6f9" opacity=".9"/>`; }).join('');
+  function zima() {
+    const r = rnd(91);
+    let far = ridge(2600, 700, 70, 7, 91, 'url(#zf)', true); const ffy = ridgeY(2600, 700, 70, 7, 91, true);
+    for (let i = 0; i < 60; i++) { const x = r() * 2600; far += rep(2600, x, 40, X => bare(X, ffy(X) + 8, 0.55 + r() * 0.3, '#8a8f96', r, 0.45)); }
+    const w2 = 2000, fy = ridgeY(w2, 760, 50, 5, 92, true); let mid = ridge(w2, 760, 50, 5, 92, 'url(#zm)', true);
+    for (let i = 0; i < 14; i++) { const x = r() * w2; mid += rep(w2, x, 60, X => bare(X, fy(X) + 6, 0.9 + r() * 0.5, '#5f5a56', r, 0.85)); }
+    for (let i = 0; i < 6; i++) { const x = r() * w2; mid += rep(w2, x, 40, X => snowSpruce(X, fy(X) + 8, 0.6 + r() * 0.25)); }
+    const w3 = 1800, ny = ridgeY(w3, 830, 22, 4, 93, true); let near = ridge(w3, 830, 22, 4, 93, 'url(#zn)', true);
+    for (let i = 0; i < 4; i++) { const x = (i + r() * 0.6) * w3 / 4; near += rep(w3, x, 90, X => bare(X, ny(X) + 6, 1.7 + r() * 0.5, '#4a4441', r)); }
+    for (let i = 0; i < 3; i++) { const x = r() * w3; near += rep(w3, x, 70, X => snowSpruce(X, ny(X) + 8, 1.4 + r() * 0.4)); }
+    for (let x = 30; x < w3; x += 110) near += `<rect x="${x}" y="${ny(x) - 26}" width="7" height="34" fill="#6b5a4b"/><ellipse cx="${x + 3.5}" cy="${ny(x) - 27}" rx="7" ry="3.5" fill="#f6f8fb"/>`;
+    // śnieg na podsypce (warstwa nad torem, rusza się z torem)
+    const rs = rnd(94); let sn = '';
+    for (let i = 0; i < 170; i++) { const x = rs() * 1094, y = TOR + 12 + rs() * 70; sn += rep(1094, x, 20, X => `<ellipse cx="${X.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(4 + rs() * 12).toFixed(1)}" ry="${(1.5 + rs() * 3).toFixed(1)}" fill="#f4f7fa" opacity="${(0.55 + rs() * 0.4).toFixed(2)}"/>`); }
+    let drifts = ''; const rd = rnd(95);
+    for (let i = 0; i < 14; i++) { const x = rd() * 2600, hh = 30 + rd() * 50; drifts += rep(2600, x, 160, X => `<ellipse cx="${X.toFixed(0)}" cy="${H}" rx="${(90 + rd() * 120).toFixed(0)}" ry="${hh.toFixed(0)}" fill="${rd() < 0.5 ? '#f5f8fb' : '#e3e9ef'}"/>`); }
+    return { id: 'zima', nazwa: 'Zima', czas: 24, niebo: ['#9fb0c2', '#cfd8e1', '#eef1f4'], teren: '#e6ecf1', snieg: true, iskry: true, warstwy: {
+      daleko: { plik: svg(2600, far, gv('zf', '#d4dde5', '#e4e9ee')), szer: 2600 },
+      srodek: { plik: svg(w2, mid, gv('zm', '#eef2f6', '#dde4ea')), szer: w2 },
+      blisko: { plik: svg(w3, near, gv('zn', '#f6f9fb', '#e1e7ed')), szer: w3 },
+      tor2: { plik: svg(1094, sn), szer: 1094 },
+      przod: { plik: svg(2600, `<g filter="url(#mb)">${drifts}</g>`, `<filter id="mb" x="-5%" y="0" width="110%" height="100%"><feGaussianBlur stdDeviation="8 0"/></filter>`), szer: 2600 } } };
+  }
+  // płatki śniegu – kafel 512 × 512 px projektowych
+  const SNOW = (() => { const r = rnd(96); let o = ''; for (let i = 0; i < 70; i++) o += `<circle cx="${(r() * 512).toFixed(1)}" cy="${(r() * 512).toFixed(1)}" r="${(1.2 + r() * 2.6).toFixed(1)}" fill="#fff" opacity="${(0.5 + r() * 0.5).toFixed(2)}"/>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${o}</svg>`); })();
   // tor zastępczy (gdy manifest nie podaje pliku toru)
   function track(ground, night) {
     const w = 2400, pc = night ? '#3b4247' : '#59636a';
@@ -190,11 +236,28 @@
     return { czolo: 0.74, elementy: [{ plik: car(680, '#e8e2d6'), szer: 680, wys: H }, { plik: car(980, '#e8e2d6'), szer: 980, wys: H, sprzeg: 6 }] };
   }
 
+  /* ================= semafor SBL (przed torem, po prawej stronie jadącego pociągu) ================= */
+  // komory od góry: zielona, pomarańczowa, czerwona; latarnia szara, maszt biały, tabliczka z numerem
+  function sblSvg(nr) {
+    const lens = (cy, cls, col) => `<g class="${cls}"><path d="M5 ${cy - 13} Q17 ${cy - 22} 29 ${cy - 13}" stroke="#3d4246" stroke-width="3.5" fill="none"/>
+      <circle cx="17" cy="${cy}" r="9.5" fill="#23272a" stroke="#6c7378" stroke-width="1.5"/><circle class="on" cx="17" cy="${cy}" r="22" fill="url(#h${cls})"/><circle class="on" cx="17" cy="${cy}" r="8.5" fill="${col}"/><circle class="on" cx="14" cy="${cy - 3}" r="2.6" fill="#fff" opacity=".55"/></g>`;
+    const halo = (id, c) => `<radialGradient id="h${id}"><stop offset=".3" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+    return `<svg viewBox="0 0 34 320" width="34" height="320" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>${halo('l-g', '#3dff7a')}${halo('l-o', '#ffae2b')}${halo('l-r', '#ff3b30')}</defs>
+      <rect x="13" y="96" width="8" height="216" fill="#f1f2ee"/><rect x="18" y="96" width="3" height="216" fill="#c9ccc8"/>
+      <rect x="9" y="304" width="16" height="16" fill="#8d8f8c"/>
+      <rect x="2" y="0" width="30" height="98" rx="6" fill="#5c6267"/><rect x="2" y="0" width="7" height="98" rx="3" fill="#71787d"/>
+      ${lens(22, 'l-g', '#3dff7a')}${lens(50, 'l-o', '#ffae2b')}${lens(78, 'l-r', '#ff3b30')}
+      <rect x="4" y="124" width="26" height="15" fill="#fff" stroke="#222" stroke-width="1"/><text x="17" y="135.5" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#111">${nr}</text></svg>`;
+  }
+
+  const SBL_K = 1.3;   // semafor stoi bliżej widza niż pociąg – trochę większy
+
   /* ================= silnik sceny ================= */
   class Scena {
     constructor(el, opt) {
-      this.el = el; this.opt = Object.assign({ manifest: null, rysunki: null, tryb: el.dataset.tryb || 'jedzie', predkosc: 1, zoom: 1, szyna: null }, opt || {});
-      this.tryb = this.opt.tryb; this.cam = 0; this.T = 0; this.v = 0; this.t = 0; this.ki = 0; this.kStart = 0; this.nextObj = 0; this.paused = false;
+      this.el = el; this.opt = Object.assign({ manifest: null, rysunki: null, tryb: el.dataset.tryb || 'jedzie', predkosc: 1, zoom: 1, szyna: null, losowo: null }, opt || {});
+      this.tryb = this.opt.tryb; this.cam = 0; this.T = 0; this.v = 0; this.t = 0; this.ki = 0; this.kStart = 0; this.paused = false;
+      this.sbl = []; this.nextSbl = 0; this.sblNr = 100 + Math.floor(Math.random() * 800); this.arcT = 1; this.arcOn = 0;
     }
     async init() {
       let m = null;
@@ -204,19 +267,23 @@
       const torAll = m && m.tor ? Object.assign({}, m.tor, { plik: abs(m.tor.plik) }) : null;   // wspólny tor dla wszystkich krain
       this.krainy = (m && m.krainy && m.krainy.length ? m.krainy : placeholderKrainy()).map(k => {
         const w = {}; for (const [n] of WARSTWY) if (k.warstwy && k.warstwy[n]) w[n] = Object.assign({}, k.warstwy[n], { plik: abs(k.warstwy[n].plik) });
-        if (!w.tor || (torAll && !(m.krainy && m.krainy.length))) w.tor = torAll || { plik: track(k.teren || '#7c9a55', k.noc), szer: 2400 };
+        if (!w.tor || (torAll && !(m && m.krainy && m.krainy.length))) w.tor = torAll || { plik: track(k.teren || '#7c9a55', k.noc), szer: 2400 };
         return Object.assign({ czas: 20 }, k, { warstwy: w });
       });
       const pt = m && m.pociag ? m.pociag : null;
       this.train = pt ? fixTrain(pt, abs) : placeholderTrain();
-      this.obiekty = m && m.obiekty && m.obiekty.length ? m.obiekty.map(o => Object.assign({}, o, { plik: abs(o.plik) })) : null;
       this.speed = ((m && m.predkosc) || 520) * this.opt.predkosc;   // px projektowe / s
-      this.el.classList.add('sc'); this.el.innerHTML = '<div class="sc-kr-box"></div><div class="sc-pociag"></div><div class="sc-front-box"></div>';
+      const los = this.opt.losowo != null ? this.opt.losowo : !!(m && m.losowo);
+      if (los) this.ki = Math.floor(Math.random() * this.krainy.length);   // losowa kraina na start
+      this.el.classList.add('sc');
+      this.el.innerHTML = '<div class="sc-kr-box"></div><div class="sc-pociag"></div><div class="sc-sbl"></div><div class="sc-front-box"></div><div class="sc-snieg"></div>';
       this.krBox = this.el.querySelector('.sc-kr-box'); this.frBox = this.el.querySelector('.sc-front-box'); this.trEl = this.el.querySelector('.sc-pociag');
+      this.sblBox = this.el.querySelector('.sc-sbl'); this.snow = this.el.querySelector('.sc-snieg'); this.snow.style.backgroundImage = `url("${SNOW}")`;
       this.measure();
-      this.cur = this.buildKraina(this.krainy[0]); this.cur.back.style.opacity = this.cur.front.style.opacity = 1;
-      this.el.classList.toggle('sc-noc', !!this.krainy[0].noc);
-      this.buildTrain(); this.preload(1);
+      const k0 = this.krainy[this.ki];
+      this.cur = this.buildKraina(k0); this.cur.back.style.opacity = this.cur.front.style.opacity = 1;
+      this.el.classList.toggle('sc-noc', !!k0.noc); this.el.classList.toggle('sc-zima', !!k0.snieg); this.el.classList.toggle('sc-iskry', !!k0.iskry);
+      this.buildTrain(); this.preload(this.ki + 1);
       new ResizeObserver(() => this.resize()).observe(this.el);
       const vw = this.W / this.s;
       if (this.tryb === 'jedzie') this.T = -0.02 * vw; else this.T = Math.min(this.train.czolo, 0.95) * vw;
@@ -229,53 +296,55 @@
       reduce.addEventListener && reduce.addEventListener('change', () => { if (!reduce.matches) requestAnimationFrame(t => this.loop(t)); });
       return this;
     }
-    // skala i przesunięcie: zoom < 1 pomniejsza scenę, „szyna” (0–1) ustawia wysokość szyny w bloku – wyżej zostaje więcej nieba na tekst
+    // skala i przesunięcie: zoom < 1 pomniejsza scenę, „szyna” (0–1) ustawia wysokość szyny w bloku
     measure() {
       const hh = this.el.clientHeight, z = typeof this.opt.zoom === 'function' ? this.opt.zoom() : this.opt.zoom || 1;
       const sz = typeof this.opt.szyna === 'function' ? this.opt.szyna() : this.opt.szyna;
       this.s = hh / H * z; this.W = this.el.clientWidth; this.oy = sz ? hh * sz - TOR * this.s : 0;
     }
-    resize() { this.measure(); for (const k of [this.cur, this.next]) if (k) this.sizeKraina(k); this.placeTrain(); this.frame(); }
+    resize() { this.measure(); for (const k of [this.cur, this.next]) if (k) this.sizeKraina(k); this.placeTrain(); for (const g of this.sbl) this.placeSbl(g); this.frame(); }
     buildKraina(k) {
       const back = document.createElement('div'), front = document.createElement('div');
-      back.className = front.className = 'sc-kr' + (k.noc ? ' noc' : ''); back.style.opacity = front.style.opacity = 0;
+      back.className = front.className = 'sc-kr' + (k.noc ? ' noc' : '') + (k.snieg ? ' zima' : ''); back.style.opacity = front.style.opacity = 0;
       back.style.background = `linear-gradient(${(k.niebo || ['#9cc9ea', '#eef6fb']).join(',')})`;
       if (k.slonce) back.insertAdjacentHTML('beforeend', '<div class="sc-slonce"></div>');
-      const layers = []; let objBox = null;
+      const layers = []; let teren = null;
       for (const [n, f] of WARSTWY) {
         const L = k.warstwy[n]; if (!L) continue;
-        if (n === 'tor') {   // teren pod torem (płaski kolor krainy) i obiekty przy torze
-          const g = document.createElement('div'); g.className = 'sc-teren'; g.style.background = k.teren || '#6f8a4c'; back.appendChild(g); this._teren = g;
-        }
+        if (n === 'tor') { teren = document.createElement('div'); teren.className = 'sc-teren'; teren.style.background = k.teren || '#6f8a4c'; back.appendChild(teren); }
         const d = document.createElement('div'); d.className = 'sc-w sc-w-' + n; d.style.backgroundImage = `url("${L.plik}")`;
         (PRZOD.has(n) ? front : back).appendChild(d); layers.push({ d, f: L.wspolczynnik || f, w: L.szer || 2400 });
-        if (n === 'tor') { objBox = document.createElement('div'); objBox.className = 'sc-obj'; back.appendChild(objBox); }
       }
       this.krBox.appendChild(back); this.frBox.appendChild(front);
-      const K = { k, back, front, layers, objBox, obj: [], teren: this._teren }; this._teren = null;
+      const K = { k, back, front, layers, teren };
       this.sizeKraina(K); return K;
     }
     sizeKraina(K) {
       for (const L of K.layers) { const tw = L.w * this.s; L.tw = tw; Object.assign(L.d.style, { width: (Math.ceil(this.W / tw) + 1) * tw + 'px', height: H * this.s + 'px', top: this.oy + 'px', backgroundSize: `${tw}px ${H * this.s}px` }); }
       if (K.teren) K.teren.style.top = this.oy + 930 * this.s + 'px';
-      if (K.objBox) Object.assign(K.objBox.style, { top: this.oy + 'px', bottom: 'auto', height: H * this.s + 'px' });
+      const st = 512 * this.s; Object.assign(this.snow.style, { backgroundSize: `${st}px ${st}px`, width: this.W + st + 'px', height: this.el.clientHeight + st + 'px', top: -st + 'px', left: 0 });
     }
     buildTrain() {
       this.trEl.innerHTML = ''; this.cars = []; this.wheels = []; let x = 0; const parts = [];
       for (const e of this.train.elementy) { x += e.sprzeg || 0; parts.push({ e, x }); x += e.szer; }
       this.trLen = x;
-      parts.forEach(({ e, x: ox }, i) => {   // czoło po prawej: element 0 (lokomotywa) najbardziej z prawej
+      parts.forEach(({ e, x: ox }) => {   // czoło po prawej: element 0 (lokomotywa) najbardziej z prawej
         const left = x - ox - e.szer, els = [];
         for (const [src, cls] of [[e.plik, 'sc-car' + (e.plikNoc ? ' ma-noc' : '')], [e.plikNoc, 'sc-car sc-car-noc']]) {
           if (!src) continue;   // wersja nocna (okna świecą) nakłada się płynnie na dzienną
           const im = document.createElement('img'); im.src = src; im.alt = ''; im.className = cls; im.draggable = false; im.decoding = 'async';
+          if (e.odwrocony) im.style.transform = 'scaleX(-1)';
           this.trEl.appendChild(im); els.push(im);
         }
-        this.cars.push({ els, l: left, w: e.szer, h: e.wys || 260, flip: !!e.odwrocony, ph: i * 1.7 });
+        this.cars.push({ els, l: left, w: e.szer, h: e.wys || 260 });
         for (const k of e.kola || []) { const w = document.createElement('img'); w.src = k.plik; w.alt = ''; w.className = 'sc-wheel'; this.trEl.appendChild(w); this.wheels.push({ el: w, x: left + (e.odwrocony ? e.szer - k.x : k.x), r: k.r }); }
       });
-      // reflektory lokomotywy – widoczne nocą
-      const lead = this.cars[0]; this.lamp = document.createElement('div'); this.lamp.className = 'sc-lampa'; this.trEl.appendChild(this.lamp); this.lampX = lead.l + lead.w;
+      const lead = this.cars[0], le = this.train.elementy[0];
+      this.lokoLen = lead.w;
+      this.lamp = document.createElement('div'); this.lamp.className = 'sc-lampa'; this.trEl.appendChild(this.lamp); this.lampX = lead.l + lead.w;
+      // łuk elektryczny na styku ślizgu pantografu z przewodem jezdnym (kraina z „iskry”)
+      this.arc = document.createElement('div'); this.arc.className = 'sc-luk'; this.trEl.appendChild(this.arc);
+      this.arcX = lead.l + (le.luk ? le.luk.x : lead.w * 0.27); this.arcY = TOR + (le.luk ? le.luk.y : -lead.h + 2);
       this.placeTrain();
     }
     placeTrain() {
@@ -284,18 +353,15 @@
       for (const c of this.cars) for (const el of c.els) Object.assign(el.style, { left: c.l * s + 'px', width: c.w * s + 'px', height: c.h * s + 'px', top: (TOR - c.h) * s + 'px' });
       for (const w of this.wheels) Object.assign(w.el.style, { width: 2 * w.r * s + 'px', height: 2 * w.r * s + 'px', left: (w.x - w.r) * s + 'px', top: (TOR - 2 * w.r) * s + 'px' });
       Object.assign(this.lamp.style, { left: (this.lampX - 40) * s + 'px', top: (TOR - 110) * s + 'px', width: 420 * s + 'px', height: 110 * s + 'px' });
-      this.trEl.style.width = this.trLen * s + 'px'; this.trEl.style.height = H * s + 'px'; this.trEl.style.top = this.oy + 'px';
+      Object.assign(this.arc.style, { left: (this.arcX - 75) * s + 'px', top: (this.arcY - 75) * s + 'px', width: 150 * s + 'px', height: 150 * s + 'px' });
+      Object.assign(this.trEl.style, { width: this.trLen * s + 'px', height: H * s + 'px', top: this.oy + 'px' });
     }
-    // obiekty przy torze (domyślnie semafor S2 z rysunków quizów), za pociągiem
-    spawn(K, worldX) {
-      const list = this.obiekty || defaultObjects(this.opt.rysunki);
-      if (!list.length || !K.objBox) return;
-      const o = list[Math.floor(Math.random() * list.length)], el = document.createElement('div'); el.className = 'sc-sig';
-      const mast = o.maszt == null ? 200 : o.maszt, hh = o.wys || 70, ww = o.szer || 30, s = this.s;
-      el.innerHTML = (mast ? `<i style="height:${mast * s}px;width:${Math.max(2, 7 * s)}px"></i>` : '') + `<img alt="" src="${o.plik}" style="height:${hh * s}px">`;
-      el.style.bottom = (H - (o.y || 832)) * s + 'px'; el.style.width = ww * s + 'px';
-      K.objBox.appendChild(el); K.obj.push({ el, x: worldX });
+    // semafor SBL przed torem; podaje zielone, a gdy połowa lokomotywy go minie – czerwone (odstęp zajęty)
+    spawnSbl(worldX) {
+      const el = document.createElement('div'); el.className = 'sc-sig-sbl'; el.innerHTML = sblSvg(this.sblNr); this.sblNr += 1 + Math.floor(Math.random() * 2);
+      this.sblBox.appendChild(el); const g = { el, x: worldX, red: false }; this.sbl.push(g); this.placeSbl(g);
     }
+    placeSbl(g) { const s = this.s * SBL_K; Object.assign(g.el.style, { width: 34 * s + 'px', height: 320 * s + 'px', top: this.oy + (938 * this.s - 320 * s) + 'px' }); }
     loop(t) {
       if (reduce.matches) return;
       requestAnimationFrame(tt => this.loop(tt));
@@ -312,7 +378,18 @@
         this.next.back.style.opacity = this.next.front.style.opacity = a;
         if (a >= 1) { this.cur.back.remove(); this.cur.front.remove(); this.cur = this.next; this.next = null; }
       }
+      this.sparks(dt);
       this.frame();
+    }
+    // migotanie łuku: krótkie błyski w nieregularnych odstępach, czasem podwójne
+    sparks(dt) {
+      if (!this.el.classList.contains('sc-iskry') || this.v === 0) { if (this.arcOn) { this.arc.style.opacity = 0; this.arcOn = 0; } return; }
+      this.arcT -= dt;
+      if (this.arcOn > 0) { this.arcOn -= dt; if (this.arcOn <= 0) { this.arc.style.opacity = 0; if (Math.random() < 0.35) this.arcT = 0.06; } }
+      else if (this.arcT <= 0) {
+        this.arcOn = 0.05 + Math.random() * 0.12; this.arcT = 0.5 + Math.random() * 2.6;
+        this.arc.style.opacity = (0.55 + Math.random() * 0.45).toFixed(2); this.arc.style.setProperty('--k', (0.7 + Math.random() * 0.6).toFixed(2));
+      }
     }
     // ruch: pociąg jedzie ze stałą prędkością; kamera najpierw stoi (wjazd), potem jedzie obok
     // i powoli zostaje w tyle / dogania – widać po kolei lokomotywę i wszystkie wagony
@@ -328,8 +405,9 @@
     }
     change() {
       this.ki = (this.ki + 1) % this.krainy.length; this.kStart = 0; this.fade = 0;
-      this.next = this.buildKraina(this.krainy[this.ki]); this.emit(); this.preload(this.ki + 1);
-      this.el.classList.toggle('sc-noc', !!this.krainy[this.ki].noc);   // przyciemnienie pociągu przechodzi płynnie (CSS)
+      const k = this.krainy[this.ki];
+      this.next = this.buildKraina(k); this.emit(); this.preload(this.ki + 1);
+      this.el.classList.toggle('sc-noc', !!k.noc); this.el.classList.toggle('sc-zima', !!k.snieg); this.el.classList.toggle('sc-iskry', !!k.iskry);
     }
     preload(i) {
       const k = this.krainy[i % this.krainy.length]; if (!k) return;
@@ -338,26 +416,24 @@
     }
     frame() {
       const s = this.s, vw = this.W / s;
-      for (const K of [this.cur, this.next]) {
-        if (!K) continue;
-        for (const L of K.layers) L.d.style.transform = `translate3d(${(-((this.cam * L.f * s) % L.tw)).toFixed(2)}px,0,0)`;
-        if (K === (this.next || this.cur) && this.tryb !== 'stoi') {
-          if (!this.nextObj) this.nextObj = this.cam + vw * 0.6;
-          while (this.nextObj < this.cam + vw + 200) { this.spawn(K, this.nextObj); this.nextObj += 1800 + Math.random() * 2200; }
-        }
-        K.obj = K.obj.filter(o => { const x = (o.x - this.cam) * s; if (x < -300 * s) { o.el.remove(); return false; } o.el.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`; return true; });
-      }
+      for (const K of [this.cur, this.next]) if (K) for (const L of K.layers) L.d.style.transform = `translate3d(${(-((this.cam * L.f * s) % L.tw)).toFixed(2)}px,0,0)`;
       this.trEl.style.transform = `translate3d(${((this.T - this.cam - this.trLen) * s).toFixed(2)}px,0,0)`;
-      // kołysanie: wolne bujanie pudła + stuknięcie na złączu szyn (co 25 m) pod każdym wózkiem
-      const moving = this.v > 0;
-      for (const c of this.cars) {
-        let dy = 0;
-        if (moving) {
-          const wx = this.T - this.trLen + c.l;
-          dy = 0.9 * Math.sin((wx + this.t * 60) / 260 + c.ph);
-          for (const b of [0.16, 0.84]) { const d = (((wx + b * c.w) % 1000) + 1000) % 1000; dy -= 1.6 * Math.exp(-d / 22); }
-        }
-        const tf = `translate3d(0,${(dy * s).toFixed(2)}px,0)${c.flip ? ' scaleX(-1)' : ''}`; for (const el of c.els) el.style.transform = tf;
+      // semafory SBL
+      if (this.tryb !== 'stoi') {
+        if (!this.nextSbl) this.nextSbl = this.cam + vw * 0.75;
+        while (this.nextSbl < this.cam + vw + 100) { this.spawnSbl(this.nextSbl); this.nextSbl += 2600 + Math.random() * 1800; }
+      }
+      this.sbl = this.sbl.filter(g => {
+        const x = (g.x - this.cam) * s;
+        if (x < -80 * s) { g.el.remove(); return false; }
+        g.el.style.transform = `translate3d(${(x - 17 * s * SBL_K).toFixed(2)}px,0,0)`;
+        if (!g.red && this.T - this.lokoLen / 2 >= g.x) { g.red = true; g.el.classList.add('czerwony'); }
+        return true;
+      });
+      // padający śnieg: znosi go pęd (w lewo) i opada
+      if (this.el.classList.contains('sc-zima')) {
+        const st = 512 * s, x = -((this.cam * 1.6 * s) % st), y = (this.t * 70 * s) % st;
+        this.snow.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
       }
       for (const w of this.wheels) w.el.style.transform = `rotate(${(this.T / w.r) * 57.2958 % 360}deg)`;
     }
@@ -369,12 +445,6 @@
   function fixTrain(pt, abs) {
     return { czolo: pt.czolo || 0.74, przejazd: pt.przejazd || 0,
       elementy: pt.elementy.map(e => Object.assign({}, e, { plik: abs(e.plik), plikNoc: e.plikNoc ? abs(e.plikNoc) : null, kola: (e.kola || []).map(k => Object.assign({}, k, { plik: abs(k.plik || pt.kolo) })) })) };
-  }
-  function defaultObjects(dir) {
-    if (!dir) return [];
-    // semafor z rysunków quizów. Tylko S2: pociąg mija sygnał w biegu, więc nie może to być „Stój”,
-    // a losowe sygnały ostrzegawcze dawałyby nielogiczną sekwencję. Inne obiekty – przez manifest (GRAFIKA.md).
-    return [{ plik: dir + 'S2.svg', wys: 70, szer: 30, maszt: 200 }];
   }
   window.Scena = { start: (el, opt) => new Scena(el, opt).init(), H, TOR };
 })();

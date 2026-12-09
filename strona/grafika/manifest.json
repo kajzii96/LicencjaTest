@@ -15,7 +15,11 @@
         "szer": 668,
         "wys": 258.5,
         "sprzeg": 0,
-        "plikNoc": "pociag/lokomotywa-ep08-noc.webp"
+        "plikNoc": "pociag/lokomotywa-ep08-noc.webp",
+        "luk": {
+          "x": 179.5,
+          "y": -257
+        }
       },
       {
         "plik": "pociag/wagon-1kl.webp",
@@ -54,5 +58,6 @@
       }
     ]
   },
-  "obiekty": null
+  "obiekty": null,
+  "losowo": true
 }
