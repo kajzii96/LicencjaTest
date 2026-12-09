@@ -18,6 +18,7 @@ Pełny przykład manifestu: `grafika/manifest.przyklad.json`.
   pola → puszcza → Beskidy → Śląsk nocą. Po ostatniej wraca do pierwszej.
 - Przy torze co 30–65 m pojawiają się obiekty (domyślnie semafor S2 z naszych rysunków).
 - Tryby: `jedzie` (strona główna), `tlo` (wolniej, bez wjazdu – tło podstron), `stoi` (nieruchomo).
+- Na komputerze scena jest pomniejszona (`zoom` 0,8), a szyna przesunięta na 90% wysokości bloku (`szyna`). Nad siecią trakcyjną zostaje dzięki temu niebo na tekst. Ustawia się to w `marka.js` → `scena`.
 - Użytkownik z włączonym ograniczeniem animacji w systemie widzi nieruchomy kadr. Pod sceną jest przycisk pauzy
   (wymóg dostępności WCAG 2.2.2).
 
@@ -71,6 +72,17 @@ Wymagania:
 - Na telefonie scena jest osobnym paskiem 300 px nad tekstem. Bez napisów na scenie.
 
 ## 5. Pociąg
+
+**Stan obecny (9.12.2026):** skład EP08 + wagon 1 kl. + WARS + 3 × 2 kl. oraz tor z siecią trakcyjną z grafik Macieja (`grafika/pociag/`, `grafika/tor/`).
+- Źródła to SVG 1344 × 756 (zwektoryzowane bitmapy, 1,4–5,4 MB każdy). Za ciężkie na stronę, więc są przerobione na WebP w rozdzielczości ×2.
+- Pojazdy są przeskalowane do prawdziwych długości: EP08 16,7 m = 668 px, wagony 24,5 m = 980 px.
+- Wysokość toru dobrana tak, że przewód jezdny dotyka ślizgu pantografu EP08. Kafel toru to dwa przęsła, 1094 px, z wygładzonym szwem.
+- Wersje nocne (`*-noc.webp`) mają przyciemnione pudła i świecące okna, wygenerowane automatycznie.
+- Koła się nie obracają. Ruch oddają: paralaksa tła, szybko przesuwające się słupy i podkłady, rozmyta trawa na pierwszym planie, bujanie pudeł i „stuknięcia” na złączach szyn co 25 m. Do tego kamera, która powoli zostaje w tyle i dogania pociąg (`pociag.przejazd`: okres w sekundach), dzięki czemu widać po kolei cały skład.
+- Uwaga: grafiki mają logo PKP i WARS. Na stronie sprzedażowej lepiej je usunąć z grafik (znaki towarowe).
+
+Nowy pojazd z takiego samego źródła: wyrenderuj SVG, przytnij do obrysu (dół = spód kół = szyna) i przeskaluj do 40 px/m × 2. W manifeście `szer` to długość w px projektu, `wys` to wysokość obrazka ÷ 2. Wspólny tor dla wszystkich krain podaje pole `tor` w manifeście.
+
 
 Każdy pojazd to osobny plik. Lokomotywa jest pierwsza w `pociag.elementy`, wagony po niej.
 

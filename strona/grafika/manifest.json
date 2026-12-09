@@ -1,7 +1,58 @@
 {
   "wersja": 1,
-  "predkosc": 520,
+  "predkosc": 560,
+  "tor": {
+    "plik": "tor/tor-siec.webp",
+    "szer": 1094
+  },
   "krainy": [],
-  "pociag": null,
+  "pociag": {
+    "czolo": 0.9,
+    "przejazd": 70,
+    "elementy": [
+      {
+        "plik": "pociag/lokomotywa-ep08.webp",
+        "szer": 668,
+        "wys": 258.5,
+        "sprzeg": 0,
+        "plikNoc": "pociag/lokomotywa-ep08-noc.webp"
+      },
+      {
+        "plik": "pociag/wagon-1kl.webp",
+        "szer": 980,
+        "wys": 178,
+        "sprzeg": -2,
+        "plikNoc": "pociag/wagon-1kl-noc.webp"
+      },
+      {
+        "plik": "pociag/wagon-wars.webp",
+        "szer": 980,
+        "wys": 179.5,
+        "sprzeg": -2,
+        "plikNoc": "pociag/wagon-wars-noc.webp"
+      },
+      {
+        "plik": "pociag/wagon-2kl.webp",
+        "szer": 980,
+        "wys": 178,
+        "sprzeg": -2,
+        "plikNoc": "pociag/wagon-2kl-noc.webp"
+      },
+      {
+        "plik": "pociag/wagon-2kl.webp",
+        "szer": 980,
+        "wys": 178,
+        "sprzeg": -2,
+        "plikNoc": "pociag/wagon-2kl-noc.webp"
+      },
+      {
+        "plik": "pociag/wagon-2kl.webp",
+        "szer": 980,
+        "wys": 178,
+        "sprzeg": -2,
+        "plikNoc": "pociag/wagon-2kl-noc.webp"
+      }
+    ]
+  },
   "obiekty": null
 }

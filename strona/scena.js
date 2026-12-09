@@ -1,219 +1,299 @@
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.
  *
- * Scena kolejowa 2D: pociąg jedzie przez kolejne krainy (paralaksa warstw), mija semafory.
- * Bez bibliotek. Grafiki opisuje plik manifest.json (patrz GRAFIKA.md); gdy go nie ma albo brakuje
- * pliku, scena rysuje zastępcze grafiki sama – strona działa od pierwszego dnia.
+ * Scena kolejowa 2D: pociąg jedzie przez kolejne krainy (paralaksa warstw).
+ * Bez bibliotek. Grafiki opisuje plik manifest.json (patrz GRAFIKA.md); czego w nim nie ma,
+ * scena rysuje sama (tła krain w SVG) – strona działa od pierwszego dnia.
  *
  *   <div class="scena" data-tryb="jedzie"></div>
  *   Scena.start(el, { manifest: 'grafika/manifest.json', rysunki: '../quizy-wspolne/rysunki/' })
  *
- * Tryby: jedzie (strona główna: pociąg wjeżdża, kamera jedzie za nim), tlo (wolniej, bez wjazdu – tło podstron),
- * stoi (nic się nie rusza).
+ * Tryby: jedzie (strona główna: pociąg wjeżdża, potem kamera jedzie obok i powoli „przegląda” skład),
+ * tlo (wolniej, bez wjazdu – tło podstron), stoi (nic się nie rusza).
  * Jednostki: „piksele projektowe” – scena ma 1080 px wysokości, główka szyny na y = 880. 1 px = 2,5 cm.
  */
 (function () {
   'use strict';
   const H = 1080, TOR = 880;
   // kolejność od najdalszej; współczynnik = jak szybko warstwa przesuwa się względem toru
-  const WARSTWY = [['chmury', 0.03], ['daleko', 0.1], ['srodek', 0.32], ['blisko', 0.62], ['tor', 1], ['przod', 1.4]];
+  const WARSTWY = [['chmury', 0.03], ['daleko', 0.1], ['srodek', 0.32], ['blisko', 0.62], ['tor', 1], ['przod', 1.45]];
   const PRZOD = new Set(['przod']);   // nad pociągiem
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* ---------- grafiki zastępcze (rysowane w SVG, póki grafik nie dostarczy plików) ---------- */
-  const svg = (w, h, body) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`);
+  /* ================= tła krain (SVG, styl 2D z gradientami) ================= */
+  const svg = (w, body, defs) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}"><defs>${defs || ''}</defs>${body}</svg>`);
   function rnd(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
-  // grzbiet: łamana zamknięta do dołu, okresowa (koniec = początek), żeby kafelek się nie „szył”
-  function ridge(w, base, amp, n, seed, col, smooth) {
-    const r = rnd(seed), pts = []; for (let i = 0; i < n; i++) pts.push(base - amp * (0.35 + 0.65 * r()));
-    pts.push(pts[0]);
-    let d = `M0 ${H} L0 ${pts[0]}`;
-    for (let i = 1; i < pts.length; i++) {
+  const gv = (id, ...c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${c.map((x, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${x}"/>`).join('')}</linearGradient>`;
+  const rg = (id, c1, c2) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>`;
+  // rysuje obiekt także „po drugiej stronie” kafla, żeby nic nie było ucięte na szwie
+  const rep = (w, x, m, f) => f(x) + (x > w - m ? f(x - w) : '') + (x < m ? f(x + w) : '');
+  // grzbiet okresowy (koniec = początek)
+  function ridge(w, base, amp, n, seed, fill, smooth, stroke) {
+    const r = rnd(seed), p = []; for (let i = 0; i < n; i++) p.push(base - amp * (0.3 + 0.7 * r())); p.push(p[0]);
+    let d = `M0 ${H} L0 ${p[0].toFixed(1)}`;
+    for (let i = 1; i < p.length; i++) {
       const x = w * i / n, px = w * (i - 1) / n;
-      d += smooth ? ` C${px + w / n / 2} ${pts[i - 1]} ${x - w / n / 2} ${pts[i]} ${x} ${pts[i]}` : ` L${x} ${pts[i]}`;
+      d += smooth ? ` C${(px + w / n / 2).toFixed(1)} ${p[i - 1].toFixed(1)} ${(x - w / n / 2).toFixed(1)} ${p[i].toFixed(1)} ${x.toFixed(1)} ${p[i].toFixed(1)}` : ` L${x.toFixed(1)} ${p[i].toFixed(1)}`;
     }
-    return `<path d="${d} L${w} ${H} Z" fill="${col}"/>`;
+    return `<path d="${d} L${w} ${H} Z" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="2"` : ''}/>`;
   }
-  const tree = (x, y, s, c) => `<path d="M${x} ${y - 90 * s} L${x + 26 * s} ${y - 30 * s} L${x + 12 * s} ${y - 30 * s} L${x + 32 * s} ${y} L${x - 32 * s} ${y} L${x - 12 * s} ${y - 30 * s} L${x - 26 * s} ${y - 30 * s} Z" fill="${c}"/>`;
-  const leafy = (x, y, s, c, t) => `<rect x="${x - 4 * s}" y="${y - 40 * s}" width="${8 * s}" height="${40 * s}" fill="${t}"/><ellipse cx="${x}" cy="${y - 62 * s}" rx="${34 * s}" ry="${30 * s}" fill="${c}"/>`;
-  function trees(w, y, n, seed, c, kind, scale) {
-    const r = rnd(seed); let o = '';
-    for (let i = 0; i < n; i++) { const x = (i + r() * 0.6) * w / n, s = scale * (0.7 + r() * 0.6); o += kind === 'iglaste' ? tree(x, y, s, c) : leafy(x, y, s, c, '#5b4636'); }
-    return o;
+  // wysokość grzbietu w punkcie x (do sadzenia drzew na zboczu)
+  function ridgeY(w, base, amp, n, seed, smooth) {
+    const r = rnd(seed), p = []; for (let i = 0; i < n; i++) p.push(base - amp * (0.3 + 0.7 * r())); p.push(p[0]);
+    return x => { const t = x / w * n, i = Math.min(n - 1, Math.floor(t)), f = t - i, e = smooth ? f * f * (3 - 2 * f) : f; return p[i] + (p[i + 1] - p[i]) * e; };
   }
-  function city(w, base, seed, c, lit, hmax) {
-    const r = rnd(seed); let o = '', x = 0;
-    while (x < w - 40) {
-      const bw = 60 + r() * 120, bh = hmax * (0.35 + r() * 0.65); o += `<rect x="${x}" y="${base - bh}" width="${bw}" height="${bh + 4}" fill="${c}"/>`;
-      if (lit) for (let yy = base - bh + 14; yy < base - 16; yy += 22) for (let xx = x + 10; xx < x + bw - 12; xx += 18) if (r() < 0.38) o += `<rect x="${xx}" y="${yy}" width="8" height="10" fill="#ffd36b" opacity=".85"/>`;
-      x += bw + 6 + r() * 30;
+  // świerk: dwa odcienie (światło z lewej), pień
+  const spruce = (x, y, s, L, D) => {
+    let o = `<rect x="${x - 3 * s}" y="${y - 16 * s}" width="${6 * s}" height="${16 * s}" fill="#4a3426"/>`;
+    for (let k = 0; k < 4; k++) {
+      const top = y - (120 - k * 22) * s, bot = y - (14 + (3 - k) * 20) * s, half = (18 + k * 9) * s;
+      o += `<path d="M${x} ${top} L${x - half} ${bot} L${x} ${bot - 6 * s} Z" fill="${L}"/><path d="M${x} ${top} L${x + half} ${bot} L${x} ${bot - 6 * s} Z" fill="${D}"/>`;
     }
     return o;
+  };
+  // drzewo liściaste: korona z trzech kul z cieniem
+  const leafy = (x, y, s, L, D) => `<rect x="${x - 4 * s}" y="${y - 44 * s}" width="${8 * s}" height="${44 * s}" fill="#5a4231"/>
+    <circle cx="${x + 10 * s}" cy="${y - 62 * s}" r="${30 * s}" fill="${D}"/><circle cx="${x - 14 * s}" cy="${y - 58 * s}" r="${26 * s}" fill="${D}"/>
+    <circle cx="${x - 4 * s}" cy="${y - 80 * s}" r="${28 * s}" fill="${L}"/><circle cx="${x - 16 * s}" cy="${y - 66 * s}" r="${16 * s}" fill="${L}" opacity=".9"/>`;
+  const poplar = (x, y, s, L, D) => `<rect x="${x - 3 * s}" y="${y - 20 * s}" width="${6 * s}" height="${20 * s}" fill="#5a4231"/>
+    <ellipse cx="${x}" cy="${y - 90 * s}" rx="${17 * s}" ry="${78 * s}" fill="${D}"/><ellipse cx="${x - 5 * s}" cy="${y - 96 * s}" rx="${10 * s}" ry="${66 * s}" fill="${L}"/>`;
+  const house = (x, y, s, wall, roof, win) => `<rect x="${x}" y="${y - 46 * s}" width="${78 * s}" height="${46 * s}" fill="${wall}"/>
+    <rect x="${x + 52 * s}" y="${y - 46 * s}" width="${26 * s}" height="${46 * s}" fill="#000" opacity=".12"/>
+    <path d="M${x - 6 * s} ${y - 44 * s} L${x + 39 * s} ${y - 80 * s} L${x + 84 * s} ${y - 44 * s} Z" fill="${roof}"/>
+    <path d="M${x + 39 * s} ${y - 80 * s} L${x + 84 * s} ${y - 44 * s} L${x + 50 * s} ${y - 44 * s} Z" fill="#000" opacity=".15"/>
+    <rect x="${x + 56 * s}" y="${y - 84 * s}" width="${8 * s}" height="${18 * s}" fill="${roof}"/>
+    <rect x="${x + 12 * s}" y="${y - 32 * s}" width="${14 * s}" height="${14 * s}" fill="${win}"/><rect x="${x + 36 * s}" y="${y - 32 * s}" width="${14 * s}" height="${14 * s}" fill="${win}"/>`;
+  function clouds(seed, top, bot, n) {
+    const w = 3200, r = rnd(seed); let o = '';
+    for (let i = 0; i < (n || 6); i++) {
+      const x = 150 + r() * (w - 300), y = 110 + r() * 230, k = 0.6 + r() * 0.9;
+      o += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${k.toFixed(2)})" fill="url(#cl)"><ellipse cx="0" cy="0" rx="120" ry="32"/><ellipse cx="-50" cy="-14" rx="56" ry="34"/><ellipse cx="28" cy="-30" rx="62" ry="44"/><ellipse cx="80" cy="-8" rx="46" ry="28"/></g>`;
+    }
+    return svg(w, o, gv('cl', top, top, bot));
   }
-  // tor: podsypka, podkłady co 60 cm, szyna, słup trakcyjny co 60 m, sieć; poniżej teren w kolorze krainy
-  function track(ground, ballast, night) {
-    const w = 2400; let s = `<rect x="0" y="${TOR + 34}" width="${w}" height="${H - TOR - 34}" fill="${ground}"/>`;
-    s += `<path d="M0 ${TOR + 6} L${w} ${TOR + 6} L${w} ${TOR + 40} L0 ${TOR + 40} Z" fill="${ballast}"/>`;
-    for (let x = 0; x < w; x += 24) s += `<rect x="${x + 4}" y="${TOR + 4}" width="15" height="8" fill="${night ? '#2c2622' : '#5a4636'}"/>`;
-    s += `<rect x="0" y="${TOR - 6}" width="${w}" height="8" fill="${night ? '#6f777d' : '#8b949a'}"/><rect x="0" y="${TOR - 6}" width="${w}" height="2" fill="#c9d0d4"/>`;
-    const pc = night ? '#3b4247' : '#59636a';
-    // sieć: lina nośna z zwisem, przewód jezdny na wysokości ślizgu pantografu (y = 682)
-    s += `<rect x="190" y="560" width="16" height="${TOR - 552}" fill="${pc}"/><rect x="150" y="620" width="130" height="8" fill="${pc}"/><rect x="150" y="676" width="70" height="6" fill="${pc}"/>`;
-    s += `<path d="M0 622 Q${w / 2} 662 ${w} 622" fill="none" stroke="${pc}" stroke-width="3"/><line x1="0" y1="683" x2="${w}" y2="683" stroke="${pc}" stroke-width="3"/>`;
-    for (let x = 300; x < w; x += 300) { const y = 622 + 40 * (1 - Math.pow((x - w / 2) / (w / 2), 2)); s += `<line x1="${x}" y1="${y}" x2="${x}" y2="683" stroke="${pc}" stroke-width="1.5"/>`; }
-    return svg(w, H, s);
+  // trawa na pierwszym planie, rozmyta w poziomie (wrażenie prędkości)
+  function grass(L, D, seed) {
+    const w = 2600, r = rnd(seed); let o = '';
+    for (let i = 0; i < 34; i++) {
+      const x = r() * w, hh = 26 + r() * 70, c = r() < 0.5 ? L : D;
+      o += rep(w, x, 60, X => `<path d="M${X} ${H} Q${X + 6} ${H - hh * 0.6} ${X + 18} ${H - hh} Q${X + 16} ${H - hh * 0.45} ${X + 32} ${H} Z" fill="${c}"/>`);
+    }
+    return svg(w, `<g filter="url(#mb)">${o}</g>`, `<filter id="mb" x="-5%" y="0" width="110%" height="100%"><feGaussianBlur stdDeviation="9 0"/></filter>`);
   }
-  function grass(c, seed) {
-    const w = 2600, r = rnd(seed); let s = '';
-    for (let i = 0; i < 26; i++) { const x = r() * w, hh = 30 + r() * 60; s += `<path d="M${x} ${H} Q${x + 8} ${H - hh} ${x + 22} ${H - hh * 1.1} Q${x + 18} ${H - hh * 0.4} ${x + 34} ${H} Z" fill="${c}"/>`; }
-    return svg(w, H, s);
-  }
-  function clouds(c, seed) {
-    const w = 3200, r = rnd(seed); let s = '';
-    for (let i = 0; i < 6; i++) { const x = r() * (w - 300) + 100, y = 120 + r() * 220, k = 0.7 + r() * 0.8; s += `<g fill="${c}" opacity=".85"><ellipse cx="${x}" cy="${y}" rx="${110 * k}" ry="${34 * k}"/><ellipse cx="${x + 50 * k}" cy="${y - 24 * k}" rx="${60 * k}" ry="${36 * k}"/><ellipse cx="${x - 46 * k}" cy="${y - 12 * k}" rx="${48 * k}" ry="${28 * k}"/></g>`; }
-    return svg(w, H, s);
-  }
+  // szyb kopalniany (wieża wyciągowa) – sylwetka
+  const shaft = (x, y, s, c) => `<path d="M${x} ${y} L${x + 30 * s} ${y - 150 * s} L${x + 40 * s} ${y - 150 * s} L${x + 70 * s} ${y} Z" fill="none" stroke="${c}" stroke-width="${6 * s}"/>
+    <path d="M${x + 12 * s} ${y - 60 * s} L${x + 58 * s} ${y - 60 * s} M${x + 20 * s} ${y - 105 * s} L${x + 50 * s} ${y - 105 * s} M${x + 70 * s} ${y} L${x + 40 * s} ${y - 130 * s}" stroke="${c}" stroke-width="${4 * s}"/>
+    <rect x="${x + 22 * s}" y="${y - 162 * s}" width="${26 * s}" height="${14 * s}" fill="${c}"/><circle cx="${x + 28 * s}" cy="${y - 168 * s}" r="${12 * s}" fill="none" stroke="${c}" stroke-width="${4 * s}"/><circle cx="${x + 44 * s}" cy="${y - 168 * s}" r="${12 * s}" fill="none" stroke="${c}" stroke-width="${4 * s}"/>`;
+  function windows(x, y0, y1, w, r, lit, p) { let o = ''; for (let yy = y0; yy < y1 - 10; yy += 20) for (let xx = x + 8; xx < x + w - 10; xx += 16) if (r() < p) o += `<rect x="${xx.toFixed(0)}" y="${yy.toFixed(0)}" width="7" height="10" fill="${lit}"/>`; return o; }
+
   function placeholderKrainy() {
     const K = [];
-    K.push({ id: 'pola', nazwa: 'Mazowsze – pola', czas: 22, niebo: ['#8fc6ef', '#e7f3fb'], warstwy: {
-      chmury: { plik: clouds('#ffffff', 3), szer: 3200 },
-      daleko: { plik: svg(2400, H, ridge(2400, 760, 70, 8, 11, '#9fb8a6', true)), szer: 2400 },
-      srodek: { plik: svg(2000, H, ridge(2000, 800, 40, 5, 12, '#a7c46b', true) + trees(2000, 800, 7, 5, '#5d8a45', 'lisciaste', 0.8) + `<rect x="1300" y="742" width="90" height="60" fill="#e9dcc4"/><path d="M1290 742 L1345 705 L1400 742 Z" fill="#b2533a"/>`), szer: 2000 },
-      blisko: { plik: svg(1600, H, ridge(1600, 860, 16, 4, 13, '#c7b45a', true) + Array.from({ length: 16 }, (_, i) => `<rect x="${i * 100 + 20}" y="826" width="6" height="40" fill="#7b6a52"/>`).join('') + `<rect x="0" y="836" width="1600" height="3" fill="#7b6a52"/>`), szer: 1600 },
-      tor: { plik: track('#8aa95a', '#a59d92'), szer: 2400 },
-      przod: { plik: grass('#5f8d3e', 7), szer: 2600 } } });
-    K.push({ id: 'las', nazwa: 'Puszcza', czas: 20, niebo: ['#7fb4d8', '#dcebf2'], warstwy: {
-      chmury: { plik: clouds('#f4f8fb', 9), szer: 3200 },
-      daleko: { plik: svg(2400, H, ridge(2400, 740, 60, 7, 21, '#6f9282', true) + trees(2400, 760, 40, 2, '#5c7f6e', 'iglaste', 0.6)), szer: 2400 },
-      srodek: { plik: svg(2000, H, ridge(2000, 820, 30, 5, 22, '#3f6b4a', true) + trees(2000, 820, 22, 8, '#2f5a3b', 'iglaste', 1.1)), szer: 2000 },
-      blisko: { plik: svg(1600, H, ridge(1600, 868, 10, 4, 23, '#2b4d33', true) + trees(1600, 868, 9, 4, '#21422a', 'iglaste', 1.9)), szer: 1600 },
-      tor: { plik: track('#4f6e3c', '#8f887e'), szer: 2400 },
-      przod: { plik: grass('#2f5428', 17), szer: 2600 } } });
-    K.push({ id: 'gory', nazwa: 'Beskidy', czas: 24, niebo: ['#6aa6dc', '#f2e6cf'], warstwy: {
-      chmury: { plik: clouds('#ffffff', 5), szer: 3200 },
-      daleko: { plik: svg(2400, H, ridge(2400, 640, 260, 6, 31, '#8a9bb3', false) + ridge(2400, 700, 160, 9, 34, '#7a8da6', false)), szer: 2400 },
-      srodek: { plik: svg(2000, H, ridge(2000, 780, 150, 5, 32, '#577a5e', true) + trees(2000, 780, 26, 6, '#436649', 'iglaste', 0.7)), szer: 2000 },
-      blisko: { plik: svg(1600, H, ridge(1600, 862, 40, 4, 33, '#4a6b45', true) + trees(1600, 862, 6, 9, '#355737', 'iglaste', 1.5)), szer: 1600 },
-      tor: { plik: track('#5d7d47', '#9a938a'), szer: 2400 } } });
-    K.push({ id: 'miasto', nazwa: 'Śląsk nocą', czas: 20, noc: true, niebo: ['#0f1b33', '#3b3150'], warstwy: {
-      daleko: { plik: svg(2400, H, city(2400, 780, 41, '#26304a', true, 260) + `<rect x="900" y="470" width="26" height="310" fill="#26304a"/><rect x="890" y="460" width="46" height="18" fill="#26304a"/>`), szer: 2400 },
-      srodek: { plik: svg(2000, H, city(2000, 830, 42, '#1b2235', true, 160)), szer: 2000 },
-      blisko: { plik: svg(1600, H, `<rect x="0" y="846" width="1600" height="30" fill="#141a28"/>` + Array.from({ length: 8 }, (_, i) => `<rect x="${i * 200 + 60}" y="700" width="6" height="150" fill="#141a28"/><circle cx="${i * 200 + 63}" cy="700" r="9" fill="#ffd36b"/><circle cx="${i * 200 + 63}" cy="700" r="40" fill="#ffd36b" opacity=".12"/>`).join('')), szer: 1600 },
-      tor: { plik: track('#1c2230', '#4b4a4f', true), szer: 2400 } } });
+    /* --- Mazowsze: pola, topole, gospodarstwa --- */
+    {
+      const w2 = 2000, fy = ridgeY(w2, 750, 40, 5, 12, true);
+      let mid = ridge(w2, 750, 40, 5, 12, 'url(#hm)', true);
+      const r = rnd(5);
+      for (let i = 0; i < 5; i++) { const x0 = i * 400 + r() * 60; mid += `<path d="M${x0} ${fy(x0) + 14} L${x0 + 260} ${fy(x0 + 260) + 14} L${x0 + 300} ${H} L${x0 - 40} ${H} Z" fill="${i % 2 ? '#d8bd5c' : '#8fb552'}" opacity=".75"/>`; }
+      for (let i = 0; i < 9; i++) { const x = 60 + i * 34; mid += poplar(x, fy(x) + 4, 0.85, '#7da656', '#4f7a3a'); }
+      mid += house(1180, fy(1220) + 6, 1.1, '#efe6d2', '#b4513a', '#6d8796') + house(1290, fy(1320) + 8, 0.9, '#e6dcc3', '#8f3f2e', '#6d8796');
+      for (let i = 0; i < 4; i++) { const x = 1560 + i * 70; mid += `<ellipse cx="${x}" cy="${fy(x) + 14}" rx="22" ry="14" fill="#d9b85a"/><ellipse cx="${x - 5}" cy="${fy(x) + 10}" rx="12" ry="7" fill="#ebd17a"/>`; }
+      const w3 = 1800, ny = ridgeY(w3, 815, 20, 4, 13, true); let near = ridge(w3, 815, 20, 4, 13, 'url(#hn)', true);
+      const r3 = rnd(8); for (let i = 0; i < 7; i++) { const x = (i + r3() * 0.5) * w3 / 7; near += rep(w3, x, 70, X => leafy(X, ny(X) + 6, 1.25 + r3() * 0.4, '#79a84e', '#4b7a34')); }
+      for (let x = 10; x < w3; x += 90) near += `<rect x="${x}" y="${ny(x) - 24}" width="7" height="34" fill="#7b6249"/>`;
+      near += `<path d="M0 ${ny(0) - 16} ${Array.from({ length: 19 }, (_, i) => `L${i * 100} ${(ny(Math.min(w3, i * 100)) - 16).toFixed(1)}`).join(' ')}" stroke="#7b6249" stroke-width="4" fill="none"/>`;
+      let far = ridge(2600, 690, 80, 7, 11, 'url(#hf)', true);
+      const ffy = ridgeY(2600, 690, 80, 7, 11, true), rf = rnd(21);
+      for (let i = 0; i < 150; i++) { const x = rf() * 2600; far += `<circle cx="${x.toFixed(0)}" cy="${(ffy(x) + 10).toFixed(0)}" r="${(10 + rf() * 12).toFixed(1)}" fill="${rf() < 0.5 ? '#8ea99c' : '#86a294'}"/>`; }
+      far += `<path d="M1500 ${ffy(1500) + 6} l0 -70 l9 -18 l9 18 l0 70 Z" fill="#9aaeb0"/><rect x="1480" y="${ffy(1500) - 30}" width="20" height="34" fill="#9aaeb0"/>`;
+      for (const x of [500, 2100]) far += `<path d="M${x} ${ffy(x) + 4} L${x + 14} ${ffy(x) - 110} L${x + 28} ${ffy(x) + 4} M${x + 2} ${ffy(x) - 80} L${x + 26} ${ffy(x) - 80} M${x - 8} ${ffy(x) - 104} L${x + 36} ${ffy(x) - 104}" stroke="#93a7ad" stroke-width="3" fill="none"/>`;
+      K.push({ id: 'pola', nazwa: 'Mazowsze – pola', czas: 22, niebo: ['#4f9fe0', '#a9d3f2', '#e8f4fb'], teren: '#7a9c48', slonce: true, warstwy: {
+        chmury: { plik: clouds(3, '#ffffff', '#c9dcec'), szer: 3200 },
+        daleko: { plik: svg(2600, far, gv('hf', '#a8c2c4', '#b9cfc8')), szer: 2600 },
+        srodek: { plik: svg(w2, mid, gv('hm', '#a6c86a', '#7fa64c')), szer: w2 },
+        blisko: { plik: svg(w3, near, gv('hn', '#8fb45a', '#5d8a3c')), szer: w3 },
+        przod: { plik: grass('#5e9a3a', '#3f7428', 7), szer: 2600 } } });
+    }
+    /* --- Puszcza: świerki w kilku planach, mgiełka --- */
+    {
+      const lay = (w, base, amp, n, seed, cnt, sc, L, D, g1, g2, id) => {
+        const fy = ridgeY(w, base, amp, n, seed, true), r = rnd(seed + 7); let o = ridge(w, base, amp, n, seed, `url(#${id})`, true);
+        for (let i = 0; i < cnt; i++) { const x = (i + r() * 0.8) * w / cnt, s = sc * (0.75 + r() * 0.5); o += rep(w, x, 60 * sc, X => spruce(X, fy(X) + 8, s, L, D)); }
+        return svg(w, o, gv(id, g1, g2));
+      };
+      K.push({ id: 'las', nazwa: 'Puszcza', czas: 20, niebo: ['#6ea6cf', '#b9d6e2', '#e6efee'], teren: '#4b6a38', warstwy: {
+        chmury: { plik: clouds(9, '#f8fbfc', '#d3e0e6', 4), szer: 3200 },
+        daleko: { plik: lay(2600, 680, 60, 7, 21, 60, 0.7, '#8fb0a3', '#7c9f93', '#9bb9ad', '#8eac9f', 'a'), szer: 2600 },
+        srodek: { plik: lay(2000, 755, 40, 5, 22, 30, 1.2, '#4f7d5a', '#355e42', '#4d7a55', '#3c6446', 'b'), szer: 2000 },
+        blisko: { plik: lay(1800, 835, 16, 4, 23, 10, 2.2, '#3a6a3f', '#244a2c', '#355f39', '#284a2d', 'c'), szer: 1800 },
+        przod: { plik: grass('#3f7a32', '#2b5a24', 17), szer: 2600 } } });
+    }
+    /* --- Beskidy: szczyty ze śniegiem, hale, chata --- */
+    {
+      const peaks = (w, base, seed, n, c1, c2) => {
+        const r = rnd(seed); let o = '', x = -100;
+        while (x < w) {
+          const hw = 180 + r() * 220, ht = 180 + r() * 220, px = x + hw;
+          const f = X => `<path d="M${X - hw} ${base} L${X - hw * 0.35} ${base - ht * 0.75} L${X} ${base - ht} L${X + hw * 0.4} ${base - ht * 0.7} L${X + hw} ${base} Z" fill="url(#mp)"/>
+            <path d="M${X} ${base - ht} L${X + hw * 0.4} ${base - ht * 0.7} L${X + hw} ${base} L${X + 20} ${base} Z" fill="#2c3d5a" opacity=".18"/>
+            <path d="M${X - hw * 0.22} ${base - ht * 0.8} L${X} ${base - ht} L${X + hw * 0.18} ${base - ht * 0.82} L${X + hw * 0.05} ${base - ht * 0.76} L${X - hw * 0.08} ${base - ht * 0.84} Z" fill="#f4f6fa"/>`;
+          o += rep(w, px, hw + 10, f); x += hw * (1.1 + r() * 0.5);
+        }
+        return svg(w, o + `<rect x="0" y="${base - 2}" width="${w}" height="${H - base + 2}" fill="${c2}"/>`, gv('mp', c1, c2));
+      };
+      const w2 = 2000, fy = ridgeY(w2, 760, 140, 5, 32, true), r = rnd(6);
+      let mid = ridge(w2, 760, 140, 5, 32, 'url(#hg)', true);
+      for (let i = 0; i < 34; i++) { const x = r() * w2; mid += rep(w2, x, 40, X => spruce(X, fy(X) + 10, 0.55 + r() * 0.3, '#4c7a52', '#33583b')); }
+      mid += `<g>${house(1320, fy(1350) + 4, 1, '#8a5a3a', '#5b3b2a', '#f2d38a')}</g>`;
+      const w3 = 1800, ny = ridgeY(w3, 830, 40, 4, 33, true); let near = ridge(w3, 830, 40, 4, 33, 'url(#hn)', true);
+      const r3 = rnd(9); for (let i = 0; i < 6; i++) { const x = (i + r3() * 0.6) * w3 / 6; near += rep(w3, x, 90, X => spruce(X, ny(X) + 8, 1.5 + r3() * 0.5, '#3f6c44', '#29492e')); }
+      K.push({ id: 'gory', nazwa: 'Beskidy', czas: 24, niebo: ['#3f7fc6', '#93bde0', '#f3dcb6'], teren: '#5a7c43', slonce: true, warstwy: {
+        chmury: { plik: clouds(5, '#ffffff', '#f0d6c4', 5), szer: 3200 },
+        daleko: { plik: peaks(2800, 720, 31, 9, '#7d93b8', '#a6b6cc'), szer: 2800 },
+        srodek: { plik: svg(w2, mid, gv('hg', '#86ad69', '#5d8648')), szer: w2 },
+        blisko: { plik: svg(w3, near, gv('hn', '#79a35a', '#4f7a3c')), szer: w3 },
+        przod: { plik: grass('#5d9440', '#3d6e2a', 27), szer: 2600 } } });
+    }
+    /* --- Śląsk nocą: szyby kopalń, familoki, latarnie --- */
+    {
+      const r = rnd(41); let far = '', x = 0;
+      while (x < 2560) { const bw = 70 + r() * 110, bh = 90 + r() * 200; far += `<rect x="${x}" y="${790 - bh}" width="${bw}" height="${bh + 4}" fill="#1f2944"/>` + windows(x, 800 - bh, 790, bw, r, '#ffd77a', 0.3); x += bw + 8 + r() * 40; }
+      far += shaft(420, 790, 1.2, '#1a2238') + shaft(1650, 790, 1, '#1a2238') + `<rect x="2150" y="470" width="30" height="320" fill="#1a2238"/><circle cx="2165" cy="476" r="6" fill="#ff4b4b"/><circle cx="2165" cy="476" r="18" fill="url(#rl)"/>`;
+      const r2 = rnd(42); let mid = ''; x = 0;
+      while (x < 1960) {   // familoki: cegła, dwuspadowy dach, ciepłe okna
+        const bw = 150 + r2() * 90, bh = 120 + r2() * 50, y = 800;
+        mid += `<rect x="${x}" y="${y - bh}" width="${bw}" height="${bh}" fill="#4a2a24"/><path d="M${x - 6} ${y - bh} L${x + bw / 2} ${y - bh - 46} L${x + bw + 6} ${y - bh} Z" fill="#2b1f22"/>` + windows(x + 6, y - bh + 14, y - 10, bw - 12, r2, '#ffcf73', 0.55);
+        x += bw + 30 + r2() * 60;
+      }
+      let near = `<rect x="0" y="846" width="1600" height="40" fill="#121827"/>`;
+      for (let i = 0; i < 8; i++) { const lx = i * 200 + 60; near += `<circle cx="${lx + 3}" cy="700" r="70" fill="url(#gl)"/><rect x="${lx}" y="700" width="7" height="150" fill="#0e1320"/><path d="M${lx + 3} 700 q14 -10 26 -2" stroke="#0e1320" stroke-width="5" fill="none"/><circle cx="${lx + 29}" cy="702" r="7" fill="#ffe1a0"/>`; }
+      let stars = ''; const rs = rnd(77); for (let i = 0; i < 90; i++) stars += `<circle cx="${(rs() * 3200).toFixed(0)}" cy="${(rs() * 520).toFixed(0)}" r="${(0.8 + rs() * 1.6).toFixed(1)}" fill="#fff" opacity="${(0.4 + rs() * 0.6).toFixed(2)}"/>`;
+      stars += `<circle cx="2400" cy="170" r="60" fill="url(#mg)"/><circle cx="2400" cy="170" r="30" fill="#f4ecd0"/><circle cx="2412" cy="162" r="26" fill="#14203f"/>`;
+      K.push({ id: 'miasto', nazwa: 'Śląsk nocą', czas: 22, noc: true, niebo: ['#081227', '#1c2547', '#3b2f52'], teren: '#161c2b', warstwy: {
+        chmury: { plik: svg(3200, stars, rg('mg', '#f4ecd0', '#f4ecd0')), szer: 3200 },
+        daleko: { plik: svg(2560, far, rg('rl', '#ff4b4b', '#ff4b4b')), szer: 2560 },
+        srodek: { plik: svg(1960, mid), szer: 1960 },
+        blisko: { plik: svg(1600, near, rg('gl', '#ffd98a', '#ffd98a')), szer: 1600 } } });
+    }
     return K;
   }
-  // pociąg zastępczy: lokomotywa + wagony (nie odwzorowuje żadnego prawdziwego malowania)
-  function placeholderTrain(night) {
-    const win = night ? '#ffe39a' : '#bfe0f2', body = '#e8e2d6', stripe = '#d9480f', roof = '#7d868c', dark = '#2b3136';
-    const loco = svg(720, 260, `<g transform="translate(0 44)"><rect x="40" y="150" width="640" height="16" fill="${dark}"/>
-      <path d="M40 150 L40 92 Q40 76 58 72 L640 72 Q690 74 700 120 L702 150 Z" fill="${body}"/>
-      <path d="M40 132 L702 132 L702 146 L40 146 Z" fill="${stripe}"/>
-      <path d="M618 82 L654 82 Q682 86 690 118 L618 118 Z" fill="${win}"/><rect x="60" y="86" width="40" height="34" rx="4" fill="${win}"/>
-      <rect x="140" y="88" width="420" height="22" rx="3" fill="#cfc7b8"/>${Array.from({ length: 9 }, (_, i) => `<rect x="${150 + i * 46}" y="92" width="30" height="14" fill="#b9b1a2"/>`).join('')}
-      <rect x="120" y="64" width="480" height="10" fill="${roof}"/><path d="M250 64 L300 18 L360 64 M300 18 L255 16 L345 16" stroke="${dark}" stroke-width="4" fill="none"/>
-      <rect x="70" y="166" width="200" height="22" fill="${dark}"/><rect x="450" y="166" width="200" height="22" fill="${dark}"/>
-      <circle cx="694" cy="140" r="5" fill="${night ? '#fff7d0' : '#fff'}"/>${night ? '<path d="M700 140 L720 130 L720 150 Z" fill="#fff7d0" opacity=".5"/>' : ''}
-      <rect x="20" y="146" width="22" height="10" fill="${dark}"/><rect x="698" y="146" width="22" height="10" fill="${dark}"/></g>`);
-    const car = svg(1056, 260, `<g transform="translate(0 44)"><rect x="20" y="150" width="1016" height="14" fill="${dark}"/>
-      <path d="M20 150 L20 88 Q20 70 40 68 L1016 68 Q1036 70 1036 88 L1036 150 Z" fill="${body}"/>
-      <rect x="20" y="132" width="1016" height="12" fill="${stripe}"/><rect x="30" y="60" width="996" height="10" rx="4" fill="${roof}"/>
-      ${Array.from({ length: 11 }, (_, i) => `<rect x="${110 + i * 76}" y="84" width="58" height="34" rx="5" fill="${win}"/>`).join('')}
-      <rect x="44" y="82" width="34" height="62" rx="3" fill="#cfc7b8"/><rect x="978" y="82" width="34" height="62" rx="3" fill="#cfc7b8"/>
-      <rect x="90" y="164" width="200" height="20" fill="${dark}"/><rect x="766" y="164" width="200" height="20" fill="${dark}"/>
-      <rect x="0" y="146" width="22" height="10" fill="${dark}"/><rect x="1034" y="146" width="22" height="10" fill="${dark}"/></g>`);
-    const wheel = svg(100, 100, `<circle cx="50" cy="50" r="48" fill="${dark}"/><circle cx="50" cy="50" r="38" fill="#5c656b"/><circle cx="50" cy="50" r="9" fill="${dark}"/>${[0, 60, 120].map(a => `<rect x="47" y="14" width="6" height="72" fill="${dark}" transform="rotate(${a} 50 50)"/>`).join('')}`);
-    const k = (xs, r) => xs.map(x => ({ x, r, plik: wheel }));
-    return { czolo: 0.74, elementy: [
-      { plik: loco, szer: 720, wys: 260, kola: k([110, 230, 490, 610], 25), sprzeg: 0 },
-      { plik: car, szer: 1056, wys: 260, kola: k([140, 240, 816, 916], 23), sprzeg: 6 },
-      { plik: car, szer: 1056, wys: 260, kola: k([140, 240, 816, 916], 23), sprzeg: 6 },
-      { plik: car, szer: 1056, wys: 260, kola: k([140, 240, 816, 916], 23), sprzeg: 6 }] };
+  // tor zastępczy (gdy manifest nie podaje pliku toru)
+  function track(ground, night) {
+    const w = 2400, pc = night ? '#3b4247' : '#59636a';
+    let s = `<rect x="0" y="${TOR + 34}" width="${w}" height="${H - TOR - 34}" fill="${ground}"/><path d="M0 ${TOR + 6} L${w} ${TOR + 6} L${w} ${TOR + 40} L0 ${TOR + 40} Z" fill="#9a938a"/>`;
+    for (let x = 0; x < w; x += 24) s += `<rect x="${x + 4}" y="${TOR + 4}" width="15" height="8" fill="#5a4636"/>`;
+    s += `<rect x="0" y="${TOR - 6}" width="${w}" height="8" fill="#8b949a"/><rect x="190" y="560" width="16" height="${TOR - 552}" fill="${pc}"/><line x1="0" y1="621" x2="${w}" y2="621" stroke="${pc}" stroke-width="3"/>`;
+    return svg(w, s);
+  }
+  // pociąg zastępczy (gdy manifest nie podaje pociągu)
+  function placeholderTrain() {
+    const car = (len, c) => svg(len, `<rect x="4" y="${H - 190}" width="${len - 8}" height="150" rx="14" fill="${c}"/><rect x="4" y="${H - 80}" width="${len - 8}" height="10" fill="#d9480f"/>${Array.from({ length: Math.floor(len / 90) }, (_, i) => `<rect x="${40 + i * 90}" y="${H - 166}" width="56" height="40" rx="5" fill="#bfe0f2"/>`).join('')}<circle cx="${len * 0.15}" cy="${H - 24}" r="22" fill="#2b3136"/><circle cx="${len * 0.85}" cy="${H - 24}" r="22" fill="#2b3136"/>`);
+    return { czolo: 0.74, elementy: [{ plik: car(680, '#e8e2d6'), szer: 680, wys: H }, { plik: car(980, '#e8e2d6'), szer: 980, wys: H, sprzeg: 6 }] };
   }
 
-  /* ---------- scena ---------- */
+  /* ================= silnik sceny ================= */
   class Scena {
     constructor(el, opt) {
-      this.el = el; this.opt = Object.assign({ manifest: null, rysunki: null, tryb: el.dataset.tryb || 'jedzie', predkosc: 1 }, opt || {});
-      this.tryb = this.opt.tryb; this.cam = 0; this.T = 0; this.v = 0; this.ki = 0; this.kStart = 0; this.obj = []; this.nextObj = 0; this.paused = false;
+      this.el = el; this.opt = Object.assign({ manifest: null, rysunki: null, tryb: el.dataset.tryb || 'jedzie', predkosc: 1, zoom: 1, szyna: null }, opt || {});
+      this.tryb = this.opt.tryb; this.cam = 0; this.T = 0; this.v = 0; this.t = 0; this.ki = 0; this.kStart = 0; this.nextObj = 0; this.paused = false;
     }
     async init() {
       let m = null;
       if (this.opt.manifest) try { const r = await fetch(this.opt.manifest, { cache: 'no-cache' }); if (r.ok) m = await r.json(); } catch (_) {}
       const base = this.opt.manifest ? new URL(this.opt.manifest, location.href) : new URL(location.href);
       const abs = p => !p || /^data:/.test(p) ? p : new URL(p, base).href;
+      const torAll = m && m.tor ? Object.assign({}, m.tor, { plik: abs(m.tor.plik) }) : null;   // wspólny tor dla wszystkich krain
       this.krainy = (m && m.krainy && m.krainy.length ? m.krainy : placeholderKrainy()).map(k => {
         const w = {}; for (const [n] of WARSTWY) if (k.warstwy && k.warstwy[n]) w[n] = Object.assign({}, k.warstwy[n], { plik: abs(k.warstwy[n].plik) });
-        if (!w.tor) w.tor = { plik: track(k.teren || '#7c9a55', '#9a938a', k.noc), szer: 2400 };   // tor zawsze jest
+        if (!w.tor || (torAll && !(m.krainy && m.krainy.length))) w.tor = torAll || { plik: track(k.teren || '#7c9a55', k.noc), szer: 2400 };
         return Object.assign({ czas: 20 }, k, { warstwy: w });
       });
       const pt = m && m.pociag ? m.pociag : null;
-      this.pociagDzien = pt ? fixTrain(pt, abs, false) : placeholderTrain(false);
-      this.pociagNoc = pt ? fixTrain(pt, abs, true) : placeholderTrain(true);
+      this.train = pt ? fixTrain(pt, abs) : placeholderTrain();
       this.obiekty = m && m.obiekty && m.obiekty.length ? m.obiekty.map(o => Object.assign({}, o, { plik: abs(o.plik) })) : null;
-      this.speed = ((m && m.predkosc) || 520) * this.opt.predkosc;   // px projektowe / s ≈ 47 km/h w skali 1 px = 2,5 cm
+      this.speed = ((m && m.predkosc) || 520) * this.opt.predkosc;   // px projektowe / s
       this.el.classList.add('sc'); this.el.innerHTML = '<div class="sc-kr-box"></div><div class="sc-pociag"></div><div class="sc-front-box"></div>';
       this.krBox = this.el.querySelector('.sc-kr-box'); this.frBox = this.el.querySelector('.sc-front-box'); this.trEl = this.el.querySelector('.sc-pociag');
-      this.resize(); new ResizeObserver(() => this.resize()).observe(this.el);
+      this.measure();
       this.cur = this.buildKraina(this.krainy[0]); this.cur.back.style.opacity = this.cur.front.style.opacity = 1;
+      this.el.classList.toggle('sc-noc', !!this.krainy[0].noc);
       this.buildTrain(); this.preload(1);
-      const vw = this.el.clientWidth / this.s;
-      if (this.tryb === 'jedzie') { this.T = -0.02 * vw; this.cam = 0; } else { this.T = this.train.czolo * vw; this.cam = 0; }
+      new ResizeObserver(() => this.resize()).observe(this.el);
+      const vw = this.W / this.s;
+      if (this.tryb === 'jedzie') this.T = -0.02 * vw; else this.T = Math.min(this.train.czolo, 0.95) * vw;
       this.v = this.tryb === 'stoi' ? 0 : this.tryb === 'tlo' ? this.speed * 0.45 : this.speed;
       this.emit();
       document.addEventListener('visibilitychange', () => { this.last = 0; });
       new IntersectionObserver(e => { this.visible = e[0].isIntersecting; this.last = 0; }).observe(this.el);
-      this.visible = true; this.frame(0);
+      this.visible = true; this.step(0); this.frame();
       if (!reduce.matches) requestAnimationFrame(t => this.loop(t));
       reduce.addEventListener && reduce.addEventListener('change', () => { if (!reduce.matches) requestAnimationFrame(t => this.loop(t)); });
       return this;
     }
-    resize() { this.s = this.el.clientHeight / H; this.W = this.el.clientWidth; for (const k of [this.cur, this.next]) if (k) this.sizeKraina(k); if (this.train) this.placeTrain(); }
+    // skala i przesunięcie: zoom < 1 pomniejsza scenę, „szyna” (0–1) ustawia wysokość szyny w bloku – wyżej zostaje więcej nieba na tekst
+    measure() {
+      const hh = this.el.clientHeight, z = typeof this.opt.zoom === 'function' ? this.opt.zoom() : this.opt.zoom || 1;
+      const sz = typeof this.opt.szyna === 'function' ? this.opt.szyna() : this.opt.szyna;
+      this.s = hh / H * z; this.W = this.el.clientWidth; this.oy = sz ? hh * sz - TOR * this.s : 0;
+    }
+    resize() { this.measure(); for (const k of [this.cur, this.next]) if (k) this.sizeKraina(k); this.placeTrain(); this.frame(); }
     buildKraina(k) {
       const back = document.createElement('div'), front = document.createElement('div');
-      back.className = front.className = 'sc-kr'; back.style.opacity = front.style.opacity = 0;
-      back.style.background = `linear-gradient(${k.niebo ? k.niebo.join(',') : '#9cc9ea,#eef6fb'})`;
-      const layers = [];
+      back.className = front.className = 'sc-kr' + (k.noc ? ' noc' : ''); back.style.opacity = front.style.opacity = 0;
+      back.style.background = `linear-gradient(${(k.niebo || ['#9cc9ea', '#eef6fb']).join(',')})`;
+      if (k.slonce) back.insertAdjacentHTML('beforeend', '<div class="sc-slonce"></div>');
+      const layers = []; let objBox = null;
       for (const [n, f] of WARSTWY) {
         const L = k.warstwy[n]; if (!L) continue;
+        if (n === 'tor') {   // teren pod torem (płaski kolor krainy) i obiekty przy torze
+          const g = document.createElement('div'); g.className = 'sc-teren'; g.style.background = k.teren || '#6f8a4c'; back.appendChild(g); this._teren = g;
+        }
         const d = document.createElement('div'); d.className = 'sc-w sc-w-' + n; d.style.backgroundImage = `url("${L.plik}")`;
         (PRZOD.has(n) ? front : back).appendChild(d); layers.push({ d, f: L.wspolczynnik || f, w: L.szer || 2400 });
-        if (n === 'tor') { const o = document.createElement('div'); o.className = 'sc-obj'; back.appendChild(o); this._objBox = o; }
+        if (n === 'tor') { objBox = document.createElement('div'); objBox.className = 'sc-obj'; back.appendChild(objBox); }
       }
       this.krBox.appendChild(back); this.frBox.appendChild(front);
-      const K = { k, back, front, layers, objBox: this._objBox, obj: [] };
+      const K = { k, back, front, layers, objBox, obj: [], teren: this._teren }; this._teren = null;
       this.sizeKraina(K); return K;
     }
-    sizeKraina(K) { for (const L of K.layers) { const tw = L.w * this.s; L.tw = tw; L.d.style.width = (Math.ceil(this.W / tw) + 1) * tw + 'px'; L.d.style.backgroundSize = `${tw}px ${H * this.s}px`; } }
+    sizeKraina(K) {
+      for (const L of K.layers) { const tw = L.w * this.s; L.tw = tw; Object.assign(L.d.style, { width: (Math.ceil(this.W / tw) + 1) * tw + 'px', height: H * this.s + 'px', top: this.oy + 'px', backgroundSize: `${tw}px ${H * this.s}px` }); }
+      if (K.teren) K.teren.style.top = this.oy + 930 * this.s + 'px';
+      if (K.objBox) Object.assign(K.objBox.style, { top: this.oy + 'px', bottom: 'auto', height: H * this.s + 'px' });
+    }
     buildTrain() {
-      const night = !!this.krainy[this.ki].noc; this.train = night ? this.pociagNoc : this.pociagDzien; this.trNight = night;
-      this.trEl.innerHTML = ''; this.wheels = []; let x = 0; const parts = [];
+      this.trEl.innerHTML = ''; this.cars = []; this.wheels = []; let x = 0; const parts = [];
       for (const e of this.train.elementy) { x += e.sprzeg || 0; parts.push({ e, x }); x += e.szer; }
       this.trLen = x;
-      // czoło po prawej: element 0 (lokomotywa) najbardziej z prawej
-      for (const { e, x: ox } of parts) {
-        const left = x - ox - e.szer, im = document.createElement('img'); im.src = e.plik; im.alt = ''; im.className = 'sc-car'; im.draggable = false;
-        im.dataset.l = left; im.dataset.w = e.szer; im.dataset.h = e.wys || 260; im.dataset.flip = e.odwrocony ? 1 : 0; this.trEl.appendChild(im);
-        for (const k of e.kola || []) { const w = document.createElement('img'); w.src = k.plik; w.alt = ''; w.className = 'sc-wheel'; w.draggable = false; this.trEl.appendChild(w); this.wheels.push({ el: w, x: left + (e.odwrocony ? e.szer - k.x : k.x), r: k.r }); }
-      }
+      parts.forEach(({ e, x: ox }, i) => {   // czoło po prawej: element 0 (lokomotywa) najbardziej z prawej
+        const left = x - ox - e.szer, els = [];
+        for (const [src, cls] of [[e.plik, 'sc-car' + (e.plikNoc ? ' ma-noc' : '')], [e.plikNoc, 'sc-car sc-car-noc']]) {
+          if (!src) continue;   // wersja nocna (okna świecą) nakłada się płynnie na dzienną
+          const im = document.createElement('img'); im.src = src; im.alt = ''; im.className = cls; im.draggable = false; im.decoding = 'async';
+          this.trEl.appendChild(im); els.push(im);
+        }
+        this.cars.push({ els, l: left, w: e.szer, h: e.wys || 260, flip: !!e.odwrocony, ph: i * 1.7 });
+        for (const k of e.kola || []) { const w = document.createElement('img'); w.src = k.plik; w.alt = ''; w.className = 'sc-wheel'; this.trEl.appendChild(w); this.wheels.push({ el: w, x: left + (e.odwrocony ? e.szer - k.x : k.x), r: k.r }); }
+      });
+      // reflektory lokomotywy – widoczne nocą
+      const lead = this.cars[0]; this.lamp = document.createElement('div'); this.lamp.className = 'sc-lampa'; this.trEl.appendChild(this.lamp); this.lampX = lead.l + lead.w;
       this.placeTrain();
     }
     placeTrain() {
+      if (!this.cars) return;
       const s = this.s;
-      for (const im of this.trEl.querySelectorAll('.sc-car')) {
-        // dolna krawędź obrazka pojazdu = główka szyny (y = 880); koła to osobne pliki – patrz GRAFIKA.md
-        const h = +im.dataset.h; Object.assign(im.style, { left: im.dataset.l * s + 'px', width: im.dataset.w * s + 'px', height: h * s + 'px', top: (TOR - h) * s + 'px' });
-        im.style.transform = im.dataset.flip === '1' ? 'scaleX(-1)' : '';
-      }
+      for (const c of this.cars) for (const el of c.els) Object.assign(el.style, { left: c.l * s + 'px', width: c.w * s + 'px', height: c.h * s + 'px', top: (TOR - c.h) * s + 'px' });
       for (const w of this.wheels) Object.assign(w.el.style, { width: 2 * w.r * s + 'px', height: 2 * w.r * s + 'px', left: (w.x - w.r) * s + 'px', top: (TOR - 2 * w.r) * s + 'px' });
-      this.trEl.style.width = this.trLen * s + 'px'; this.trEl.style.height = H * s + 'px';
+      Object.assign(this.lamp.style, { left: (this.lampX - 40) * s + 'px', top: (TOR - 110) * s + 'px', width: 420 * s + 'px', height: 110 * s + 'px' });
+      this.trEl.style.width = this.trLen * s + 'px'; this.trEl.style.height = H * s + 'px'; this.trEl.style.top = this.oy + 'px';
     }
-    // obiekty przy torze (semafory, wskaźniki) – z naszych rysunków sygnałów
+    // obiekty przy torze (domyślnie semafor S2 z rysunków quizów), za pociągiem
     spawn(K, worldX) {
       const list = this.obiekty || defaultObjects(this.opt.rysunki);
-      if (!list.length) return;
+      if (!list.length || !K.objBox) return;
       const o = list[Math.floor(Math.random() * list.length)], el = document.createElement('div'); el.className = 'sc-sig';
-      const mast = o.maszt == null ? 300 : o.maszt, hh = o.wys || 120, ww = o.szer || 60, s = this.s;
-      el.innerHTML = (mast ? `<i style="height:${mast * s}px;width:${Math.max(2, 8 * s)}px"></i>` : '') + `<img alt="" src="${o.plik}" style="height:${hh * s}px">`;
-      el.style.bottom = (H - TOR - 6) * s + 'px'; el.style.width = ww * s + 'px';
+      const mast = o.maszt == null ? 200 : o.maszt, hh = o.wys || 70, ww = o.szer || 30, s = this.s;
+      el.innerHTML = (mast ? `<i style="height:${mast * s}px;width:${Math.max(2, 7 * s)}px"></i>` : '') + `<img alt="" src="${o.plik}" style="height:${hh * s}px">`;
+      el.style.bottom = (H - (o.y || 832)) * s + 'px'; el.style.width = ww * s + 'px';
       K.objBox.appendChild(el); K.obj.push({ el, x: worldX });
     }
     loop(t) {
@@ -222,9 +302,7 @@
       if (!this.visible || document.hidden || this.paused) { this.last = 0; return; }
       const dt = this.last ? Math.min(0.05, (t - this.last) / 1000) : 0; this.last = t;
       if (!dt) return;
-      this.T += this.v * dt;
-      const vw = this.W / this.s, want = this.T - this.train.czolo * vw;
-      this.cam = Math.max(this.cam, want);   // kamera rusza, gdy czoło dojedzie na swoje miejsce
+      this.step(dt);
       if (this.tryb !== 'stoi') {
         this.kStart += dt;
         if (!this.next && this.kStart > this.krainy[this.ki].czas && this.krainy.length > 1) this.change();
@@ -232,38 +310,55 @@
       if (this.next) {
         this.fade = Math.min(1, this.fade + dt / 2.5); const a = this.fade;
         this.next.back.style.opacity = this.next.front.style.opacity = a;
-        if (a >= 1) {
-          this.cur.back.remove(); this.cur.front.remove(); this.cur = this.next; this.next = null;
-          if (!!this.krainy[this.ki].noc !== this.trNight) this.buildTrain();
-        }
+        if (a >= 1) { this.cur.back.remove(); this.cur.front.remove(); this.cur = this.next; this.next = null; }
       }
-      this.frame(dt);
+      this.frame();
+    }
+    // ruch: pociąg jedzie ze stałą prędkością; kamera najpierw stoi (wjazd), potem jedzie obok
+    // i powoli zostaje w tyle / dogania – widać po kolei lokomotywę i wszystkie wagony
+    step(dt) {
+      this.T += this.v * dt; this.t += dt;
+      const vw = this.W / this.s, tr = this.train;
+      let f = Math.min(tr.czolo, 0.95);
+      if (this.tryb === 'jedzie' && tr.przejazd) {
+        const amp = Math.max(0, this.trLen / vw + 0.06 - f);
+        f += amp * (0.5 - 0.5 * Math.cos(2 * Math.PI * this.t / tr.przejazd));
+      }
+      this.cam = Math.max(this.cam, this.T - f * vw);
     }
     change() {
       this.ki = (this.ki + 1) % this.krainy.length; this.kStart = 0; this.fade = 0;
       this.next = this.buildKraina(this.krainy[this.ki]); this.emit(); this.preload(this.ki + 1);
+      this.el.classList.toggle('sc-noc', !!this.krainy[this.ki].noc);   // przyciemnienie pociągu przechodzi płynnie (CSS)
     }
-    // grafiki następnej krainy (i pociągu nocnego) pobierane z wyprzedzeniem, żeby przy przenikaniu nic nie „doskakiwało”
     preload(i) {
       const k = this.krainy[i % this.krainy.length]; if (!k) return;
-      const urls = Object.values(k.warstwy).map(w => w.plik);
-      if (k.noc) for (const e of this.pociagNoc.elementy) urls.push(e.plik);
-      for (const u of urls) if (u && !/^data:/.test(u)) { const im = new Image(); im.decoding = 'async'; im.src = u; }
+      for (const w of Object.values(k.warstwy)) if (w.plik && !/^data:/.test(w.plik)) { const im = new Image(); im.decoding = 'async'; im.src = w.plik; }
+      if (k.noc && this.train) for (const e of this.train.elementy) if (e.plikNoc) { const im = new Image(); im.src = e.plikNoc; }
     }
     frame() {
       const s = this.s, vw = this.W / s;
       for (const K of [this.cur, this.next]) {
         if (!K) continue;
-        for (const L of K.layers) L.d.style.transform = `translate3d(${-((this.cam * L.f * s) % L.tw)}px,0,0)`;
-        // obiekty: co 1200–2600 px świata, usuwane za lewą krawędzią
+        for (const L of K.layers) L.d.style.transform = `translate3d(${(-((this.cam * L.f * s) % L.tw)).toFixed(2)}px,0,0)`;
         if (K === (this.next || this.cur) && this.tryb !== 'stoi') {
-          if (!this.nextObj) this.nextObj = this.cam + vw * 0.55;
-          while (this.nextObj < this.cam + vw + 200) { this.spawn(K, this.nextObj); this.nextObj += 1200 + Math.random() * 1400; }
+          if (!this.nextObj) this.nextObj = this.cam + vw * 0.6;
+          while (this.nextObj < this.cam + vw + 200) { this.spawn(K, this.nextObj); this.nextObj += 1800 + Math.random() * 2200; }
         }
-        K.obj = K.obj.filter(o => { const x = (o.x - this.cam) * s; if (x < -400 * s) { o.el.remove(); return false; } o.el.style.transform = `translate3d(${x}px,0,0)`; return true; });
+        K.obj = K.obj.filter(o => { const x = (o.x - this.cam) * s; if (x < -300 * s) { o.el.remove(); return false; } o.el.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`; return true; });
       }
-      const tx = (this.T - this.cam - this.trLen) * s;
-      this.trEl.style.transform = `translate3d(${tx}px,0,0)`;
+      this.trEl.style.transform = `translate3d(${((this.T - this.cam - this.trLen) * s).toFixed(2)}px,0,0)`;
+      // kołysanie: wolne bujanie pudła + stuknięcie na złączu szyn (co 25 m) pod każdym wózkiem
+      const moving = this.v > 0;
+      for (const c of this.cars) {
+        let dy = 0;
+        if (moving) {
+          const wx = this.T - this.trLen + c.l;
+          dy = 0.9 * Math.sin((wx + this.t * 60) / 260 + c.ph);
+          for (const b of [0.16, 0.84]) { const d = (((wx + b * c.w) % 1000) + 1000) % 1000; dy -= 1.6 * Math.exp(-d / 22); }
+        }
+        const tf = `translate3d(0,${(dy * s).toFixed(2)}px,0)${c.flip ? ' scaleX(-1)' : ''}`; for (const el of c.els) el.style.transform = tf;
+      }
       for (const w of this.wheels) w.el.style.transform = `rotate(${(this.T / w.r) * 57.2958 % 360}deg)`;
     }
     emit() { this.el.dispatchEvent(new CustomEvent('scena:kraina', { detail: { id: this.krainy[this.ki].id, nazwa: this.krainy[this.ki].nazwa, noc: !!this.krainy[this.ki].noc } })); }
@@ -271,14 +366,15 @@
     ustawTryb(t) { this.tryb = t; this.v = t === 'stoi' ? 0 : t === 'tlo' ? this.speed * 0.45 : this.speed; }
     nastepna() { if (!this.next) this.change(); }
   }
-  function fixTrain(pt, abs, night) {
-    return { czolo: pt.czolo || 0.74, elementy: pt.elementy.map(e => Object.assign({}, e, { plik: abs(night && e.plikNoc ? e.plikNoc : e.plik), kola: (e.kola || []).map(k => Object.assign({}, k, { plik: abs(k.plik || pt.kolo) })) })) };
+  function fixTrain(pt, abs) {
+    return { czolo: pt.czolo || 0.74, przejazd: pt.przejazd || 0,
+      elementy: pt.elementy.map(e => Object.assign({}, e, { plik: abs(e.plik), plikNoc: e.plikNoc ? abs(e.plikNoc) : null, kola: (e.kola || []).map(k => Object.assign({}, k, { plik: abs(k.plik || pt.kolo) })) })) };
   }
   function defaultObjects(dir) {
     if (!dir) return [];
     // semafor z rysunków quizów. Tylko S2: pociąg mija sygnał w biegu, więc nie może to być „Stój”,
     // a losowe sygnały ostrzegawcze dawałyby nielogiczną sekwencję. Inne obiekty – przez manifest (GRAFIKA.md).
-    return [{ plik: dir + 'S2.svg', wys: 150, szer: 60, maszt: 260 }];
+    return [{ plik: dir + 'S2.svg', wys: 70, szer: 30, maszt: 200 }];
   }
   window.Scena = { start: (el, opt) => new Scena(el, opt).init(), H, TOR };
 })();
