@@ -36,11 +36,11 @@ h1{font-size:clamp(30px,8vw,40px);margin:0}
 // Jeden adres dla uczniów: 6 cyfr = gra na żywo, 4 cyfry = gra „we własnym tempie” (szukamy, do którego quizu należy kod).
 const API = window.QUIZ_API || '', $ = id => document.getElementById(id);
 const QUIZY = [   // [nazwa karty (QUIZ_ID), folder]
-  ['KPS kl4 – pojazdy szynowe', 'quiz-kps'],
-  ['Ir-1 – paragrafy 2 i 3', 'quiz-ir1'],
-  ['Sygnały – semafory świetlne', 'quiz-semafory'],
-  ['TS kl4 – obwód główny', 'quiz-obwod-glowny'],
-  ['KPS kl1 – sprzęgi', 'quiz-sprzegi']
+  ['KPS kl4 – pojazdy szynowe', 'kps'],
+  ['Ir-1 – paragrafy 2 i 3', 'ir1'],
+  ['Sygnały – semafory świetlne', 'semafory'],
+  ['TS kl4 – obwód główny', 'obwod-glowny'],
+  ['KPS kl1 – sprzęgi', 'sprzegi']
 ];
 const go = url => { location.href = url; };
 $('f').onsubmit = async e => {

@@ -46,7 +46,7 @@ tr.p1 .place{background:#c98f00}tr.p2 .place{background:#8a8d94}tr.p3 .place{bac
   <section class="screen on" id="sSetup">
     <div class="start">
       <h1>Panel prowadzącego</h1>
-      <p style="margin:0"><a href="na-zywo.html" class="btn" style="text-decoration:none;display:inline-flex;align-items:center">Rundy na żywo (jak Kahoot) →</a></p>
+      <p style="margin:0"><a href="live.html" class="btn" style="text-decoration:none;display:inline-flex;align-items:center">Rundy na żywo (jak Kahoot) →</a></p>
       <p style="margin:0;font-weight:700" id="qname"></p>
       <p class="mut" style="margin:0;max-width:62ch">Tryb „każdy we własnym tempie”: utwórz grę — dostaniesz 4-cyfrowy kod i kod QR dla klasy. Uczniowie grają na telefonach we własnym tempie, a tutaj na bieżąco widzisz ranking i to, z którymi pytaniami klasa miała kłopot.</p>
       <p class="err" id="cfgErr"></p>
@@ -171,7 +171,7 @@ $('hideNames').onclick=()=>{hidden=!hidden;$('hideNames').textContent=hidden?'Po
 try{const c=localStorage.getItem(QID+'|teacher_code');if(c)$('oldCode').value=c;const p=localStorage.getItem('quiz_pin');if(p){$('pin').value=p;$('remember').checked=true}}catch(_){}
 if(window.QUIZ_PIN)$('pin').value=window.QUIZ_PIN;
 if(window.QUIZ_SET_ID){$('projLink').style.display='none'}
-document.querySelectorAll('a[href="na-zywo.html"]').forEach(a=>a.href='na-zywo.html'+location.search);
+document.querySelectorAll('a[href="live.html"]').forEach(a=>a.href='live.html'+location.search);
 })();
 </script>
 <footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>

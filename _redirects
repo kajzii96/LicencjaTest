@@ -1,2 +1,20 @@
 # Strona główna quizów prowadzi do wejścia ucznia
 /  /gra/  302
+
+# Stare adresy (przed 9.12.2026) – przekierowanie na nowe
+/zestawy/na-zywo.html  /zestawy/live.html  301
+/quiz-kps/na-zywo.html  /kps/live.html  301
+/quiz-kps/*  /kps/:splat  301
+/quiz-kps  /kps/  301
+/quiz-ir1/na-zywo.html  /ir1/live.html  301
+/quiz-ir1/*  /ir1/:splat  301
+/quiz-ir1  /ir1/  301
+/quiz-semafory/na-zywo.html  /semafory/live.html  301
+/quiz-semafory/*  /semafory/:splat  301
+/quiz-semafory  /semafory/  301
+/quiz-obwod-glowny/na-zywo.html  /obwod-glowny/live.html  301
+/quiz-obwod-glowny/*  /obwod-glowny/:splat  301
+/quiz-obwod-glowny  /obwod-glowny/  301
+/quiz-sprzegi/na-zywo.html  /sprzegi/live.html  301
+/quiz-sprzegi/*  /sprzegi/:splat  301
+/quiz-sprzegi  /sprzegi/  301

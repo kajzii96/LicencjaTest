@@ -11,7 +11,7 @@ Na karcie quizu **jeden wiersz = jeden gracz w jednej grze**: kod gry, data, pse
 4. Wklej go w `quizy-config.js`.
 
 ## Dwa tryby gry
-- **Rundy na żywo (jak Kahoot)** — `…/<folder>/na-zywo.html` na rzutniku. Kod 6-cyfrowy, uczniowie: `…/<folder>/graj.html` (QR). Pytanie na rzutniku, na telefonach 4 kolorowe kształty, 10 s na pytanie, automatyczne przejścia (także gdy odpowiedzą wszyscy), TOP 5 po każdym pytaniu, podium. Wyniki zapisują się do arkusza „Quizy” po zakończeniu.
+- **Rundy na żywo (jak Kahoot)** — `…/<folder>/live.html` na rzutniku. Kod 6-cyfrowy, uczniowie: `…/<folder>/graj.html` (QR). Pytanie na rzutniku, na telefonach 4 kolorowe kształty, 10 s na pytanie, automatyczne przejścia (także gdy odpowiedzą wszyscy), TOP 5 po każdym pytaniu, podium. Wyniki zapisują się do arkusza „Quizy” po zakończeniu.
 - **Każdy we własnym tempie** — `…/<folder>/prowadzacy.html`, kod 4-cyfrowy.
 
 Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
@@ -31,9 +31,9 @@ Strona `…/<folder>/` przyjmuje oba kody (6 cyfr → gra na żywo).
 - Ranking między pytaniami: najpierw stara kolejność, potem wiersze przejeżdżają na nowe miejsca, punkty doliczają się, a kto wyprzedził innych, dostaje złotą ramkę i plakietkę „▲ n”; telefon pokazuje „▲ n” / „▼ n” przy miejscu. Poprzednie miejsce zapisuje się w `players/$uid/pr`.
 
 ## Nowy quiz (np. z innego przedmiotu)
-1. Skopiuj folder `quiz-kps/` pod nową nazwą, np. `quiz-tabor/`.
+1. Skopiuj folder `kps/` pod nową nazwą, np. `quiz-tabor/`.
 2. W `pytania.js` zmień `QUIZ_ID` (to będzie nazwa karty w arkuszu, unikalna, max 50 znaków) i pytania (`c` = numer poprawnej odpowiedzi od 0).
-3. Tytuł quizu: `window.QUIZ_TITLE` w `pytania.js`. Wszystkie strony (index, prowadzacy, na-zywo, graj) są identyczne we wszystkich folderach – różni się tylko `pytania.js` (i ewentualnie folder `img/`).
+3. Tytuł quizu: `window.QUIZ_TITLE` w `pytania.js`. Wszystkie strony (index, prowadzacy, live, graj) są identyczne we wszystkich folderach – różni się tylko `pytania.js` (i ewentualnie folder `img/`).
 4. Pytanie z rysunkiem: pole `img: "img/plik.svg"` – na rzutniku rysunek po lewej, odpowiedzi w kolumnie po prawej; w trybie własnego tempa rysunek pod pytaniem.
 Gotowe — karta w arkuszu założy się sama przy pierwszej odpowiedzi ucznia.
 5. Dopisz quiz do listy `QUIZY` w `gra/index.html` (nazwa karty = `QUIZ_ID`, folder) – wtedy 4-cyfrowy kod „we własnym tempie” zadziała też na wspólnej stronie dla uczniów.
@@ -41,13 +41,13 @@ Gotowe — karta w arkuszu założy się sama przy pierwszej odpowiedzi ucznia.
 ## Lista quizów
 | Folder | Karta w arkuszu (`QUIZ_ID`) | Temat |
 |---|---|---|
-| `quiz-kps/` | KPS kl4 – pojazdy szynowe | Kolejowe pojazdy szynowe |
-| `quiz-ir1/` | Ir-1 – paragrafy 2 i 3 | Ir-1 § 2 i § 3 |
-| `quiz-semafory/` | Sygnały – semafory świetlne | Semafory świetlne (Ie-1) |
-| `quiz-obwod-glowny/` | TS kl4 – obwód główny | Obwód główny lokomotywy elektrycznej (Tabor szynowy kl. IV) |
-| `quiz-sprzegi/` | KPS kl1 – sprzęgi | Urządzenia pociągowo-zderzne (KPS kl. I) |
+| `kps/` | KPS kl4 – pojazdy szynowe | Kolejowe pojazdy szynowe |
+| `ir1/` | Ir-1 – paragrafy 2 i 3 | Ir-1 § 2 i § 3 |
+| `semafory/` | Sygnały – semafory świetlne | Semafory świetlne (Ie-1) |
+| `obwod-glowny/` | TS kl4 – obwód główny | Obwód główny lokomotywy elektrycznej (Tabor szynowy kl. IV) |
+| `sprzegi/` | KPS kl1 – sprzęgi | Urządzenia pociągowo-zderzne (KPS kl. I) |
 
-Te same pytania co w `quiz-obwod-glowny` i `quiz-sprzegi` są w karcie „Baza” (ID `OBW-…`, `SPR-…`, Dział 5, Status „dla uczniów – nieweryfikowane”). W generatorze to osobne bazy z dopiskiem „dla uczniów, nieweryfikowane” – nie łączyć ich z testem na licencję, dopóki nie zostaną sprawdzone.
+Te same pytania co w `obwod-glowny` i `sprzegi` są w karcie „Baza” (ID `OBW-…`, `SPR-…`, Dział 5, Status „dla uczniów – nieweryfikowane”). W generatorze to osobne bazy z dopiskiem „dla uczniów, nieweryfikowane” – nie łączyć ich z testem na licencję, dopóki nie zostaną sprawdzone.
 
 ## Adresy
 - Panel prowadzącego: `…/<folder>/prowadzacy.html`
@@ -66,7 +66,7 @@ Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **c
 ## Generator testów (zestawy z bazy licencyjnej)
 - Strona: `zestawy/generator.html` (hasło prowadzącego). Baza: arkusz „Wynik test licencja”, karta „Baza” – tylko pytania z „Aktywne = TAK”; zmiany w bazie są widoczne od razu.
 - Zaznaczasz bazy (wg prefiksów ID), liczbę pytań 10–20 → losowanie z pilnowaniem kolumny „Grupa” (dwa pytania z tej samej grupy nigdy razem), mieszanie odpowiedzi („Nie mieszaj” = liczby rosnąco), „Wymień” podmienia pojedyncze pytanie.
-- Zestaw zapisuje się w karcie **„Zestawy”** arkusza „Quizy” (z kluczem; nie edytować kolumny „Dane”). Uruchomienie: „Gra na żywo” (`zestawy/na-zywo.html?zestaw=ID`) albo „We własnym tempie” (`zestawy/prowadzacy.html?zestaw=ID`, uczniowie: `zestawy/?kod=`). W trybie własnego tempa klucz zna tylko skrypt – telefon wysyła odpowiedź, skrypt ją sprawdza i liczy punkty.
+- Zestaw zapisuje się w karcie **„Zestawy”** arkusza „Quizy” (z kluczem; nie edytować kolumny „Dane”). Uruchomienie: „Gra na żywo” (`zestawy/live.html?zestaw=ID`) albo „We własnym tempie” (`zestawy/prowadzacy.html?zestaw=ID`, uczniowie: `zestawy/?kod=`). W trybie własnego tempa klucz zna tylko skrypt – telefon wysyła odpowiedź, skrypt ją sprawdza i liczy punkty.
 - Rysunki: `quizy-wspolne/rysunki/` (przycięte SVG z paczki `sygnaly_svg`), lista dostępnych plików w `lista.json`. Pytania z brakującym rysunkiem generator pomija.
 
 ## Tryb zdalny (gra na odległość)

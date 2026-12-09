@@ -221,7 +221,7 @@ async function save() {
   } catch (e) { $('saveErr').textContent = e.message || 'Brak połączenia z arkuszem.'; }
   finally { $('saveBtn').disabled = false; }
 }
-const links = id => `<span style="display:inline-flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a class="btn sm" style="text-decoration:none" href="na-zywo.html?zestaw=${encodeURIComponent(id)}">Gra na żywo</a><a class="btn ghost sm" style="text-decoration:none" href="prowadzacy.html?zestaw=${encodeURIComponent(id)}">We własnym tempie</a></span>`;
+const links = id => `<span style="display:inline-flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a class="btn sm" style="text-decoration:none" href="live.html?zestaw=${encodeURIComponent(id)}">Gra na żywo</a><a class="btn ghost sm" style="text-decoration:none" href="prowadzacy.html?zestaw=${encodeURIComponent(id)}">We własnym tempie</a></span>`;
 async function loadSets() {
   try {
     const j = await post({ action: 'set_list', pin });
