@@ -24,7 +24,8 @@ const GAMES_SHEET = 'Gry';
 const GRADES_SHEET = 'Oceny';
 const SCALE_SHEET = 'Skala ocen';
 const SETS_SHEET = 'Zestawy';
-const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET, SETS_SHEET];
+const EXAM_SHEET = 'Egzaminy UTK';
+const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET, SETS_SHEET, EXAM_SHEET];
 // Baza pytań z testu na licencję (arkusz „Wynik test licencja”, karta „Baza”) – źródło dla generatora testów.
 const BAZA_ID = '1l2LTKez0BdKt-kFGINfKYqGGX_YqJKQap_4ir7upme0';
 const BAZA_SHEET = 'Baza';
@@ -113,7 +114,7 @@ function gamesSheet_() {
 
 function findGame_(code) {
   const s = gamesSheet_(), last = s.getLastRow();
-  if (last < 2 || !/^\d{4}(\d{2})?$/.test(code)) return null;
+  if (last < 2 || !/^\d{4,6}$/.test(code)) return null;   // 4 – własne tempo, 5 – egzamin UTK, 6 – gra na żywo
   const rows = s.getRange(2, 1, last - 1, 8).getValues();
   for (let i = rows.length - 1; i >= 0; i--) {
     if (String(rows[i][G.code]) === code) return { row: i + 2, r: rows[i], s };
@@ -191,7 +192,8 @@ function doPost(e) {
   const d = JSON.parse(e.postData.contents);
   if (d.action === 'answer2') return json_(answer2_(d));
   if (d.action === 'self_q') return json_(selfQuestions_(d));
-  const PIN_ACTIONS = ['create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get', 'set_delete'];
+  if (d.action === 'exam_start' || d.action === 'exam_finish') return json_(examLocked_(d));
+  const PIN_ACTIONS = ['create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get', 'set_delete', 'exam_create', 'exam_avail'];
   if (PIN_ACTIONS.indexOf(d.action) < 0) return json_(answer_(d));
   try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
   catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
@@ -206,6 +208,8 @@ function doPost(e) {
     if (d.action === 'set_list') return json_(setList_());
     if (d.action === 'set_get') return json_(setGet_(d.id));
     if (d.action === 'set_delete') return json_(setDelete_(d.id));
+    if (d.action === 'exam_create') return json_(examCreate_(d));
+    if (d.action === 'exam_avail') return json_(examAvail_(d));
   } catch (err) {
     return json_({ ok: false, reason: 'error', msg: String(err.message || err) });
   } finally {
@@ -424,7 +428,7 @@ function bank_() {
     if (!r[0] || String(r[10]).trim().toUpperCase() !== 'TAK') return;      // tylko Aktywne = TAK
     out.push({ id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), img: String(r[3] || ''),
       ok: String(r[4]), bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x),
-      nm: String(r[8]).trim().toUpperCase() === 'TAK', gr: String(r[9] || ''), pod: String(r[12] || '') });
+      nm: String(r[8]).trim().toUpperCase() === 'TAK', gr: String(r[9] || ''), st: String(r[11] || ''), pod: String(r[12] || '') });
   });
   return { ok: true, n: out.length, q: out };
 }
@@ -525,4 +529,173 @@ function answer2_(d) {
     const pts = right ? Math.round(1000 * (1 - sec / 20 / 2)) + Math.min(streak, 5) * 100 : 0;
     return { ok: true, right, c: item.c, e: item.e, pts, streak: right ? streak + 1 : 0 };
   });
+}
+
+
+/* =====================================================================
+ *  EGZAMIN UTK (próbny egzamin na licencję – jak w CEMM)
+ *  Rozporządzenie MI z 29.11.2022 (Dz.U. 2022 poz. 2557), § 6–8 i poradnik UTK:
+ *  100 pytań, 4 odpowiedzi, 200 minut; zalicza: ≥ 75 pkt, ≥ połowa w każdym z działów 1–7, komplet w dziale 8.
+ *  Losowanie z karty „Baza”: tylko Aktywne = TAK, bez statusu „dla uczniów…”, z rysunkami, które są na stronie.
+ *  Każdy zdający dostaje własne losowanie; klucz zostaje na serwerze (kolumna „Dane” karty „Egzaminy UTK”).
+ * ===================================================================== */
+const EXAM_QUIZ = 'Egzamin UTK';
+const EXAM_PLAN = [6, 5, 35, 8, 25, 3, 3, 15];          // pytań w działach 1–8 (§ 2 ust. 1 i poradnik UTK)
+const EXAM_DZ = ['Specyfika i środowisko pracy maszynisty', 'Technologia transportu kolejowego', 'Infrastruktura kolejowa',
+  'Radiołączność pociągowa', 'Pociągi i tabor', 'Zagrożenia w ruchu kolejowym', 'Podstawy fizyki', 'Sygnalizacja kolejowa'];
+const EXAM_MIN = 200;                                   // minut
+const EXAM_COLS = ['ID', 'Kod', 'Imię i nazwisko', 'Klasa', 'Start', 'Koniec (limit)', 'Status', 'Wynik', 'Pytań', 'Zdany',
+  'Dz. 1', 'Dz. 2', 'Dz. 3', 'Dz. 4', 'Dz. 5', 'Dz. 6', 'Dz. 7', 'Dz. 8', 'Ocena', 'Czas (min)', 'Błędne pytania', 'Dane (nie edytować)'];
+const EX = { id: 0, code: 1, name: 2, cls: 3, start: 4, ends: 5, status: 6, sum: 7, n: 8, pass: 9, dz: 10, grade: 18, time: 19, wrong: 20, data: 21 };
+
+function examSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(EXAM_SHEET);
+  if (!s) {
+    s = ss.insertSheet(EXAM_SHEET);
+    s.getRange(1, 1, 1, EXAM_COLS.length).setValues([EXAM_COLS]).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+    s.setFrozenRows(1); s.getRange('B:B').setNumberFormat('@'); s.getRange('E:F').setNumberFormat('dd.MM.yyyy HH:mm');
+    s.setColumnWidth(3, 200); s.setColumnWidth(21, 220); s.hideColumns(EXAM_COLS.length); s.hideColumns(1);
+  }
+  return s;
+}
+
+/** Baza pytań, zapamiętana na 10 minut (każdy egzamin czyta ją przy starcie). */
+function examBank_() {
+  const c = CacheService.getScriptCache(), k = 'exam_bank_v1', hit = c.get(k);
+  if (hit) return JSON.parse(hit);
+  const all = bank_().q;
+  try { c.put(k, JSON.stringify(all), 600); } catch (_) {}
+  return all;
+}
+const examUsable_ = (q, imgs) => {
+  if (/dla uczni/i.test(String(q.st || ''))) return false;
+  const svg = t => /\.svg$/i.test(t);
+  if (!imgs) return true;
+  return (!q.img || imgs.indexOf(q.img) >= 0) && [q.ok].concat(q.bad).every(a => !svg(a) || imgs.indexOf(a) >= 0) && q.bad.length >= 3;
+};
+function examPool_(imgs) {
+  const pool = EXAM_PLAN.map(() => []);
+  examBank_().forEach(q => { if (q.dz >= 1 && q.dz <= 8 && examUsable_(q, imgs)) pool[q.dz - 1].push(q); });
+  return pool;
+}
+function examAvail_(d) {
+  const pool = examPool_(Array.isArray(d.imgs) ? d.imgs.map(String) : null);
+  // pytania z tej samej grupy (np. ten sam sygnał w dwóch ujęciach) liczą się raz – na egzaminie trafia tylko jedno
+  const rows = EXAM_PLAN.map((need, i) => ({ dz: i + 1, name: EXAM_DZ[i], need, have: new Set(pool[i].map(q => q.gr || '#' + q.id)).size }));
+  return { ok: true, rows, full: rows.every(r => r.have >= r.need) };
+}
+
+/** Prowadzący zakłada egzamin: 5-cyfrowy kod w karcie „Gry”, opcje w kolumnie I. */
+function examCreate_(d) {
+  const s = gamesSheet_();
+  const used = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+  let code;
+  do { code = String(10000 + Math.floor(Math.random() * 90000)); } while (used.indexOf(code) >= 0);
+  const hours = Math.max(4, Math.min(72, Number(d.hours) || 6)), now = new Date(), until = new Date(now.getTime() + hours * 3600e3);
+  const opt = { key: !!d.key, imgs: Array.isArray(d.imgs) ? d.imgs.map(String).slice(0, 2000) : null };
+  if (s.getRange(1, 9).getValue() !== 'Opcje') s.getRange(1, 9).setValue('Opcje').setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+  s.appendRow([code, EXAM_QUIZ, clean_(d.label, 40), now, until, 'aktywna', 0, '', JSON.stringify(opt)]);
+  return Object.assign({ code, until: until.toISOString() }, examAvail_({ imgs: opt.imgs }));
+}
+function examOpt_(g) { try { return JSON.parse(g.s.getRange(g.row, 9).getValue() || '{}'); } catch (_) { return {}; } }
+
+function examLocked_(d) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { return d.action === 'exam_start' ? examStart_(d) : examFinish_(d); }
+  catch (err) { return { ok: false, reason: 'error', msg: String(err.message || err) }; }
+  finally { lock.releaseLock(); }
+}
+function shuffle_(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const examKey_ = (code, name, cls) => code + '|' + String(name).toLowerCase().replace(/\s+/g, ' ').trim() + '|' + String(cls).toLowerCase().replace(/\s+/g, '').trim();
+
+/** Pytanie dla zdającego: odpowiedzi w kolejności „perm” (0 = poprawna), BEZ klucza. */
+function examItem_(q, perm) { const ans = [q.ok].concat(q.bad); return { dz: q.dz, q: q.q, img: q.img, a: perm.map(i => ans[i]) }; }
+
+function examStart_(d) {
+  const code = clean_(d.code, 5), name = clean_(d.imie, 60), cls = clean_(d.klasa, 20);
+  if (!/^\d{5}$/.test(code)) return { ok: false, reason: 'none' };
+  if (name.length < 3) return { ok: false, reason: 'name', msg: 'Wpisz imię i nazwisko.' };
+  const g = findGame_(code);
+  if (!g || String(g.r[G.quiz]) !== EXAM_QUIZ) return { ok: false, reason: 'none' };
+  const es = examSheet_(), key = examKey_(code, name, cls), last = es.getLastRow();
+  const byId = {}; examBank_().forEach(q => { byId[q.id] = q; });
+  // ten sam zdający wraca (odświeżenie, inny komputer) – to samo losowanie, ten sam czas
+  if (last > 1) {
+    const rows = es.getRange(2, 1, last - 1, EXAM_COLS.length).getValues();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      let data; try { data = JSON.parse(rows[i][EX.data]); } catch (_) { continue; }
+      if (data.key !== key) continue;
+      if (rows[i][EX.status] === 'zakończony') return { ok: false, reason: 'done', id: String(rows[i][EX.id]), msg: 'Ten egzamin został już przez Ciebie zakończony.' };
+      const items = data.q.map(x => byId[x.id] ? examItem_(byId[x.id], x.p) : null);
+      if (items.some(x => !x)) return { ok: false, reason: 'error', msg: 'Pytanie z Twojego losowania zostało usunięte z bazy – zgłoś to prowadzącemu.' };
+      return { ok: true, resumed: true, id: String(rows[i][EX.id]), q: items, ends: new Date(rows[i][EX.ends]).toISOString(), now: new Date().toISOString(), label: String(g.r[G.label]) };
+    }
+  }
+  if (gameState_(g, EXAM_QUIZ) !== 'active') return { ok: false, reason: 'ended', msg: 'Ten egzamin jest już zamknięty.' };
+  // losowanie: w każdym dziale tyle pytań, ile w planie (albo wszystkie dostępne), bez dwóch pytań z tej samej grupy
+  const opt = examOpt_(g), pool = examPool_(opt.imgs || null), pick = [];
+  EXAM_PLAN.forEach((need, i) => {
+    const gr = {}; let n = 0;
+    for (const q of shuffle_(pool[i].slice())) {
+      if (n >= need) break;
+      if (q.gr && gr[q.gr]) continue;
+      if (q.gr) gr[q.gr] = 1;
+      pick.push(q); n++;
+    }
+  });
+  if (!pick.length) return { ok: false, reason: 'error', msg: 'W bazie nie ma jeszcze pytań do egzaminu.' };
+  const data = { key, q: pick.map(q => {
+    let p = [0, 1, 2, 3].slice(0, 1 + q.bad.length);
+    const ans = [q.ok].concat(q.bad), nums = ans.map(a => parseFloat(String(a).replace(',', '.').replace(/[^\d.\-]/g, '')));
+    if (q.nm && nums.every(x => !isNaN(x))) p.sort((x, y) => nums[x] - nums[y]); else shuffle_(p);   // „Nie mieszaj” – liczby rosnąco
+    return { id: q.id, p };
+  }) };
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), now = new Date(), ends = new Date(now.getTime() + EXAM_MIN * 60e3);
+  es.appendRow([id, code, name, cls, now, ends, 'w trakcie', '', pick.length, '', '', '', '', '', '', '', '', '', '', '', '', JSON.stringify(data)]);
+  g.s.getRange(g.row, G.players + 1).setValue((Number(g.r[G.players]) || 0) + 1);
+  return { ok: true, id, q: data.q.map(x => examItem_(byId[x.id], x.p)), ends: ends.toISOString(), now: now.toISOString(), label: String(g.r[G.label]) };
+}
+
+/** Wynik według § 8: suma ≥ 75% pytań, w działach 1–7 co najmniej połowa, w dziale 8 komplet. */
+function examFinish_(d) {
+  const id = clean_(d.id, 20), es = examSheet_(), last = es.getLastRow();
+  if (!id || last < 2) return { ok: false, reason: 'none' };
+  const ids = es.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])), i = ids.lastIndexOf(id);
+  if (i < 0) return { ok: false, reason: 'none' };
+  const row = i + 2, r = es.getRange(row, 1, 1, EXAM_COLS.length).getValues()[0], data = JSON.parse(r[EX.data]);
+  const byId = {}; examBank_().forEach(q => { byId[q.id] = q; });
+  const g = findGame_(String(r[EX.code])), opt = g ? examOpt_(g) : {};
+  if (r[EX.status] !== 'zakończony') {
+    const ans = Array.isArray(d.ans) ? d.ans : [];
+    const per = EXAM_PLAN.map(() => ({ n: 0, p: 0 })), wrong = [];
+    data.q.forEach((x, k) => {
+      const q = byId[x.id], dz = (q ? q.dz : 1) - 1, c = x.p.indexOf(0), a = Number(ans[k]);
+      per[dz].n++;
+      if (a === c) per[dz].p++; else wrong.push(k + 1);
+      x.a = isNaN(a) || a < 0 ? -1 : a;
+    });
+    const res = examScore_(per), now = new Date(), late = now.getTime() > new Date(r[EX.ends]).getTime() + 120e3;
+    const mins = Math.round((now.getTime() - new Date(r[EX.start]).getTime()) / 60000);
+    es.getRange(row, EX.status + 1, 1, EX.wrong - EX.status + 1).setValues([['zakończony', res.sum, data.q.length, res.pass ? 'TAK' : 'NIE']
+      .concat(per.map(x => x.n ? x.p + '/' + x.n : '–'), [res.grade, mins + (late ? ' (po czasie)' : ''), wrong.join(', ')])]);
+    es.getRange(row, EX.data + 1).setValue(JSON.stringify(data));
+    r[EX.status] = 'zakończony';
+  }
+  // wynik (także przy ponownym otwarciu)
+  const per = EXAM_PLAN.map(() => ({ n: 0, p: 0 }));
+  data.q.forEach(x => { const q = byId[x.id], dz = (q ? q.dz : 1) - 1; per[dz].n++; if (x.a === x.p.indexOf(0)) per[dz].p++; });
+  const res = examScore_(per);
+  const out = Object.assign({ ok: true, n: data.q.length, full: data.q.length === 100, name: String(r[EX.name]), dzNames: EXAM_DZ }, res);
+  out.your = data.q.map(x => x.a == null ? -1 : x.a);
+  if (opt.key) out.key = data.q.map(x => { const q = byId[x.id]; return { c: x.p.indexOf(0), pod: q ? q.pod : '' }; });
+  return out;
+}
+function examScore_(per) {
+  const n = per.reduce((s, x) => s + x.n, 0), sum = per.reduce((s, x) => s + x.p, 0);
+  const rows = per.map((x, i) => { const min = i === 7 ? x.n : Math.ceil(x.n / 2); return { p: x.p, n: x.n, min, ok: x.p >= min }; });
+  const need = Math.ceil(n * 0.75), pct = n ? sum / n * 100 : 0;
+  const GR = [[98, 'celujący (6)'], [90, 'bardzo dobry (5)'], [75, 'dobry (4)'], [60, 'dostateczny (3)'], [50, 'dopuszczający (2)'], [0, 'niedostateczny (1)']];
+  return { sum, need, rows, pass: n > 0 && sum >= need && rows.every(x => x.ok), grade: GR.find(x => pct >= x[0])[1] };
 }

@@ -36,12 +36,14 @@ h1{font-size:clamp(30px,8vw,40px);margin:0}
 // Jeden adres dla uczniów: 6 cyfr = gra na żywo, 4 cyfry = gra „we własnym tempie” (zestaw z generatora).
 const API = window.QUIZ_API || '', $ = id => document.getElementById(id);
 const go = url => { location.href = url; };
+const EXAM_URL = /(^|\.)peron-wiedzy\.workers\.dev$/.test(location.hostname) ? 'https://licencja.peron-wiedzy.workers.dev/egzamin/' : new URL('../licencja/egzamin/', location.href).href;
 $('f').onsubmit = async e => {
   e.preventDefault();
   const code = $('code').value.replace(/\D/g, '');
   $('err').textContent = '';
   if (code.length === 6) return go('../zestawy/graj.html?kod=' + code);
-  if (code.length !== 4) return void ($('err').textContent = 'Kod gry ma 4 albo 6 cyfr — jest na tablicy.');
+  if (code.length === 5) return go(EXAM_URL + '?kod=' + code);   // egzamin UTK – strona testu na licencję
+  if (code.length !== 4) return void ($('err').textContent = 'Kod gry ma 4 albo 6 cyfr (egzamin UTK – 5 cyfr) — jest na tablicy.');
   $('go').disabled = true; $('err').textContent = 'Szukam gry…';
   try {
     const z = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'self_q', code }) })).json();

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egzamin UTK – próbny egzamin na licencję maszynisty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Egzamin jak na stanowisku w CEMM: jedno pytanie na ekranie, siatka numerów, licznik 200 minut.
+   Kolory jak w teście klasy V: biel / grafit, pomarańcz – akcent, zieleń i czerwień sygnałowa w wyniku. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f5f2,#0f1214);--card:light-dark(#ffffff,#181c1f);--ink:light-dark(#151a1e,#e9ecee);
+ --mut:light-dark(#5b6670,#9aa6ae);--line:light-dark(#dde1e3,#2a3035);--acc:light-dark(#d9480f,#ff8a4c);
+ --ok:light-dark(#1d7f45,#4cc27f);--okbg:light-dark(#e6f4ea,#13281c);--bad:light-dark(#c9252c,#ff6b6b);--badbg:light-dark(#fbe9ea,#2c1416);
+ --sel:light-dark(#fff1e8,#2a1d15)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Semi Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(30px,6vw,46px);margin:0 0 8px}
+h2{font-size:24px;margin:28px 0 8px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{background:var(--ink);color:var(--bg);padding:clamp(26px,5vw,52px) 0 28px}
+.top p{margin:0;color:color-mix(in srgb,var(--bg) 75%,transparent);max-width:64ch}
+.lamps{display:flex;gap:8px;margin-bottom:18px}.lamps i{width:16px;height:16px;border-radius:50%;background:#3a4147}.lamps i:nth-child(1){background:var(--acc)}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:12px;margin-top:22px;align-items:end}
+.form label{font-size:13px;color:color-mix(in srgb,var(--bg) 70%,transparent);display:block;margin-bottom:4px}
+.form input{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid #3a4147;background:color-mix(in srgb,var(--bg) 8%,var(--ink));color:var(--bg);min-height:46px}
+.form .btn{grid-column:1/-1;justify-self:start}
+.err{color:var(--bad);font-weight:600;min-height:1.5em;margin:10px 0 0}
+.top .err{color:#ff8f8f}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:24px 0}
+.rules b{color:var(--acc)}
+.rules ul{margin:6px 0 0;padding-left:20px}
+.btn{font:600 17px Inter,sans-serif;min-height:48px;padding:12px 22px;border-radius:10px;border:0;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.num:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* pasek egzaminu */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.stat{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.clock{font-family:"Barlow Semi Condensed",Inter,sans-serif;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:auto}
+.clock.low{color:var(--bad)}
+.prog{flex:1 1 120px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.prog span{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+/* pytanie */
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,26px);margin:18px 0}
+.q .dz{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px}
+.q .tx{font-size:clamp(18px,2.4vw,21px);font-weight:600;margin:0 0 14px}
+.q .tx b{color:var(--acc);margin-right:6px}
+.q .pic{display:block;height:180px;width:auto;max-width:100%;margin:0 0 14px;background:#fff;border-radius:8px;padding:6px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;padding:12px;border-radius:10px;cursor:pointer;min-height:54px;border:1px solid var(--line);margin-top:8px}
+.opt:hover{background:var(--sel)}
+.opt .l{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px;text-transform:uppercase}
+.opt[aria-checked=true]{border-color:var(--acc);background:var(--sel);font-weight:600}
+.opt[aria-checked=true] .l{background:var(--acc);border-color:var(--acc);color:#fff}
+.opt img{height:70px;background:#fff;border-radius:6px;padding:3px}
+.opt.good{border-color:var(--ok);background:var(--okbg)}.opt.good .l{border-color:var(--ok);background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}.opt.wrong .l{border-color:var(--bad);background:var(--bad);color:#fff}
+.nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 18px}
+.nav .sp{flex:1}
+.flag[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+/* siatka numerów */
+.grid{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 18px}
+.grid h3{font:600 13px Inter,sans-serif;color:var(--mut);margin:10px 0 6px}
+.grid h3:first-child{margin-top:0}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}
+.num{font:600 14px Inter,sans-serif;min-height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;position:relative;font-variant-numeric:tabular-nums}
+.num.ans{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.num.fl::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.num.cur{outline:3px solid var(--acc);outline-offset:1px}
+.num.ok{background:var(--ok);border-color:var(--ok);color:#fff}.num.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;margin-right:5px}
+/* wynik */
+.verdict{border-radius:14px;padding:22px;color:#fff;background:var(--bad);display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.verdict.pass{background:var(--ok)}
+.verdict .big{font-size:clamp(36px,8vw,56px)}
+.verdict p{margin:0;font-size:17px}
+table{width:100%;border-collapse:collapse;margin-top:16px;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
+.why{margin:14px 0 0;font-weight:600}
+.pod{font-size:14px;color:var(--mut);margin-top:10px}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;place-items:center;z-index:20;padding:16px}
+.dlg.on{display:grid}.dlg>div{background:var(--card);border-radius:14px;padding:22px;max-width:460px}
+.dlg p{margin:0 0 16px}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:640px){.form{grid-template-columns:1fr}.q .pic{height:140px}.clock{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.prog span{transition:none}}
+</style>
+<meta name="author" content="Maciej Kajzer">
+<meta name="copyright" content="© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.">
+<link rel="stylesheet" href="../autor.css">
+</head>
+<body>
+<!-- logowanie -->
+<section id="sIn">
+ <header class="top"><div class="wrap">
+  <div class="lamps" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>Egzamin UTK – próbny egzamin na licencję</h1>
+  <p>Przebieg jak na egzaminie państwowym w CEMM: 100 pytań jednokrotnego wyboru, 4 odpowiedzi, 200 minut, jedno pytanie na ekranie. Kod egzaminu podaje prowadzący.</p>
+  <form class="form" id="inForm" autocomplete="on">
+   <div><label for="kod">Kod egzaminu</label><input id="kod" inputmode="numeric" maxlength="5" autocomplete="off" required></div>
+   <div><label for="imie">Imię i nazwisko</label><input id="imie" maxlength="60" autocomplete="name" required></div>
+   <div><label for="klasa">Klasa / grupa</label><input id="klasa" maxlength="20"></div>
+   <button class="btn" id="inBtn">Rozpocznij egzamin</button>
+  </form>
+  <p class="err" id="inErr" role="alert"></p>
+ </div></header>
+ <main class="wrap">
+  <div class="rules"><b>Zasady (rozporządzenie MI z 29.11.2022, Dz.U. 2022 poz. 2557, § 6–8)</b>
+   <ul>
+    <li>Pytania z 8 działów: 6, 5, 35, 8, 25, 3, 3 i 15 (sygnalizacja). Za każdą poprawną odpowiedź 1 punkt.</li>
+    <li>Zdajesz, gdy masz <b>co najmniej 75 pkt</b>, <b>co najmniej połowę punktów w każdym z działów 1–7</b> i <b>komplet z sygnalizacji</b>.</li>
+    <li>Czas liczy się od startu. Po 200 minutach egzamin kończy się sam. Odpowiedzi możesz zmieniać do końca.</li>
+    <li>Na egzaminie w CEMM nie wolno korzystać z pomocy ani telefonu – tutaj też ćwicz bez nich.</li>
+   </ul>
+  </div>
+ </main>
+</section>
+
+<!-- egzamin -->
+<section id="sEx" hidden>
+ <div class="bar"><div class="wrap">
+  <span class="stat" id="cnt">Pytanie 1 z 100</span>
+  <span class="stat note" id="done">Odpowiedzi: 0</span>
+  <div class="prog" aria-hidden="true"><span id="pg"></span></div>
+  <span class="clock" id="clock" role="timer" aria-label="Pozostały czas">200:00</span>
+ </div></div>
+ <main class="wrap">
+  <article class="q" id="q" aria-live="polite"></article>
+  <div class="nav">
+   <button class="btn ghost" id="prev">← Wstecz</button>
+   <button class="btn ghost flag" id="flag" aria-pressed="false">Wróć do tego pytania</button>
+   <span class="sp"></span>
+   <button class="btn ghost" id="gridBtn" aria-expanded="false">Wszystkie pytania</button>
+   <button class="btn" id="next">Dalej →</button>
+  </div>
+  <div class="grid" id="grid" hidden></div>
+  <div class="nav"><span class="sp"></span><button class="btn ghost" id="finishBtn">Zakończ egzamin</button></div>
+  <p class="note">Klawiatura: 1–4 lub A–D wybiera odpowiedź, strzałki ← → zmieniają pytanie.</p>
+ </main>
+</section>
+
+<!-- wynik -->
+<section id="sRes" hidden>
+ <main class="wrap" id="res"></main>
+</section>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
+ <p id="dlgT"></p>
+ <div class="nav" style="margin:0"><button class="btn" id="yes">Tak, zakończ</button><button class="btn ghost" id="no">Wróć do egzaminu</button></div>
+</div></div>
+
+<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>
+<script>
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
+{
+const API = "https://script.google.com/macros/s/AKfycbziHgmqXaI9WCrGYYUY9pBr6fCOTup0ill7312qEH0NkrMRggc13UlJe70_on-HFcu9oA/exec";
+// rysunki sygnałów leżą na stronie quizów; lokalnie i na GitHub Pages – obok
+const IMG = /^licencja\.peron-wiedzy\.workers\.dev$/.test(location.hostname) ? 'https://quiz.peron-wiedzy.workers.dev/quizy-wspolne/rysunki/' : new URL('../../quizy-wspolne/rysunki/', location.href).href;
+const DZ = ['Specyfika i środowisko pracy maszynisty', 'Technologia transportu kolejowego', 'Infrastruktura kolejowa', 'Radiołączność pociągowa',
+  'Pociągi i tabor', 'Zagrożenia w ruchu kolejowym', 'Podstawy fizyki', 'Sygnalizacja kolejowa'];
+const LS = 'egzamin-utk-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isSvg = t => /\.svg$/i.test(t);
+const show = id => ['sIn', 'sEx', 'sRes'].forEach(x => { $(x).hidden = x !== id; });
+async function post(o) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) });
+  return r.json();
+}
+let ex = null, st = null, skew = 0, timer = null;   // ex: dane z serwera; st: odpowiedzi, oznaczenia, bieżące pytanie
+const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || null; } catch (_) { return null; } };
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (_) {} };
+
+/* ---------- start / powrót ---------- */
+const p = new URLSearchParams(location.search), saved = load();
+$('kod').value = p.get('kod') || (saved && saved.code) || '';
+if (saved) { $('imie').value = saved.imie || ''; $('klasa').value = saved.klasa || ''; }
+$('inForm').onsubmit = e => { e.preventDefault(); start(); };
+async function start() {
+  const code = $('kod').value.replace(/\D/g, ''), imie = $('imie').value.trim(), klasa = $('klasa').value.trim();
+  $('inErr').textContent = '';
+  if (!/^\d{5}$/.test(code)) return void ($('inErr').textContent = 'Kod egzaminu ma 5 cyfr.');
+  if (imie.length < 3) return void ($('inErr').textContent = 'Wpisz imię i nazwisko.');
+  $('inBtn').disabled = true; $('inErr').textContent = 'Łączę z egzaminem…';
+  try {
+    const j = await post({ action: 'exam_start', code, imie, klasa });
+    if (!j.ok) {
+      if (j.reason === 'done' && saved && saved.id === j.id && saved.res) { st = saved; ex = saved.q ? { q: saved.q } : null; return result(saved.res); }
+      throw new Error(j.reason === 'none' ? 'Nie ma takiego egzaminu – sprawdź kod.' : j.msg || 'Nie udało się rozpocząć egzaminu.');
+    }
+    ex = j; skew = new Date(j.now).getTime() - Date.now();
+    st = saved && saved.id === j.id ? saved : { id: j.id, code, imie, klasa, a: Array(j.q.length).fill(-1), f: [], cur: 0 };
+    st.q = j.q;   // do przeglądu błędów po egzaminie
+    save(); $('inErr').textContent = ''; begin();
+  } catch (e) { $('inErr').textContent = e.message || 'Brak połączenia – spróbuj ponownie.'; }
+  finally { $('inBtn').disabled = false; }
+}
+// przerwany egzamin w tej przeglądarce: wróć od razu
+if (saved && saved.id && !saved.res && saved.code && saved.imie) start();
+
+/* ---------- egzamin ---------- */
+const N = () => ex.q.length;
+function begin() {
+  show('sEx'); buildGrid(); render(); tick();
+  clearInterval(timer); timer = setInterval(tick, 1000);
+}
+function tick() {
+  const left = Math.max(0, new Date(ex.ends).getTime() - (Date.now() + skew));
+  const m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
+  $('clock').textContent = `${m}:${String(s).padStart(2, '0')}`; $('clock').classList.toggle('low', left < 10 * 60e3);
+  if (!left) { clearInterval(timer); finish(true); }
+}
+function render() {
+  const i = st.cur, q = ex.q[i];
+  $('cnt').textContent = `Pytanie ${i + 1} z ${N()}`;
+  const answered = st.a.filter(x => x >= 0).length;
+  $('done').textContent = `Odpowiedzi: ${answered}`; $('pg').style.width = answered / N() * 100 + '%';
+  $('q').innerHTML = `<div class="dz">Dział ${q.dz}. ${esc(DZ[q.dz - 1] || '')}</div><p class="tx"><b>${i + 1}.</b>${esc(q.q)}</p>` +
+    (q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="Rysunek do pytania ${i + 1}">` : '') +
+    `<div role="radiogroup" aria-label="Odpowiedzi">` + q.a.map((a, k) => `<button class="opt" role="radio" aria-checked="${st.a[i] === k}" data-k="${k}"><span class="l">${'abcd'[k]}</span>` +
+      (isSvg(a) ? `<img src="${IMG + encodeURIComponent(a)}" alt="Rysunek – odpowiedź ${'abcd'[k]}">` : `<span>${esc(a)}</span>`) + `</button>`).join('') + `</div>`;
+  $('prev').disabled = i === 0;
+  $('next').textContent = i === N() - 1 ? 'Podsumowanie' : 'Dalej →';
+  $('flag').setAttribute('aria-pressed', st.f.includes(i));
+  paintGrid();
+}
+$('q').onclick = e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  const k = +b.dataset.k; st.a[st.cur] = st.a[st.cur] === k ? -1 : k;   // ponowne kliknięcie odznacza
+  save(); render();
+};
+const go = i => { st.cur = Math.max(0, Math.min(N() - 1, i)); save(); render(); scrollTo({ top: 0, behavior: 'auto' }); };
+$('prev').onclick = () => go(st.cur - 1);
+$('next').onclick = () => st.cur === N() - 1 ? ask() : go(st.cur + 1);
+$('flag').onclick = () => { const i = st.cur; st.f = st.f.includes(i) ? st.f.filter(x => x !== i) : st.f.concat(i); save(); render(); };
+$('gridBtn').onclick = () => { const on = $('grid').hidden; $('grid').hidden = !on; $('gridBtn').setAttribute('aria-expanded', on); };
+function buildGrid() {
+  let html = '', last = 0;
+  ex.q.forEach((q, i) => {
+    if (q.dz !== last) { if (last) html += '</div>'; html += `<h3>${q.dz}. ${esc(DZ[q.dz - 1] || '')}</h3><div class="nums">`; last = q.dz; }
+    html += `<button class="num" data-i="${i}" aria-label="Pytanie ${i + 1}">${i + 1}</button>`;
+  });
+  $('grid').innerHTML = html + '</div><div class="legend"><span><i style="background:var(--ink)"></i>z odpowiedzią</span><span><i></i>bez odpowiedzi</span><span><i style="background:var(--acc);border-radius:50%"></i>do sprawdzenia</span></div>';
+}
+function paintGrid() {
+  for (const b of $('grid').querySelectorAll('.num')) {
+    const i = +b.dataset.i; b.classList.toggle('ans', st.a[i] >= 0); b.classList.toggle('fl', st.f.includes(i)); b.classList.toggle('cur', i === st.cur);
+  }
+}
+$('grid').onclick = e => { const b = e.target.closest('.num'); if (b) go(+b.dataset.i); };
+document.addEventListener('keydown', e => {
+  if ($('sEx').hidden || $('dlg').classList.contains('on') || e.target.closest('input')) return;
+  const k = '1234'.indexOf(e.key) >= 0 ? +e.key - 1 : 'abcd'.indexOf(e.key.toLowerCase());
+  if (k >= 0 && k < ex.q[st.cur].a.length && !e.ctrlKey && !e.metaKey) { st.a[st.cur] = k; save(); render(); }
+  else if (e.key === 'ArrowRight' && st.cur < N() - 1) go(st.cur + 1);
+  else if (e.key === 'ArrowLeft' && st.cur > 0) go(st.cur - 1);
+});
+
+/* ---------- zakończenie ---------- */
+$('finishBtn').onclick = ask;
+function ask() {
+  const empty = st.a.filter(x => x < 0).length, fl = st.f.length;
+  $('dlgT').textContent = (empty ? `Bez odpowiedzi: ${empty}. ` : 'Wszystkie pytania mają odpowiedź. ') + (fl ? `Oznaczone do sprawdzenia: ${fl}. ` : '') + 'Po zakończeniu nie można już zmienić odpowiedzi. Zakończyć egzamin?';
+  $('dlg').classList.add('on'); $('yes').focus();
+}
+$('no').onclick = () => $('dlg').classList.remove('on');
+$('yes').onclick = () => { $('dlg').classList.remove('on'); finish(false); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').classList.remove('on'); });
+async function finish(auto) {
+  clearInterval(timer);
+  $('finishBtn').disabled = $('next').disabled = true;
+  for (let t = 0; t < 3; t++) {          // trzy próby wysłania (słaby internet)
+    try {
+      const j = await post({ action: 'exam_finish', id: st.id, ans: st.a });
+      if (!j.ok) throw new Error(j.msg || 'Nie udało się zapisać wyniku.');
+      st.res = j; st.auto = auto; save(); return result(j);
+    } catch (e) { if (t === 2) { alert('Nie udało się wysłać odpowiedzi. Sprawdź internet i kliknij „Zakończ egzamin” jeszcze raz – odpowiedzi są zapisane w tej przeglądarce.'); $('finishBtn').disabled = $('next').disabled = false; } }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+function result(r) {
+  show('sRes');
+  const failed = [];
+  if (r.sum < r.need) failed.push(`za mało punktów łącznie (${r.sum} z wymaganych ${r.need})`);
+  r.rows.forEach((x, i) => { if (x.n && !x.ok) failed.push(i === 7 ? `sygnalizacja: ${x.p}/${x.n} – wymagany komplet` : `dział ${i + 1}: ${x.p}/${x.n} – wymagane ${x.min}`); });
+  $('res').innerHTML = `<h1 style="margin-top:28px">Wynik egzaminu${r.name ? ' – ' + esc(r.name) : ''}</h1>
+   ${st && st.auto ? '<p class="note">Czas minął – egzamin zakończył się automatycznie.</p>' : ''}
+   ${r.full ? '' : `<p class="note">Egzamin niepełny: w bazie było ${r.n} pytań zamiast 100, więc progi liczone są proporcjonalnie.</p>`}
+   <div class="verdict ${r.pass ? 'pass' : ''}"><span class="big">${r.pass ? 'ZDANY' : 'NIEZDANY'}</span><p><b>${r.sum} / ${r.n} pkt</b><br>Ocena szkolna (wg % punktów): ${esc(r.grade)}</p></div>
+   ${failed.length ? `<p class="why">Nie spełniony warunek: ${failed.map(esc).join('; ')}.</p>` : ''}
+   <table><thead><tr><th>Dział</th><th>Punkty</th><th>Wymagane</th><th>Spełniony</th></tr></thead><tbody>
+   ${r.rows.map((x, i) => x.n ? `<tr><td>${i + 1}. ${esc(DZ[i])}</td><td class="n">${x.p} / ${x.n}</td><td class="n">${i === 7 ? x.n + ' / ' + x.n : 'min. ' + x.min}</td><td class="${x.ok ? 'y' : 'x'}">${x.ok ? 'tak' : 'nie'}</td></tr>` : '').join('')}
+   <tr><td><b>Razem</b></td><td class="n"><b>${r.sum} / ${r.n}</b></td><td class="n">min. ${r.need}</td><td class="${r.sum >= r.need ? 'y' : 'x'}">${r.sum >= r.need ? 'tak' : 'nie'}</td></tr></tbody></table>
+   <p class="note">Wynik zapisał się u prowadzącego. Skala ocen: 98–100% celujący, 90% bardzo dobry, 75% dobry, 60% dostateczny, 50% dopuszczający.</p>
+   <div id="review"></div>
+   <div class="nav" style="margin-top:20px"><button class="btn ghost" id="newBtn">Nowy egzamin (inny kod)</button></div>`;
+  $('newBtn').onclick = () => { try { localStorage.removeItem(LS); } catch (_) {} location.href = location.pathname; };
+  if (r.key && ex) review(r);
+  else if (r.key) $('review').innerHTML = '<p class="note">Szczegóły odpowiedzi widać tylko w przeglądarce, w której zdawałeś egzamin.</p>';
+  scrollTo({ top: 0 });
+}
+/* przegląd błędów – tylko gdy prowadzący włączył pokazywanie klucza */
+function review(r) {
+  const wrong = ex.q.map((q, i) => i).filter(i => r.your[i] !== r.key[i].c);
+  if (!wrong.length) return void ($('review').innerHTML = '<h2>Bez błędów!</h2>');
+  $('review').innerHTML = `<h2>Błędy i brak odpowiedzi (${wrong.length})</h2>` + wrong.map(i => {
+    const q = ex.q[i], c = r.key[i].c, y = r.your[i], pod = r.key[i].pod;
+    return `<article class="q"><div class="dz">Dział ${q.dz}. ${esc(DZ[q.dz - 1] || '')}</div><p class="tx"><b>${i + 1}.</b>${esc(q.q)}</p>` +
+      (q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="">` : '') +
+      q.a.map((a, k) => `<div class="opt ${k === c ? 'good' : k === y ? 'wrong' : ''}"><span class="l">${'abcd'[k]}</span>${isSvg(a) ? `<img src="${IMG + encodeURIComponent(a)}" alt="">` : `<span>${esc(a)}</span>`}</div>`).join('') +
+      (y < 0 ? '<p class="pod"><b>Brak odpowiedzi.</b></p>' : '') + (pod ? `<p class="pod">${/^wyja[sś]nienie:/i.test(pod) ? esc(pod.replace(/^wyja[sś]nienie:\s*/i, '')) : 'Podstawa: ' + esc(pod)}</p>` : '') + `</article>`;
+  }).join('');
+}
+}
+</script>
+</body>
+</html>
