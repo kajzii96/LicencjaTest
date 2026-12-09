@@ -1,0 +1,3 @@
+# Pliki, których Cloudflare NIE publikuje
+wrangler.jsonc
+.assetsignore

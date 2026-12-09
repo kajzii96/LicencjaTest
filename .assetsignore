@@ -9,3 +9,6 @@ wrangler.jsonc
 *.gs
 *.md
 firebase-rules.json
+# test na licencję ma osobny projekt (folder licencja/); stary plik w katalogu głównym zostaje tylko dla GitHub Pages
+/index.html
+licencja

@@ -1,0 +1,7 @@
+// © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.
+// Test na licencję – osobny projekt Cloudflare (Root directory: licencja).
+{
+  "name": "licencja",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./", "html_handling": "auto-trailing-slash", "not_found_handling": "none" }
+}
