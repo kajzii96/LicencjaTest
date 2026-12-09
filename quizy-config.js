@@ -1,7 +1,7 @@
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Wspólna konfiguracja wszystkich quizów w tym repozytorium.
 // Adres aplikacji internetowej Apps Script z arkusza „Quizy” (kończy się na /exec):
-window.QUIZ_API = "https://script.google.com/macros/s/AKfycbziHgmqXaI9WCrGYYUY9pBr6fCOTup0ill7312qEH0NkrMRggc13UlJe70_on-HFcu9oA/exec";
+window.QUIZ_API = "https://script.google.com/macros/s/AKfycbxuikcSBBMZYv6JUtP8kBpOX1OkOe958iKTqmgvRg5sTDM_Kpa3HwF_BFBbICAim0pgPQ/exec";
 
 // Gra na żywo (rundy wspólne) – Firebase. Te dane są publiczne z założenia; ochronę zapewniają reguły bazy (firebase-rules.json).
 window.FIREBASE_CONFIG = {
