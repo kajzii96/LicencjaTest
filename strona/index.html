@@ -140,7 +140,7 @@
   // na komputerze scena trochę mniejsza, a szyna niżej – sieć trakcyjna nie wchodzi w tekst; na telefonie pasek sceny bez tekstu
   const wide = matchMedia('(min-width: 641px)');
   const sc = await Scena.start(el, { manifest: S.manifest, predkosc: S.predkosc || 1, rysunki: S.rysunki,
-    zoom: () => wide.matches ? (S.zoom || 0.8) : 1, szyna: () => wide.matches ? (S.szyna || 0.9) : null });
+    zoom: () => wide.matches ? (S.zoom || 0.74) : 1, szyna: () => wide.matches ? (S.szyna || 0.84) : null });
   window.scena = sc;   // podgląd dla grafika: scena.nastepna(), scena.pauza(), scena.ustawTryb('stoi')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('pause').hidden = true;
   $('pause').onclick = () => { const p = sc.pauza(); $('pause').setAttribute('aria-pressed', p); $('pause').textContent = p ? '▶' : '❚❚'; $('pause').setAttribute('aria-label', p ? 'Wznów animację' : 'Zatrzymaj animację'); };

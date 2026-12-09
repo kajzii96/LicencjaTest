@@ -89,6 +89,7 @@ Wymagania:
 - Kraina na start jest losowana (`"losowo": true` w manifeście). Kolejność dalej: pola, zima, puszcza, Śląsk nocą, Beskidy, zimowa noc.
 - Zimowa noc: łuk przy pantografie świeci mocniej i rozświetla dach lokomotywy, koniec pierwszego wagonu i teren pod spodem.
 - Wagony nocą: okna świecą w całości, z ciemną poprzecznicą jak w dzień.
+- **Pas zieleni** (tylko w dzień, bez śniegu): co jakiś czas mała roślina (kwiaty, krzak, słonecznik, trawa) albo zagroda z 2–3 zwierzętami jednego gatunku (owce, krowy łaciate lub brązowe, konie, gęsi). Rysuje je silnik.
 - **Semafory SBL** rysuje silnik:
   - stoją przed torem, po prawej stronie jadącego pociągu (bliżej widza) i zasłaniają przejeżdżający skład;
   - biały maszt, szara latarnia z daszkami, komory od góry zielona, czerwona, pomarańczowa, tabliczka z numerem; niższe niż sieć trakcyjna;

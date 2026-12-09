@@ -268,6 +268,53 @@
       <rect x="10" y="0" width="23" height="51" rx="10" fill="#17191b"/><rect x="10" y="2" width="4" height="47" rx="2" fill="#2c3033"/>
       ${lens(11, 'l-g', '#3dff7a')}${lens(26, 'l-r', '#ff3b30')}${lens(41, 'l-o', '#ffae2b')}</svg>`;
   }
+
+  /* ================= pas zieleni przed torem: rośliny i zagrody ze zwierzętami (tylko w dzień) ================= */
+  const PAS_F = 1.5, PAS_Y = 1046;   // pas leży bliżej widza niż tor: szybszy ruch, trochę większa skala
+  const legs = (xs, y, h, c) => xs.map(x => `<rect x="${x}" y="${y}" width="4" height="${h}" rx="1.5" fill="${c}"/>`).join('');
+  const ANIM = {
+    owca: (x, y, f) => `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-14, -6, 6, 13], -12, 12, '#2e2a28')}
+      <g fill="#ddd6c8"><circle cx="-12" cy="-22" r="10"/><circle cx="2" cy="-24" r="11"/><circle cx="13" cy="-21" r="9"/></g>
+      <g fill="#f6f3ec"><circle cx="-10" cy="-25" r="9"/><circle cx="3" cy="-28" r="10"/><circle cx="12" cy="-24" r="8"/><circle cx="-2" cy="-19" r="9"/></g>
+      <ellipse cx="22" cy="-22" rx="6.5" ry="5" fill="#2e2a28" transform="rotate(25 22 -22)"/><ellipse cx="20" cy="-27" rx="3.5" ry="2" fill="#2e2a28"/></g>`,
+    krowa: (x, y, f, brown) => { const b = brown ? '#8a5a3c' : '#f4f2ee', p = brown ? '#6e452c' : '#232323';
+      return `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-30, -22, 18, 26], -22, 22, b === '#f4f2ee' ? '#d9d6d0' : '#6e452c')}
+      <rect x="-36" y="-52" width="66" height="34" rx="12" fill="${b}"/>${brown ? '' : `<path d="M-24 -52 q10 4 6 16 q-10 2 -14 -8 Z M4 -48 q12 -2 14 10 q-6 8 -16 2 Z" fill="${p}"/>`}
+      <rect x="-36" y="-30" width="66" height="10" rx="5" fill="#000" opacity=".08"/><ellipse cx="-8" cy="-18" rx="7" ry="4" fill="#f2b7b5"/>
+      <rect x="24" y="-60" width="18" height="20" rx="7" fill="${b}"/><rect x="36" y="-50" width="10" height="11" rx="4" fill="#e9b7ad"/>
+      <path d="M26 -60 q-4 -6 -1 -9 M38 -60 q4 -6 1 -9" stroke="#e7dcc4" stroke-width="2.5" fill="none"/><circle cx="34" cy="-54" r="1.6" fill="#111"/>
+      <path d="M-36 -46 q-8 6 -6 20" stroke="${p}" stroke-width="2.5" fill="none"/></g>`; },
+    kon: (x, y, f) => `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-28, -20, 16, 24], -30, 30, '#5b3a26')}
+      <rect x="-34" y="-58" width="64" height="30" rx="14" fill="#7a4c2f"/><path d="M22 -54 L36 -82 L48 -78 L40 -50 Z" fill="#7a4c2f"/>
+      <rect x="40" y="-86" width="16" height="12" rx="5" fill="#7a4c2f"/><path d="M24 -56 L34 -84" stroke="#2d1d14" stroke-width="5"/><circle cx="48" cy="-82" r="1.6" fill="#111"/>
+      <path d="M-34 -52 q-12 6 -8 26" stroke="#2d1d14" stroke-width="4" fill="none"/></g>`,
+    ges: (x, y, f) => `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-2, 4], -6, 6, '#e8902a')}
+      <ellipse cx="0" cy="-12" rx="12" ry="8" fill="#f6f5f1"/><path d="M8 -14 Q12 -30 16 -32" stroke="#f6f5f1" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M17 -33 l6 2 l-6 2 Z" fill="#e8902a"/><circle cx="15.5" cy="-33" r="1.1" fill="#111"/><path d="M-12 -14 q-6 -2 -4 4" fill="#dedbd3"/></g>`
+  };
+  function fence(w, y, h) {
+    let o = `<rect x="0" y="${y - h + 6}" width="${w}" height="3" fill="#8b6c4e"/><rect x="0" y="${y - h / 2}" width="${w}" height="3" fill="#8b6c4e"/>`;
+    for (let x = 2; x <= w - 4; x += 38) o += `<rect x="${x}" y="${y - h}" width="5" height="${h + 2}" fill="#7a5c40"/><rect x="${x}" y="${y - h}" width="2" height="${h + 2}" fill="#9a7a5a"/>`;
+    return o;
+  }
+  const PLANTS = [
+    () => { let o = ''; for (let i = 0; i < 7; i++) o += `<path d="M${10 + i * 5} 60 Q${8 + i * 6} ${30 - i % 3 * 6} ${4 + i * 7} ${18 + i % 2 * 8}" stroke="#4f8a34" stroke-width="2.5" fill="none"/>`;
+      return [50, 60, o + ['#ffd23f', '#ff6b6b', '#ffffff', '#b07cff'].map((c, i) => `<circle cx="${8 + i * 11}" cy="${20 + (i % 2) * 8}" r="4.5" fill="${c}"/><circle cx="${8 + i * 11}" cy="${20 + (i % 2) * 8}" r="1.6" fill="#f0a020"/>`).join('')]; },
+    () => [70, 50, `<ellipse cx="35" cy="34" rx="34" ry="18" fill="#4c7f37"/><ellipse cx="28" cy="28" rx="22" ry="14" fill="#69a04a"/><ellipse cx="46" cy="30" rx="16" ry="11" fill="#5d9442"/>`],
+    () => [40, 90, `<rect x="18" y="40" width="4" height="50" fill="#4f8a34"/><path d="M20 70 q-14 -6 -16 -16 q12 2 16 12 M20 60 q14 -6 16 -16 q-12 2 -16 12" fill="#5d9442"/>
+      <circle cx="20" cy="30" r="15" fill="#f5c018"/><circle cx="20" cy="30" r="7" fill="#6b4220"/>`],
+    () => { let o = ''; for (let i = 0; i < 12; i++) o += `<path d="M${6 + i * 4} 50 Q${4 + i * 4} ${24 + (i % 4) * 4} ${10 + i * 4} ${6 + (i % 3) * 6}" stroke="${i % 2 ? '#7aa84e' : '#5c8c3b'}" stroke-width="2" fill="none"/>`; return [56, 50, o]; }
+  ];
+  function pasItem(r) {
+    if (r() < 0.55) { const [w, h, body] = PLANTS[Math.floor(r() * PLANTS.length)](); return { w, h, body }; }
+    const kind = ['owca', 'owca', 'krowa', 'kon', 'ges'][Math.floor(r() * 5)], n = 2 + (r() < 0.45 ? 1 : 0);
+    const step = { owca: 62, krowa: 112, kon: 112, ges: 40 }[kind], w = 40 + n * step, h = kind === 'kon' ? 100 : kind === 'krowa' ? 78 : 56;
+    let body = fence(w, h - 4, kind === 'ges' ? 26 : 40), brown = r() < 0.5;
+    for (let i = 0; i < n; i++) body += ANIM[kind](34 + i * step + (r() - 0.5) * 14, h - 6 + (r() < 0.5 ? 0 : 2), r() < 0.35, brown);
+    body += `<rect x="0" y="${h - 9}" width="${w}" height="3" fill="#7a5c40" opacity=".85"/>`;   // dolna żerdź przed zwierzętami
+    return { w, h, body };
+  }
+
   const SBL_K = 1.15;   // semafor stoi bliżej widza niż pociąg – trochę większy
 
   /* ================= silnik sceny ================= */
@@ -294,9 +341,9 @@
       const los = this.opt.losowo != null ? this.opt.losowo : !!(m && m.losowo);
       if (los) this.ki = Math.floor(Math.random() * this.krainy.length);   // losowa kraina na start
       this.el.classList.add('sc');
-      this.el.innerHTML = '<div class="sc-kr-box"></div><div class="sc-pociag"></div><div class="sc-sbl"></div><div class="sc-front-box"></div><div class="sc-snieg"></div>';
+      this.el.innerHTML = '<div class="sc-kr-box"></div><div class="sc-pociag"></div><div class="sc-sbl"></div><div class="sc-pas"></div><div class="sc-front-box"></div><div class="sc-snieg"></div>';
       this.krBox = this.el.querySelector('.sc-kr-box'); this.frBox = this.el.querySelector('.sc-front-box'); this.trEl = this.el.querySelector('.sc-pociag');
-      this.sblBox = this.el.querySelector('.sc-sbl'); this.snow = this.el.querySelector('.sc-snieg'); this.snow.style.backgroundImage = `url("${SNOW}")`;
+      this.sblBox = this.el.querySelector('.sc-sbl'); this.pasBox = this.el.querySelector('.sc-pas'); this.pas = []; this.nextPas = 0; this.pasR = rnd(Date.now() % 100000); this.snow = this.el.querySelector('.sc-snieg'); this.snow.style.backgroundImage = `url("${SNOW}")`;
       this.measure();
       const k0 = this.krainy[this.ki];
       this.cur = this.buildKraina(k0); this.cur.back.style.opacity = this.cur.front.style.opacity = 1;
@@ -320,7 +367,7 @@
       const sz = typeof this.opt.szyna === 'function' ? this.opt.szyna() : this.opt.szyna;
       this.s = hh / H * z; this.W = this.el.clientWidth; this.oy = sz ? hh * sz - TOR * this.s : 0;
     }
-    resize() { this.measure(); for (const k of [this.cur, this.next]) if (k) this.sizeKraina(k); this.placeTrain(); for (const g of this.sbl) this.placeSbl(g); this.frame(); }
+    resize() { this.measure(); for (const k of [this.cur, this.next]) if (k) this.sizeKraina(k); this.placeTrain(); for (const g of this.sbl) this.placeSbl(g); for (const g of this.pas) this.placePas(g); this.frame(); }
     buildKraina(k) {
       const back = document.createElement('div'), front = document.createElement('div');
       back.className = front.className = 'sc-kr' + (k.noc ? ' noc' : '') + (k.snieg ? ' zima' : ''); back.style.opacity = front.style.opacity = 0;
@@ -382,6 +429,12 @@
       const el = document.createElement('div'); el.className = 'sc-sig-sbl'; el.innerHTML = sblSvg(this.sblNr); this.sblNr += 1 + Math.floor(Math.random() * 2);
       this.sblBox.appendChild(el); const g = { el, x: worldX, red: false }; this.sbl.push(g); this.placeSbl(g);
     }
+    spawnPas(x) {
+      const it = pasItem(this.pasR), el = document.createElement('div'); el.className = 'sc-pas-el';
+      el.innerHTML = `<svg viewBox="0 0 ${it.w} ${it.h}" width="${it.w}" height="${it.h}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">${it.body}</svg>`;
+      this.pasBox.appendChild(el); const g = { el, x, w: it.w, h: it.h }; this.pas.push(g); this.placePas(g);
+    }
+    placePas(g) { const s = this.s * PAS_F; Object.assign(g.el.style, { width: g.w * s + 'px', height: g.h * s + 'px', top: this.oy + (PAS_Y * this.s - g.h * s) + 'px' }); }
     placeSbl(g) { const s = this.s * SBL_K; Object.assign(g.el.style, { width: 60 * s + 'px', height: 260 * s + 'px', top: this.oy + (938 * this.s - 260 * s) + 'px' }); }
     loop(t) {
       if (reduce.matches) return;
@@ -451,6 +504,13 @@
         if (!g.red && this.T - this.lokoLen / 2 >= g.x) { g.red = true; g.el.classList.add('czerwony'); }
         return true;
       });
+      // pas zieleni (tylko w dzień, bez śniegu): rośliny i zagrody, szybciej niż tor
+      const day = !this.el.classList.contains('sc-noc') && !this.el.classList.contains('sc-zima'), pc = this.cam * PAS_F;
+      if (day && this.tryb !== 'stoi') {
+        if (!this.nextPas) this.nextPas = pc + vw * 0.5;
+        while (this.nextPas < pc + vw + 200) { this.spawnPas(this.nextPas); this.nextPas += 700 + this.pasR() * 2000; }
+      } else if (this.nextPas < pc + vw) this.nextPas = pc + vw + 400;
+      this.pas = this.pas.filter(g => { const x = (g.x - pc) * s; if (x < -g.w * s * PAS_F - 20) { g.el.remove(); return false; } g.el.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`; return true; });
       // padający śnieg: znosi go pęd (w lewo) i opada
       if (this.el.classList.contains('sc-zima')) {
         const st = 512 * s, x = -((this.cam * 1.6 * s) % st), y = (this.t * 70 * s) % st;

@@ -58,8 +58,10 @@ h1{font-size:clamp(34px,4.2vw,58px);margin:0 0 14px;text-shadow:0 2px 18px rgb(0
 
 /* scena (scena.js) */
 .sc{overflow:hidden;contain:strict}
-.sc-kr-box,.sc-front-box,.sc-kr,.sc-sbl{position:absolute;inset:0;pointer-events:none}
-.sc-sbl{z-index:2}.sc-front-box{z-index:3}
+.sc-kr-box,.sc-front-box,.sc-kr,.sc-sbl,.sc-pas{position:absolute;inset:0;pointer-events:none}
+.sc-sbl{z-index:2}.sc-pas{z-index:2;transition:opacity 2.5s}.sc-front-box{z-index:3}
+.sc-noc .sc-pas,.sc-zima .sc-pas{opacity:0}
+.sc-pas-el{position:absolute;left:0;will-change:transform}.sc-pas-el svg{display:block;width:100%;height:100%}
 .sc-sig-sbl{position:absolute;left:0;will-change:transform}
 .sc-sig-sbl svg{display:block;width:100%;height:100%}
 .sc-sig-sbl .on{opacity:0;transition:opacity .15s}
