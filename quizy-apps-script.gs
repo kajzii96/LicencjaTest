@@ -565,7 +565,7 @@ function examSheet_() {
   if (!s) {
     s = ss.insertSheet(EXAM_SHEET);
     s.getRange(1, 1, 1, EXAM_COLS.length).setValues([EXAM_COLS]).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
-    s.setFrozenRows(1); s.getRange('B:B').setNumberFormat('@'); s.getRange('E:F').setNumberFormat('dd.MM.yyyy HH:mm');
+    s.setFrozenRows(1); s.getRange('B:B').setNumberFormat('@'); s.getRange('E:F').setNumberFormat('dd.MM.yyyy HH:mm'); s.getRange('K:R').setNumberFormat('@');
     s.setColumnWidth(3, 200); s.setColumnWidth(21, 220); s.hideColumns(EXAM_COLS.length); s.hideColumns(1);
   }
   return s;
@@ -697,6 +697,7 @@ function examFinish_(d) {
     });
     const res = examScore_(per), now = new Date(), late = now.getTime() > new Date(r[EX.ends]).getTime() + 120e3;
     const mins = Math.round((now.getTime() - new Date(r[EX.start]).getTime()) / 60000);
+    es.getRange(row, EX.dz + 1, 1, EXAM_PLAN.length).setNumberFormat('@');   // „6/2” to tekst, nie data
     es.getRange(row, EX.status + 1, 1, EX.wrong - EX.status + 1).setValues([['zakończony', res.sum, data.q.length, res.pass ? 'TAK' : 'NIE']
       .concat(per.map(x => x.n ? x.p + '/' + x.n : '–'), [res.grade, mins + (late ? ' (po czasie)' : ''), wrong.join(', ')])]);
     es.getRange(row, EX.data + 1).setValue(JSON.stringify(data));
@@ -775,9 +776,16 @@ function examList_(d) {
     let data = null; try { data = JSON.parse(r[EX.data]); } catch (_) {}
     const done = r[EX.status] === 'zakończony';
     if (done && data) data.q.forEach(x => { const m = miss[x.id] || (miss[x.id] = { n: 0, bad: 0 }); m.n++; if (x.a !== x.p.indexOf(0)) m.bad++; });
-    people.push({ name: String(r[EX.name]), cls: String(r[EX.cls]), start: new Date(r[EX.start]).toISOString(), status: String(r[EX.status]),
-      sum: done ? Number(r[EX.sum]) : null, n: Number(r[EX.n]) || 0, pass: String(r[EX.pass]) === 'TAK',
-      dz: EXAM_PLAN.map((_, i) => String(r[EX.dz + i] || '')), grade: String(r[EX.grade] || ''), mins: String(r[EX.time] || '') });
+    // punkty w działach liczone z zapisanego losowania (kolumny „Dz.” mogły zostać zamienione przez arkusz na daty)
+    let dz = EXAM_PLAN.map((_, i) => String(r[EX.dz + i] || '')), sum = done ? Number(r[EX.sum]) : null, pass = String(r[EX.pass]) === 'TAK', grade = String(r[EX.grade] || '');
+    if (done && data) {
+      const per = EXAM_PLAN.map(() => ({ n: 0, p: 0 }));
+      data.q.forEach(x => { const q = byId[x.id], k = (q ? q.dz : 1) - 1; per[k].n++; if (x.a === x.p.indexOf(0)) per[k].p++; });
+      const sc = examScore_(per); dz = per.map(x => x.n ? x.p + '/' + x.n : '–'); sum = sc.sum; pass = sc.pass; grade = sc.grade;
+    }
+    const mins = r[EX.time] instanceof Date ? '' : String(r[EX.time] || '');
+    people.push({ id: String(r[EX.id]), name: String(r[EX.name]), cls: String(r[EX.cls]), start: new Date(r[EX.start]).toISOString(), status: String(r[EX.status]),
+      sum, n: Number(r[EX.n]) || 0, pass, dz, grade, mins });
   });
   const hard = Object.keys(miss).filter(id => miss[id].bad > 0).map(id => ({ id, dz: byId[id] ? byId[id].dz : 0, q: byId[id] ? byId[id].q : '(usunięte z bazy)',
     bad: miss[id].bad, n: miss[id].n, ok: byId[id] ? byId[id].ok : '', pod: byId[id] ? byId[id].pod : '' })).sort((a, b) => b.bad / b.n - a.bad / a.n || b.bad - a.bad).slice(0, 15);

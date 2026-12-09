@@ -18,6 +18,11 @@ body{margin:0;font:10pt/1.45 Inter,system-ui,sans-serif;color:#15191c;-webkit-pr
 .tools{position:sticky;top:0;z-index:3;background:#15191c;color:#fff;padding:10px 16px;display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;font-size:14px}
 .tools b{font-family:"Barlow Semi Condensed",Inter,sans-serif;font-size:18px;margin-right:auto}
 .tools label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.tools a{color:#fff}
+.pick{max-width:210mm;margin:16px auto;background:#fff;border-radius:12px;padding:18px 22px;font-size:15px}
+.pick h2{margin-top:0}.pick li{margin:6px 0}.pick a{color:#d9480f;font-weight:600}
+@media print{.pick{display:none}}
+.conf{font:600 8pt Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#c9252c;margin-top:1.5mm}
 .tools input{width:18px;height:18px;accent-color:#d9480f}
 .tools button{font:600 15px Inter,sans-serif;background:#d9480f;color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;min-height:40px}
 .sheet{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:14mm 13mm 16mm;box-shadow:0 2px 14px rgb(0 0 0/.15)}
@@ -47,6 +52,7 @@ th,td{border-bottom:.6pt solid #d3d7da;padding:1.6mm 1.2mm;text-align:left;verti
 th{font-size:7.5pt;color:#4c565d;font-weight:600;border-bottom:1pt solid #15191c}
 thead{display:table-header-group}tr{break-inside:avoid}
 td.n,th.n{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.res{table-layout:auto}.res td{overflow-wrap:anywhere}
 .res td{font-size:8.6pt}
 .res td.nm{font-weight:600}
 .ok{color:#1d7f45;font-weight:700}.no{color:#c9252c;font-weight:700}
@@ -70,29 +76,33 @@ td.n,th.n{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap
 </head>
 <body>
 <div class="tools" id="tools" hidden>
- <b>Protokół egzaminu – podgląd wydruku</b>
- <label><input type="checkbox" id="oCards" checked> karty wyników zdających (strona na osobę)</label>
- <label><input type="checkbox" id="oHard" checked> najtrudniejsze pytania (z kluczem – tylko dla egzaminatora)</label>
+ <b id="toolT">Protokół – podgląd wydruku</b>
+ <span id="toolOpt"></span>
  <button id="print">Drukuj / zapisz PDF</button>
 </div>
 <div class="msg" id="msg">Wczytuję wyniki…</div>
+<div id="pick"></div>
 <div id="doc"></div>
-<footer hidden></footer>
 <script src="../quizy-config.js"></script>
 <script>
-/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.
+ * Dwa rodzaje dokumentów:
+ *  ?kod=…                         protokół zbiorczy grupy – tylko dla egzaminatora
+ *  ?kod=…&tryb=zdajacy[&id=…]     protokół indywidualny – jedna osoba na dokument (bez danych innych zdających)
+ */
 {
 const $ = id => document.getElementById(id), API = window.QUIZ_API || '';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const code = (new URLSearchParams(location.search).get('kod') || '').replace(/\D/g, '');
+const P = new URLSearchParams(location.search), code = (P.get('kod') || '').replace(/\D/g, ''), tryb = P.get('tryb') === 'zdajacy' ? 'zdajacy' : 'grupa', only = P.get('id') || '';
 const dt = (s, t) => new Date(s).toLocaleString('pl-PL', t ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric' });
 const LS = 'protokol-pola';   // nazwa ośrodka, egzaminator, miejsce – zapamiętane na tym komputerze
 let fields = {}; try { fields = JSON.parse(localStorage.getItem(LS)) || {}; } catch (_) {}
 let pin = ''; try { pin = sessionStorage.getItem('quiz_pin_s') || ''; } catch (_) {}
 async function post(o) { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }); return r.json(); }
+const RULES = 'Zasady jak na egzaminie państwowym wg rozporządzenia Ministra Infrastruktury z 29.11.2022 r. (Dz.U. 2022 poz. 2557), § 6–8: co najmniej 75% punktów, co najmniej połowa w każdym z działów 1–7 i komplet z sygnalizacji (dział 8).';
 
 function askPin(err) {
-  $('msg').innerHTML = `<b>Hasło prowadzącego</b><input type="password" id="pw" autocomplete="current-password"><button class="btn" id="pwBtn" style="font:600 15px Inter;background:#d9480f;color:#fff;border:0;border-radius:8px;padding:9px 16px">Pokaż protokół</button><p style="color:#c9252c">${esc(err || '')}</p>`;
+  $('msg').innerHTML = `<b>Hasło prowadzącego</b><input type="password" id="pw" autocomplete="current-password"><button id="pwBtn" style="font:600 15px Inter;background:#d9480f;color:#fff;border:0;border-radius:8px;padding:9px 16px">Pokaż protokół</button><p style="color:#c9252c">${esc(err || '')}</p>`;
   $('pw').focus(); $('pw').onkeydown = e => { if (e.key === 'Enter') $('pwBtn').click(); };
   $('pwBtn').onclick = () => { pin = $('pw').value; try { sessionStorage.setItem('quiz_pin_s', pin); } catch (_) {} load(); };
 }
@@ -102,76 +112,95 @@ async function load() {
   $('msg').textContent = 'Wczytuję wyniki…';
   try {
     const j = await post({ action: 'exam_list', pin, code });
-    if (j.reason === 'pin' || j.reason === 'auth' || (j.ok === false && /has/i.test(j.msg || ''))) return askPin('Nieprawidłowe hasło.');
+    if (j.ok === false && /has/i.test(j.msg || '')) return askPin('Nieprawidłowe hasło.');
     if (!j.ok) throw new Error(j.reason === 'none' ? 'Nie ma egzaminu o tym kodzie.' : j.msg || 'Nie udało się wczytać wyników.');
-    render(j);
+    tryb === 'grupa' ? group(j) : persons(j);
   } catch (e) { $('msg').textContent = e.message || 'Brak połączenia z arkuszem.'; }
 }
-
-const head = (j, title, sub) => `<div class="hd"><div><div class="lamp"><i></i><i></i><i></i></div><h1>${title}</h1><div class="sub">${sub}</div></div>
+const head = (j, title, sub, conf) => `<div class="hd"><div><div class="lamp"><i></i><i></i><i></i></div><h1>${title}</h1><div class="sub">${sub}</div>${conf ? `<div class="conf">${conf}</div>` : ''}</div>
   <div class="code"><span>Kod egzaminu</span><b>${esc(j.code)}</b></div></div>`;
-function render(j) {
+const fieldsHtml = () => `<div><span>Ośrodek / szkoła</span><div contenteditable data-f="osrodek" data-ph="kliknij, aby wpisać">${esc(fields.osrodek || '')}</div></div>
+  <div><span>Egzaminator / prowadzący</span><div contenteditable data-f="egz" data-ph="kliknij, aby wpisać">${esc(fields.egz || '')}</div></div>
+  <div><span>Miejsce</span><div contenteditable data-f="miejsce" data-ph="kliknij, aby wpisać">${esc(fields.miejsce || '')}</div></div>`;
+function bindFields() {
+  for (const el of document.querySelectorAll('[data-f]')) el.oninput = () => {
+    fields[el.dataset.f] = el.textContent.trim(); try { localStorage.setItem(LS, JSON.stringify(fields)); } catch (_) {}
+    for (const o of document.querySelectorAll(`[data-f="${el.dataset.f}"]`)) if (o !== el) o.textContent = fields[el.dataset.f] || '';
+  };
+}
+const parse = x => { const m = /^(\d+)\/(\d+)$/.exec(x || ''); return m ? { p: +m[1], n: +m[2] } : null; };
+const isBad = (x, i) => { const v = parse(x); return v && (i === 7 ? v.p < v.n : v.p < Math.ceil(v.n / 2)); };
+const show = html => { $('doc').innerHTML = html; $('msg').hidden = true; $('tools').hidden = false; bindFields(); };
+
+/* ---------- protokół zbiorczy (egzaminator) ---------- */
+function group(j) {
   const done = j.people.filter(p => p.status === 'zakończony'), pass = done.filter(p => p.pass);
   const N = done.length ? done[0].n : 0, avg = done.length ? done.reduce((s, p) => s + p.sum / p.n, 0) / done.length * 100 : 0;
-  // średni wynik w działach: z kolumn „p/n”
-  const dz = j.dzNames.map((name, i) => {
-    let p = 0, n = 0; done.forEach(x => { const m = /^(\d+)\/(\d+)$/.exec(x.dz[i]); if (m) { p += +m[1]; n += +m[2]; } });
-    return { name, i, pct: n ? Math.round(p / n * 100) : null };
-  });
-  const rules = 'Próbny egzamin wg rozporządzenia Ministra Infrastruktury z 29.11.2022 r. (Dz.U. 2022 poz. 2557), § 6–8: zalicza co najmniej 75% punktów, co najmniej połowa w każdym z działów 1–7 i komplet z sygnalizacji (dział 8).' +
-    (N && N !== 100 ? ` Egzamin niepełny (${N} pytań) – progi liczone proporcjonalnie.` : '');
-  let html = `<section class="sheet page">${head(j, 'Protokół egzaminu próbnego', 'na licencję maszynisty – egzamin teoretyczny UTK')}
-   <div class="meta">
-    <div><span>Ośrodek / szkoła</span><div contenteditable data-f="osrodek" data-ph="kliknij, aby wpisać">${esc(fields.osrodek || '')}</div></div>
-    <div><span>Egzaminator / prowadzący</span><div contenteditable data-f="egz" data-ph="kliknij, aby wpisać">${esc(fields.egz || '')}</div></div>
-    <div><span>Miejsce</span><div contenteditable data-f="miejsce" data-ph="kliknij, aby wpisać">${esc(fields.miejsce || '')}</div></div>
-    <div><span>Grupa / opis</span><div>${esc(j.label || '—')}</div></div>
-    <div><span>Data egzaminu</span><div>${dt(j.created)}</div></div>
-    <div><span>Pytań na zdającego</span><div>${N || '—'} · 200 minut</div></div>
-   </div>
+  const dz = j.dzNames.map((name, i) => { let p = 0, n = 0; done.forEach(x => { const v = parse(x.dz[i]); if (v) { p += v.p; n += v.n; } }); return { name, i, pct: n ? Math.round(p / n * 100) : null }; });
+  let html = `<section class="sheet page">${head(j, 'Protokół zbiorczy egzaminu próbnego', 'na licencję maszynisty – egzamin teoretyczny UTK', 'Tylko dla egzaminatora – zawiera wyniki wszystkich zdających')}
+   <div class="meta">${fieldsHtml()}
+    <div><span>Grupa / opis</span><div>${esc(j.label || '—')}</div></div><div><span>Data egzaminu</span><div>${dt(j.created)}</div></div><div><span>Pytań na zdającego</span><div>${N || '—'} · 200 minut</div></div></div>
    <div class="sum"><div><b>${j.people.length}</b><span>przystąpiło</span></div><div><b>${done.length}</b><span>ukończyło</span></div>
     <div><b>${pass.length}</b><span>zdało${done.length ? ` (${Math.round(pass.length / done.length * 100)}%)` : ''}</span></div><div><b>${Math.round(avg)}%</b><span>średni wynik</span></div></div>
    <h2>Wyniki zdających</h2>
-   <table class="res"><thead><tr><th>Lp.</th><th>Imię i nazwisko</th><th>Klasa</th><th class="n">Wynik</th>${j.dzNames.map((_, i) => `<th class="n">Dz.&nbsp;${i + 1}</th>`).join('')}<th class="n">Czas</th><th>Wynik egz.</th><th>Ocena</th></tr></thead><tbody>
+   <table class="res"><thead><tr><th>Lp.</th><th>Imię i nazwisko</th><th>Klasa</th><th class="n">Wynik</th>${j.dzNames.map((_, i) => `<th class="n">Dz.&nbsp;${i + 1}</th>`).join('')}<th class="n">Czas</th><th>Wynik egz.</th></tr></thead><tbody>
    ${j.people.map((p, k) => `<tr><td>${k + 1}.</td><td class="nm">${esc(p.name)}</td><td>${esc(p.cls)}</td>
-     <td class="n">${p.sum == null ? '—' : `<b>${p.sum}</b>/${p.n}`}</td>${p.dz.map((x, i) => `<td class="n${isBad(x, i) ? ' dzbad' : ''}">${esc(x || '—')}</td>`).join('')}
-     <td class="n">${esc(p.mins || '—')}</td><td>${p.sum == null ? '<span class="dzbad">nie ukończył</span>' : p.pass ? '<span class="ok">ZDANY</span>' : '<span class="no">NIEZDANY</span>'}</td><td>${esc((p.grade || '').replace(/ \(\d\)$/, ''))}</td></tr>`).join('')}
+     <td class="n">${p.sum == null ? '—' : `<b>${p.sum}</b>/${p.n}`}</td>${p.dz.map((x, i) => `<td class="n${isBad(x, i) ? ' dzbad' : ''}">${esc(parse(x) ? x : '—')}</td>`).join('')}
+     <td class="n">${esc(p.mins || '—')}</td><td>${p.sum == null ? '<span class="dzbad">nie ukończył</span>' : p.pass ? '<span class="ok">ZDANY</span>' : '<span class="no">NIEZDANY</span>'}</td></tr>`).join('')}
    </tbody></table>
-   <p class="foot">Na czerwono – dział poniżej wymaganego minimum. Czas w minutach. ${esc(rules)} Egzamin próbny – nie jest egzaminem państwowym ani dokumentem uprawniającym. Wygenerowano ${dt(new Date(), 1)}.</p>
+   <p class="foot">Na czerwono – dział poniżej wymaganego minimum. Czas w minutach. ${esc(RULES)}${N && N !== 100 ? ` Egzamin niepełny (${N} pytań) – progi liczone proporcjonalnie.` : ''} Egzamin próbny – nie jest egzaminem państwowym ani dokumentem uprawniającym. Wygenerowano ${dt(new Date(), 1)}.</p>
    <h2>Średni wynik w działach</h2>
    <table class="bars"><tbody>${dz.map(d => `<tr><td style="width:62%">${d.i + 1}. ${esc(d.name)}</td><td style="width:26%">${d.pct == null ? '' : `<div class="bar${d.pct < (d.i === 7 ? 100 : 50) ? ' low' : ''}"><i style="width:${d.pct}%"></i></div>`}</td><td class="n">${d.pct == null ? '—' : d.pct + '%'}</td></tr>`).join('')}</tbody></table>
-   <div class="sign"><div>data i podpis egzaminatora</div><div>pieczęć ośrodka / szkoły</div></div>
-  </section>`;
-  if (j.hard.length) html += `<section class="sheet page" id="pHard">${head(j, 'Najtrudniejsze pytania', 'egzamin próbny UTK – materiał dla egzaminatora, nie przekazywać zdającym')}
+   <div class="sign"><div>data i podpis egzaminatora</div><div>pieczęć ośrodka / szkoły</div></div></section>`;
+  if (j.hard.length) html += `<section class="sheet page" id="pHard">${head(j, 'Najtrudniejsze pytania', 'egzamin próbny UTK', 'Materiał dla egzaminatora – nie przekazywać zdającym')}
    <table class="hardq"><thead><tr><th>Pytanie</th><th class="n">Dział</th><th class="n">Źle</th><th>Poprawna odpowiedź i podstawa</th></tr></thead><tbody>
    ${j.hard.map(h => `<tr><td><b>${esc(h.id)}</b> ${esc(h.q)}</td><td class="n">${h.dz}</td><td class="n"><b>${h.bad}</b>/${h.n}</td><td>${esc(h.ok)}${h.pod ? `<br><span style="color:#4c565d">${esc(h.pod)}</span>` : ''}</td></tr>`).join('')}
    </tbody></table></section>`;
-  done.forEach(p => { html += card(j, p); });
-  $('doc').innerHTML = html; $('msg').hidden = true; $('tools').hidden = false;
-  document.title = `Protokół egzaminu ${j.code}${j.label ? ' – ' + j.label : ''}`;
-  for (const el of document.querySelectorAll('[data-f]')) el.oninput = () => {
-    fields[el.dataset.f] = el.textContent.trim(); try { localStorage.setItem(LS, JSON.stringify(fields)); } catch (_) {}
-    for (const o of document.querySelectorAll(`[data-copy="${el.dataset.f}"]`)) o.textContent = fields[el.dataset.f] || '';
-  };
-  const opt = () => { for (const c of document.querySelectorAll('.cardpage')) c.hidden = !$('oCards').checked; if ($('pHard')) $('pHard').hidden = !$('oHard').checked; };
-  $('oCards').onchange = $('oHard').onchange = opt; opt();
+  $('toolT').textContent = 'Protokół zbiorczy – dla egzaminatora';
+  $('toolOpt').innerHTML = (j.hard.length ? '<label><input type="checkbox" id="oHard" checked> strona z najtrudniejszymi pytaniami</label> ' : '') + `<a href="?kod=${esc(j.code)}&tryb=zdajacy">Protokoły dla zdających →</a>`;
+  show(html);
+  if ($('oHard')) $('oHard').onchange = () => { $('pHard').hidden = !$('oHard').checked; };
+  document.title = `Protokół zbiorczy ${j.code}${j.label ? ' – ' + j.label : ''}`;
 }
-function isBad(x, i) { const m = /^(\d+)\/(\d+)$/.exec(x || ''); return m && (i === 7 ? +m[1] < +m[2] : +m[1] < Math.ceil(+m[2] / 2)); }
+
+/* ---------- protokoły indywidualne: jedna osoba na dokument ---------- */
+function persons(j) {
+  const done = j.people.filter(p => p.status === 'zakończony');
+  if (only) {
+    const p = done.find(x => x.id === only);
+    if (!p) return void ($('msg').textContent = 'Nie ma takiego zdającego albo nie zakończył egzaminu.');
+    $('toolT').textContent = 'Protokół zdającego: ' + p.name;
+    $('toolOpt').innerHTML = `<a href="?kod=${esc(j.code)}&tryb=zdajacy">← lista zdających</a>`;
+    show(card(j, p));
+    document.title = `Protokół egzaminu próbnego – ${p.name} – ${j.code}`;   // nazwa pliku PDF
+    return;
+  }
+  // lista: każdy zdający osobno (do wysłania mailem), albo wszystkie naraz – każdy na osobnej kartce (do druku)
+  $('pick').innerHTML = `<div class="pick"><h2>Protokoły dla zdających – egzamin ${esc(j.code)}${j.label ? ' · ' + esc(j.label) : ''}</h2>
+    <p>Każdy protokół zawiera tylko imię i nazwisko oraz wyniki jednej osoby. Otwórz protokół zdającego i zapisz go jako PDF albo wydrukuj wszystkie naraz – każdy na osobnej kartce.</p>
+    <ol>${done.map(p => `<li><a href="?kod=${esc(j.code)}&tryb=zdajacy&id=${encodeURIComponent(p.id)}" target="_blank" rel="opener">${esc(p.name)}</a>${p.cls ? ' · ' + esc(p.cls) : ''} – ${p.sum}/${p.n}, ${p.pass ? 'zdany' : 'niezdany'}</li>`).join('') || '<li>Nikt jeszcze nie zakończył egzaminu.</li>'}</ol>
+    ${j.people.length > done.length ? `<p style="color:#4c565d">W trakcie albo bez zakończenia: ${j.people.length - done.length}.</p>` : ''}</div>`;
+  $('toolT').textContent = 'Protokoły zdających – wszystkie (osobne kartki)';
+  $('toolOpt').innerHTML = `<a href="?kod=${esc(j.code)}">← protokół zbiorczy</a>`;
+  show(done.map(p => card(j, p)).join(''));
+  document.title = `Protokoły zdających ${j.code}`;
+}
 function card(j, p) {
-  const rows = p.dz.map((x, i) => { const m = /^(\d+)\/(\d+)$/.exec(x); if (!m) return null; const n = +m[2], min = i === 7 ? n : Math.ceil(n / 2); return { i, p: +m[1], n, min, ok: +m[1] >= min }; }).filter(Boolean);
-  const need = Math.ceil(p.n * .75), fail = [];
+  const rows = p.dz.map((x, i) => { const v = parse(x); if (!v) return null; const min = i === 7 ? v.n : Math.ceil(v.n / 2); return { i, p: v.p, n: v.n, min, ok: v.p >= min }; }).filter(Boolean);
+  const need = Math.ceil(p.n * 0.75), fail = [];
   if (p.sum < need) fail.push(`za mało punktów łącznie (${p.sum} z wymaganych ${need})`);
   rows.forEach(r => { if (!r.ok) fail.push(r.i === 7 ? `sygnalizacja ${r.p}/${r.n} – wymagany komplet` : `dział ${r.i + 1}: ${r.p}/${r.n} – wymagane ${r.min}`); });
-  return `<section class="sheet page cardpage">${head(j, 'Karta wyniku', 'próbny egzamin teoretyczny na licencję maszynisty')}
-   <div class="meta"><div><span>Zdający</span><div style="font-weight:700;font-size:12pt">${esc(p.name)}</div></div><div><span>Klasa / grupa</span><div>${esc(p.cls || '—')}</div></div><div><span>Data i godzina rozpoczęcia</span><div>${dt(p.start, 1)}</div></div>
-    <div><span>Ośrodek / szkoła</span><div data-copy="osrodek">${esc(fields.osrodek || '')}</div></div><div><span>Egzaminator</span><div data-copy="egz">${esc(fields.egz || '')}</div></div><div><span>Czas pisania</span><div>${esc(p.mins || '—')} min</div></div></div>
-   <div class="verdict ${p.pass ? 'pass' : ''}"><span class="big">${p.pass ? 'ZDANY' : 'NIEZDANY'}</span><p><b>${p.sum} / ${p.n} pkt (${Math.round(p.sum / p.n * 100)}%)</b><br>Ocena szkolna (wg % punktów): ${esc(p.grade)}</p></div>
+  return `<section class="sheet page">${head(j, 'Protokół egzaminu próbnego', 'na licencję maszynisty – egzamin teoretyczny UTK')}
+   <div class="meta">${fieldsHtml()}
+    <div><span>Zdający</span><div style="font-weight:700;font-size:12pt">${esc(p.name)}</div></div><div><span>Klasa / grupa</span><div>${esc(p.cls || '—')}</div></div><div><span>Rozpoczęcie</span><div>${dt(p.start, 1)}</div></div>
+    <div><span>Liczba pytań</span><div>${p.n} · limit 200 minut</div></div><div><span>Czas pisania</span><div>${esc(p.mins || '—')} min</div></div><div></div></div>
+   <div class="verdict ${p.pass ? 'pass' : ''}"><span class="big">${p.pass ? 'ZDANY' : 'NIEZDANY'}</span><p><b>${p.sum} / ${p.n} pkt (${Math.round(p.sum / p.n * 100)}%)</b></p></div>
    ${fail.length ? `<p class="why">Niespełniony warunek: ${esc(fail.join('; '))}.</p>` : ''}
    <table class="card"><thead><tr><th>Dział</th><th class="n">Punkty</th><th class="n">Wymagane</th><th class="n">Spełniony</th></tr></thead><tbody>
    ${rows.map(r => `<tr><td>${r.i + 1}. ${esc(j.dzNames[r.i])}</td><td class="n">${r.p} / ${r.n}</td><td class="n">${r.i === 7 ? 'komplet' : 'min. ' + r.min}</td><td class="n ${r.ok ? 'ok' : 'no'}">${r.ok ? 'tak' : 'nie'}</td></tr>`).join('')}
    <tr><td><b>Razem</b></td><td class="n"><b>${p.sum} / ${p.n}</b></td><td class="n">min. ${need}</td><td class="n ${p.sum >= need ? 'ok' : 'no'}">${p.sum >= need ? 'tak' : 'nie'}</td></tr></tbody></table>
-   <p class="note">Zasady jak na egzaminie państwowym (Dz.U. 2022 poz. 2557, § 6–8)${p.n !== 100 ? `; egzamin niepełny – ${p.n} pytań, progi proporcjonalne` : ''}. Egzamin próbny – nie jest dokumentem uprawniającym.</p>
-   <div class="sign"><div>podpis egzaminatora</div><div>podpis zdającego</div></div></section>`;
+   <p class="note">${esc(RULES)}${p.n !== 100 ? ` Egzamin niepełny – ${p.n} pytań, progi proporcjonalne.` : ''} Egzamin próbny – nie jest egzaminem państwowym ani dokumentem uprawniającym.</p>
+   <div class="sign"><div>data i podpis egzaminatora</div><div>podpis zdającego</div></div></section>`;
 }
 $('print').onclick = () => print();
 load();
