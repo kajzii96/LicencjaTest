@@ -21,6 +21,12 @@ body{margin:0;font:10pt/1.45 Inter,system-ui,sans-serif;color:#15191c;-webkit-pr
 .tools a{color:#fff}
 .pick{max-width:210mm;margin:16px auto;background:#fff;border-radius:12px;padding:18px 22px;font-size:15px}
 .pick h2{margin-top:0}.pick li{margin:6px 0}.pick a{color:#d9480f;font-weight:600}
+.pick input[type=checkbox]{width:18px;height:18px;accent-color:#d9480f;vertical-align:-3px}
+.pick button{font:600 14px Inter,sans-serif;border-radius:8px;padding:8px 12px;cursor:pointer;border:1px solid #c8cdd0;background:#fff}
+.pick .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pick .b1,.pick .b2{min-height:44px;padding:10px 16px;font-size:15px}.pick .b1{background:#d9480f;color:#fff;border:0}.pick .b2{background:#15191c;color:#fff;border:0}
+.pick button:disabled{opacity:.5;cursor:default}#pdfMsg{color:#4c565d}
+.tools #dl1{background:#fff;color:#15191c}
 @media print{.pick{display:none}}
 .conf{font:600 8pt Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#c9252c;margin-top:1.5mm}
 .tools input{width:18px;height:18px;accent-color:#d9480f}
@@ -84,6 +90,8 @@ table.res{table-layout:auto}.res td{overflow-wrap:anywhere}
 <div id="pick"></div>
 <div id="doc"></div>
 <script src="../quizy-config.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="protokol-pdf.js"></script>
 <script>
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.
  * Dwa rodzaje dokumentów:
@@ -170,27 +178,61 @@ function persons(j) {
     const p = done.find(x => x.id === only);
     if (!p) return void ($('msg').textContent = 'Nie ma takiego zdającego albo nie zakończył egzaminu.');
     $('toolT').textContent = 'Protokół zdającego: ' + p.name;
-    $('toolOpt').innerHTML = `<a href="?kod=${esc(j.code)}&tryb=zdajacy">← lista zdających</a>`;
+    $('toolOpt').innerHTML = `<a href="?kod=${esc(j.code)}&tryb=zdajacy">← lista zdających</a> <button id="dl1">Pobierz plik PDF</button>`;
     show(card(j, p));
+    $('dl1').onclick = () => ProtokolPDF.jeden(pdfData(j, p));
     document.title = `Protokół egzaminu próbnego – ${p.name} – ${j.code}`;   // nazwa pliku PDF
     return;
   }
-  // lista: każdy zdający osobno (do wysłania mailem), albo wszystkie naraz – każdy na osobnej kartce (do druku)
+  // lista z zaznaczaniem: jeden plik z wieloma stronami (druk albo PDF) albo osobne PDF-y w ZIP-ie
   $('pick').innerHTML = `<div class="pick"><h2>Protokoły dla zdających – egzamin ${esc(j.code)}${j.label ? ' · ' + esc(j.label) : ''}</h2>
-    <p>Każdy protokół zawiera tylko imię i nazwisko oraz wyniki jednej osoby. Otwórz protokół zdającego i zapisz go jako PDF albo wydrukuj wszystkie naraz – każdy na osobnej kartce.</p>
-    <ol>${done.map(p => `<li><a href="?kod=${esc(j.code)}&tryb=zdajacy&id=${encodeURIComponent(p.id)}" target="_blank" rel="opener">${esc(p.name)}</a>${p.cls ? ' · ' + esc(p.cls) : ''} – ${p.sum}/${p.n}, ${p.pass ? 'zdany' : 'niezdany'}</li>`).join('') || '<li>Nikt jeszcze nie zakończył egzaminu.</li>'}</ol>
-    ${j.people.length > done.length ? `<p style="color:#4c565d">W trakcie albo bez zakończenia: ${j.people.length - done.length}.</p>` : ''}</div>`;
-  $('toolT').textContent = 'Protokoły zdających – wszystkie (osobne kartki)';
+    <p>Każdy protokół zawiera tylko imię i nazwisko oraz wyniki jednej osoby. Zaznacz osoby i wybierz, co przygotować. Nazwę ośrodka, egzaminatora i miejsce wpisz na pierwszej kartce poniżej – trafią do wszystkich protokołów.</p>
+    <p class="sel"><button type="button" id="all">Zaznacz wszystkich</button> <button type="button" id="none">Odznacz</button> <span id="cnt"></span></p>
+    <ol class="plist">${done.map(p => `<li><label><input type="checkbox" value="${esc(p.id)}" checked> <b>${esc(p.name)}</b>${p.cls ? ' · ' + esc(p.cls) : ''} – ${p.sum}/${p.n}, ${p.pass ? 'zdany' : 'niezdany'}</label>
+      · <a href="?kod=${esc(j.code)}&tryb=zdajacy&id=${encodeURIComponent(p.id)}" target="_blank" rel="opener">otwórz</a></li>`).join('') || '<li>Nikt jeszcze nie zakończył egzaminu.</li>'}</ol>
+    ${j.people.length > done.length ? `<p style="color:#4c565d">W trakcie albo bez zakończenia: ${j.people.length - done.length}.</p>` : ''}
+    <div class="acts"><button class="b1" id="bPrint">Drukuj zaznaczonych</button><button class="b1" id="bOne">Pobierz jeden PDF (strona na osobę)</button><button class="b2" id="bZip">Pobierz osobne PDF-y (ZIP)</button><span id="pdfMsg"></span></div>
+    <p style="color:#4c565d;font-size:13px">„Drukuj” otwiera okno drukowania (tekst w PDF zostaje tekstem). „Pobierz” od razu zapisuje gotowe pliki – osobne PDF-y nadają się do wysłania każdemu zdającemu mailem.</p></div>`;
+  $('toolT').textContent = 'Protokoły zdających';
   $('toolOpt').innerHTML = `<a href="?kod=${esc(j.code)}">← protokół zbiorczy</a>`;
   show(done.map(p => card(j, p)).join(''));
   document.title = `Protokoły zdających ${j.code}`;
+  const boxes = () => [...document.querySelectorAll('.plist input')];
+  const chosen = () => { const ids = new Set(boxes().filter(b => b.checked).map(b => b.value)); return done.filter(p => ids.has(p.id)); };
+  const sync = () => {
+    const ids = new Set(chosen().map(p => p.id));
+    for (const sec of document.querySelectorAll('#doc .page')) sec.hidden = !ids.has(sec.dataset.id);
+    $('cnt').textContent = `zaznaczono: ${ids.size} z ${done.length}`;
+    for (const b of ['bPrint', 'bOne', 'bZip']) $(b).disabled = !ids.size;
+  };
+  for (const b of boxes()) b.onchange = sync;
+  $('all').onclick = () => { boxes().forEach(b => { b.checked = true; }); sync(); };
+  $('none').onclick = () => { boxes().forEach(b => { b.checked = false; }); sync(); };
+  $('bPrint').onclick = () => print();
+  const run = async (fn) => {
+    const btns = ['bPrint', 'bOne', 'bZip'].map($); btns.forEach(b => { b.disabled = true; }); $('pdfMsg').textContent = 'Przygotowuję…';
+    try { await fn(); $('pdfMsg').textContent = 'Gotowe – plik w pobranych.'; }
+    catch (e) { $('pdfMsg').textContent = 'Nie udało się: ' + (e.message || e); }
+    finally { btns.forEach(b => { b.disabled = false; }); }
+  };
+  $('bOne').onclick = () => run(() => ProtokolPDF.wspolny(chosen().map(p => pdfData(j, p)), j.code));
+  $('bZip').onclick = () => run(() => ProtokolPDF.zip(chosen().map(p => pdfData(j, p)), j.code, (i, n) => { $('pdfMsg').textContent = `PDF ${i} z ${n}…`; }));
+  sync();
 }
-function card(j, p) {
+function calc(p) {
   const rows = p.dz.map((x, i) => { const v = parse(x); if (!v) return null; const min = i === 7 ? v.n : Math.ceil(v.n / 2); return { i, p: v.p, n: v.n, min, ok: v.p >= min }; }).filter(Boolean);
   const need = Math.ceil(p.n * 0.75), fail = [];
   if (p.sum < need) fail.push(`za mało punktów łącznie (${p.sum} z wymaganych ${need})`);
   rows.forEach(r => { if (!r.ok) fail.push(r.i === 7 ? `sygnalizacja ${r.p}/${r.n} – wymagany komplet` : `dział ${r.i + 1}: ${r.p}/${r.n} – wymagane ${r.min}`); });
-  return `<section class="sheet page">${head(j, 'Protokół egzaminu próbnego', 'na licencję maszynisty – egzamin teoretyczny UTK')}
+  return { rows, need, fail };
+}
+// dane do pliku PDF (rysowanego bez okna drukowania)
+const pdfData = (j, p) => Object.assign({ code: j.code, osrodek: fields.osrodek || '', egz: fields.egz || '', miejsce: fields.miejsce || '', name: p.name, cls: p.cls || '—',
+  start: dt(p.start, 1), n: p.n, mins: p.mins, sum: p.sum, pass: p.pass, dzNames: j.dzNames, generated: 'Wygenerowano ' + dt(new Date(), 1),
+  rules: RULES + (p.n !== 100 ? ` Egzamin niepełny – ${p.n} pytań, progi proporcjonalne.` : '') + ' Egzamin próbny – nie jest egzaminem państwowym ani dokumentem uprawniającym.' }, calc(p));
+function card(j, p) {
+  const { rows, need, fail } = calc(p);
+  return `<section class="sheet page" data-id="${esc(p.id)}">${head(j, 'Protokół egzaminu próbnego', 'na licencję maszynisty – egzamin teoretyczny UTK')}
    <div class="meta">${fieldsHtml()}
     <div><span>Zdający</span><div style="font-weight:700;font-size:12pt">${esc(p.name)}</div></div><div><span>Klasa / grupa</span><div>${esc(p.cls || '—')}</div></div><div><span>Rozpoczęcie</span><div>${dt(p.start, 1)}</div></div>
     <div><span>Liczba pytań</span><div>${p.n} · limit 200 minut</div></div><div><span>Czas pisania</span><div>${esc(p.mins || '—')} min</div></div><div></div></div>
