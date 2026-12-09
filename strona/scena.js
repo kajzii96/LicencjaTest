@@ -270,50 +270,39 @@
   }
 
   /* ================= pas zieleni przed torem: rośliny i zagrody ze zwierzętami (tylko w dzień) ================= */
-  const PAS_F = 1.5, PAS_Y = 1046;   // pas leży bliżej widza niż tor: szybszy ruch, trochę większa skala
-  const legs = (xs, y, h, c) => xs.map(x => `<rect x="${x}" y="${y}" width="4" height="${h}" rx="1.5" fill="${c}"/>`).join('');
-  const ANIM = {
-    owca: (x, y, f) => `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-14, -6, 6, 13], -12, 12, '#2e2a28')}
-      <g fill="#ddd6c8"><circle cx="-12" cy="-22" r="10"/><circle cx="2" cy="-24" r="11"/><circle cx="13" cy="-21" r="9"/></g>
-      <g fill="#f6f3ec"><circle cx="-10" cy="-25" r="9"/><circle cx="3" cy="-28" r="10"/><circle cx="12" cy="-24" r="8"/><circle cx="-2" cy="-19" r="9"/></g>
-      <ellipse cx="22" cy="-22" rx="6.5" ry="5" fill="#2e2a28" transform="rotate(25 22 -22)"/><ellipse cx="20" cy="-27" rx="3.5" ry="2" fill="#2e2a28"/></g>`,
-    krowa: (x, y, f, brown) => { const b = brown ? '#8a5a3c' : '#f4f2ee', p = brown ? '#6e452c' : '#232323';
-      return `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-30, -22, 18, 26], -22, 22, b === '#f4f2ee' ? '#d9d6d0' : '#6e452c')}
-      <rect x="-36" y="-52" width="66" height="34" rx="12" fill="${b}"/>${brown ? '' : `<path d="M-24 -52 q10 4 6 16 q-10 2 -14 -8 Z M4 -48 q12 -2 14 10 q-6 8 -16 2 Z" fill="${p}"/>`}
-      <rect x="-36" y="-30" width="66" height="10" rx="5" fill="#000" opacity=".08"/><ellipse cx="-8" cy="-18" rx="7" ry="4" fill="#f2b7b5"/>
-      <rect x="24" y="-60" width="18" height="20" rx="7" fill="${b}"/><rect x="36" y="-50" width="10" height="11" rx="4" fill="#e9b7ad"/>
-      <path d="M26 -60 q-4 -6 -1 -9 M38 -60 q4 -6 1 -9" stroke="#e7dcc4" stroke-width="2.5" fill="none"/><circle cx="34" cy="-54" r="1.6" fill="#111"/>
-      <path d="M-36 -46 q-8 6 -6 20" stroke="${p}" stroke-width="2.5" fill="none"/></g>`; },
-    kon: (x, y, f) => `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-28, -20, 16, 24], -30, 30, '#5b3a26')}
-      <rect x="-34" y="-58" width="64" height="30" rx="14" fill="#7a4c2f"/><path d="M22 -54 L36 -82 L48 -78 L40 -50 Z" fill="#7a4c2f"/>
-      <rect x="40" y="-86" width="16" height="12" rx="5" fill="#7a4c2f"/><path d="M24 -56 L34 -84" stroke="#2d1d14" stroke-width="5"/><circle cx="48" cy="-82" r="1.6" fill="#111"/>
-      <path d="M-34 -52 q-12 6 -8 26" stroke="#2d1d14" stroke-width="4" fill="none"/></g>`,
-    ges: (x, y, f) => `<g transform="translate(${x} ${y})${f ? ' scale(-1 1)' : ''}">${legs([-2, 4], -6, 6, '#e8902a')}
-      <ellipse cx="0" cy="-12" rx="12" ry="8" fill="#f6f5f1"/><path d="M8 -14 Q12 -30 16 -32" stroke="#f6f5f1" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M17 -33 l6 2 l-6 2 Z" fill="#e8902a"/><circle cx="15.5" cy="-33" r="1.1" fill="#111"/><path d="M-12 -14 q-6 -2 -4 4" fill="#dedbd3"/></g>`
-  };
-  function fence(w, y, h) {
-    let o = `<rect x="0" y="${y - h + 6}" width="${w}" height="3" fill="#8b6c4e"/><rect x="0" y="${y - h / 2}" width="${w}" height="3" fill="#8b6c4e"/>`;
-    for (let x = 2; x <= w - 4; x += 38) o += `<rect x="${x}" y="${y - h}" width="5" height="${h + 2}" fill="#7a5c40"/><rect x="${x}" y="${y - h}" width="2" height="${h + 2}" fill="#9a7a5a"/>`;
-    return o;
-  }
+  const PAS_F = 1.3, PAS_Y = 1046;   // pas leży bliżej widza niż tor: szybszy ruch, trochę większa skala
+  // małe drzewka, krzewy, kwiaty, kępa słoneczników, poletko dojrzałej pszenicy
   const PLANTS = [
-    () => { let o = ''; for (let i = 0; i < 7; i++) o += `<path d="M${10 + i * 5} 60 Q${8 + i * 6} ${30 - i % 3 * 6} ${4 + i * 7} ${18 + i % 2 * 8}" stroke="#4f8a34" stroke-width="2.5" fill="none"/>`;
-      return [50, 60, o + ['#ffd23f', '#ff6b6b', '#ffffff', '#b07cff'].map((c, i) => `<circle cx="${8 + i * 11}" cy="${20 + (i % 2) * 8}" r="4.5" fill="${c}"/><circle cx="${8 + i * 11}" cy="${20 + (i % 2) * 8}" r="1.6" fill="#f0a020"/>`).join('')]; },
-    () => [70, 50, `<ellipse cx="35" cy="34" rx="34" ry="18" fill="#4c7f37"/><ellipse cx="28" cy="28" rx="22" ry="14" fill="#69a04a"/><ellipse cx="46" cy="30" rx="16" ry="11" fill="#5d9442"/>`],
-    () => [40, 90, `<rect x="18" y="40" width="4" height="50" fill="#4f8a34"/><path d="M20 70 q-14 -6 -16 -16 q12 2 16 12 M20 60 q14 -6 16 -16 q-12 2 -16 12" fill="#5d9442"/>
-      <circle cx="20" cy="30" r="15" fill="#f5c018"/><circle cx="20" cy="30" r="7" fill="#6b4220"/>`],
-    () => { let o = ''; for (let i = 0; i < 12; i++) o += `<path d="M${6 + i * 4} 50 Q${4 + i * 4} ${24 + (i % 4) * 4} ${10 + i * 4} ${6 + (i % 3) * 6}" stroke="${i % 2 ? '#7aa84e' : '#5c8c3b'}" stroke-width="2" fill="none"/>`; return [56, 50, o]; }
+    r => { let o = ''; for (let i = 0; i < 7; i++) o += `<path d="M${10 + i * 5} 60 Q${8 + i * 6} ${30 - i % 3 * 6} ${4 + i * 7} ${18 + i % 2 * 8}" stroke="#4f8a34" stroke-width="2.5" fill="none"/>`;
+      return [50, 60, o + ['#ffd23f', '#e8443a', '#ffffff', '#7d6bff'].map((c, i) => `<circle cx="${8 + i * 11}" cy="${20 + (i % 2) * 8}" r="4.5" fill="${c}"/><circle cx="${8 + i * 11}" cy="${20 + (i % 2) * 8}" r="1.6" fill="#f0a020"/>`).join('')]; },
+    r => [70, 50, `<ellipse cx="35" cy="34" rx="34" ry="18" fill="#4c7f37"/><ellipse cx="28" cy="28" rx="22" ry="14" fill="#69a04a"/><ellipse cx="46" cy="30" rx="16" ry="11" fill="#5d9442"/>`],
+    // drzewko liściaste
+    r => [80, 120, `<rect x="37" y="70" width="6" height="50" fill="#6a4a33"/><rect x="40" y="70" width="3" height="50" fill="#57392a"/>
+      <circle cx="46" cy="52" r="26" fill="#4a7d35"/><circle cx="30" cy="58" r="21" fill="#4a7d35"/><circle cx="36" cy="38" r="24" fill="#6aa349"/><circle cx="26" cy="48" r="13" fill="#7db55a"/>`],
+    // brzózka
+    r => [60, 140, `<rect x="27" y="40" width="5" height="100" fill="#f1efe8"/>${[56, 76, 98, 118].map(y => `<rect x="27" y="${y}" width="${3 + (y % 3)}" height="2" fill="#2b2b2b"/>`).join('')}
+      <ellipse cx="30" cy="40" rx="20" ry="34" fill="#8cc061"/><ellipse cx="24" cy="44" rx="11" ry="24" fill="#a3d277"/><ellipse cx="38" cy="50" rx="9" ry="18" fill="#76a84f"/>`],
+    // młody świerk
+    r => { let o = '<rect x="23" y="88" width="5" height="16" fill="#5a4231"/>';
+      for (let k = 0; k < 4; k++) { const top = 104 - (100 - k * 20), bot = 104 - (14 + (3 - k) * 20), hw = 10 + k * 6; o += `<path d="M25 ${top} L${25 - hw} ${bot} L25 ${bot - 5} Z" fill="#4c7a52"/><path d="M25 ${top} L${25 + hw} ${bot} L25 ${bot - 5} Z" fill="#33583b"/>`; }
+      return [50, 104, o]; },
+    // kępa słoneczników
+    r => { const n = 4 + Math.floor(r() * 4), w = 26 * n + 20; let o = '';
+      for (let i = 0; i < n; i++) { const x = 16 + i * 26 + (r() - 0.5) * 8, top = 20 + r() * 30, d = r() < 0.5 ? -1 : 1;
+        o += `<path d="M${x} 130 Q${x + d * 4} ${(130 + top) / 2} ${x} ${top}" stroke="#4f8a34" stroke-width="3.5" fill="none"/>
+          <path d="M${x} ${top + 50} q-14 -4 -16 -14 q12 0 16 10 M${x} ${top + 72} q14 -4 16 -14 q-12 0 -16 10" fill="#5d9442"/>`;
+        let pet = ''; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; pet += `<ellipse cx="${(x + Math.cos(a) * 11).toFixed(1)}" cy="${(top + Math.sin(a) * 11).toFixed(1)}" rx="5.5" ry="3" transform="rotate(${k * 30} ${(x + Math.cos(a) * 11).toFixed(1)} ${(top + Math.sin(a) * 11).toFixed(1)})" fill="${k % 2 ? '#f5c018' : '#ffd23f'}"/>`; }
+        o += pet + `<circle cx="${x}" cy="${top}" r="7.5" fill="#6b4220"/><circle cx="${x - 2}" cy="${top - 2}" r="2.5" fill="#8a5a2c"/>`; }
+      return [w, 130, o]; },
+    // poletko dojrzałej pszenicy (z pojedynczymi makami)
+    r => { const w = 220 + Math.floor(r() * 200), h = 70; let o = `<defs><linearGradient id="pz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c868"/><stop offset="1" stop-color="#b8903a"/></linearGradient></defs>
+        <path d="M0 ${h} L0 28 Q${w * 0.25} 22 ${w * 0.5} 27 T${w} 26 L${w} ${h} Z" fill="url(#pz)"/>`;
+      for (let x = 3; x < w - 2; x += 5) { const y = 24 + r() * 8, lean = (r() - 0.5) * 4; o += `<path d="M${x} ${h} L${x + lean} ${y}" stroke="#c9a24b" stroke-width="1.2"/><ellipse cx="${(x + lean).toFixed(1)}" cy="${(y - 5).toFixed(1)}" rx="2.2" ry="5.5" fill="${r() < 0.5 ? '#e7c35e' : '#d8ae47'}" transform="rotate(${(lean * 4).toFixed(0)} ${(x + lean).toFixed(1)} ${(y - 5).toFixed(1)})"/>`; }
+      for (let i = 0; i < 3; i++) { const x = 10 + r() * (w - 20); o += `<circle cx="${x.toFixed(0)}" cy="${(30 + r() * 10).toFixed(0)}" r="3.5" fill="#d9342b"/>`; }
+      return [w, h, o]; }
   ];
-  function pasItem(r) {
-    if (r() < 0.55) { const [w, h, body] = PLANTS[Math.floor(r() * PLANTS.length)](); return { w, h, body }; }
-    const kind = ['owca', 'owca', 'krowa', 'kon', 'ges'][Math.floor(r() * 5)], n = 2 + (r() < 0.45 ? 1 : 0);
-    const step = { owca: 62, krowa: 112, kon: 112, ges: 40 }[kind], w = 40 + n * step, h = kind === 'kon' ? 100 : kind === 'krowa' ? 78 : 56;
-    let body = fence(w, h - 4, kind === 'ges' ? 26 : 40), brown = r() < 0.5;
-    for (let i = 0; i < n; i++) body += ANIM[kind](34 + i * step + (r() - 0.5) * 14, h - 6 + (r() < 0.5 ? 0 : 2), r() < 0.35, brown);
-    body += `<rect x="0" y="${h - 9}" width="${w}" height="3" fill="#7a5c40" opacity=".85"/>`;   // dolna żerdź przed zwierzętami
-    return { w, h, body };
-  }
+  function pasItem(r) { const [w, h, body] = PLANTS[Math.floor(r() * PLANTS.length)](r); return { w, h, body }; }
+
 
   const SBL_K = 1.15;   // semafor stoi bliżej widza niż pociąg – trochę większy
 
