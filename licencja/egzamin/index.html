@@ -92,6 +92,25 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
 .dlg p{margin:0 0 16px}
 .note{font-size:13px;color:var(--mut)}
 @media(max-width:640px){.form{grid-template-columns:1fr}.q .pic{height:140px}.clock{font-size:22px}}
+/* karta wyniku do PDF – klient indywidualny zapisuje ją z okna drukowania */
+.ph{display:none}
+@page{size:A4;margin:14mm 13mm 16mm}
+@media print{
+ :root{color-scheme:light}
+ body{background:#fff;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .wrap{max-width:none;padding:0}
+ .noprint,.dlg,#sIn,#sEx{display:none!important}
+ .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5pt solid #15191c;padding-bottom:3mm;margin-bottom:4mm}
+ .ph h1{font-size:22pt;margin:0}.ph .m{font-size:9pt;color:#4c565d;text-align:right}
+ #res>h1{display:none}
+ .verdict{margin-top:2mm;flex-wrap:nowrap;padding:5mm 6mm}.verdict .big{font-size:28pt}.verdict p{font-size:11pt}
+ table{background:none}th,td{padding:1.8mm 1.5mm;font-size:9.5pt}
+ #review h2{break-before:page;margin-top:0}
+ .norev #review{display:none}
+ .q{break-inside:avoid;border-color:#d3d7da;padding:3mm 4mm;margin:3mm 0}
+ .q .pic{height:30mm}.opt{min-height:0;padding:1.6mm 2mm;margin-top:1.2mm}.opt img{height:14mm}
+ footer.autor{margin-top:6mm}
+}
 @media(prefers-reduced-motion:reduce){.prog span{transition:none}}
 </style>
 <meta name="author" content="Maciej Kajzer">
@@ -292,17 +311,23 @@ function result(r) {
   const failed = [];
   if (r.sum < r.need) failed.push(`za mało punktów łącznie (${r.sum} z wymaganych ${r.need})`);
   r.rows.forEach((x, i) => { if (x.n && !x.ok) failed.push(i === 7 ? `sygnalizacja: ${x.p}/${x.n} – wymagany komplet` : `dział ${i + 1}: ${x.p}/${x.n} – wymagane ${x.min}`); });
-  $('res').innerHTML = `<h1 style="margin-top:28px">Wynik egzaminu${r.name ? ' – ' + esc(r.name) : ''}</h1>
+  const when = new Date().toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('res').innerHTML = `<div class="ph"><div><h1>Karta wyniku – próbny egzamin UTK</h1>${esc(r.name || '')}${st && st.klasa ? ' · ' + esc(st.klasa) : ''}</div><div class="m">kod egzaminu ${esc(st ? st.code : '')}<br>${when}</div></div>
+   <h1 style="margin-top:28px">Wynik egzaminu${r.name ? ' – ' + esc(r.name) : ''}</h1>
    ${st && st.auto ? '<p class="note">Czas minął – egzamin zakończył się automatycznie.</p>' : ''}
    ${r.full ? '' : `<p class="note">Egzamin niepełny: w bazie było ${r.n} pytań zamiast 100, więc progi liczone są proporcjonalnie.</p>`}
    <div class="verdict ${r.pass ? 'pass' : ''}"><span class="big">${r.pass ? 'ZDANY' : 'NIEZDANY'}</span><p><b>${r.sum} / ${r.n} pkt</b><br>Ocena szkolna (wg % punktów): ${esc(r.grade)}</p></div>
-   ${failed.length ? `<p class="why">Nie spełniony warunek: ${failed.map(esc).join('; ')}.</p>` : ''}
+   ${failed.length ? `<p class="why">Niespełniony warunek: ${failed.map(esc).join('; ')}.</p>` : ''}
    <table><thead><tr><th>Dział</th><th>Punkty</th><th>Wymagane</th><th>Spełniony</th></tr></thead><tbody>
-   ${r.rows.map((x, i) => x.n ? `<tr><td>${i + 1}. ${esc(DZ[i])}</td><td class="n">${x.p} / ${x.n}</td><td class="n">${i === 7 ? x.n + ' / ' + x.n : 'min. ' + x.min}</td><td class="${x.ok ? 'y' : 'x'}">${x.ok ? 'tak' : 'nie'}</td></tr>` : '').join('')}
+   ${r.rows.map((x, i) => x.n ? `<tr><td>${i + 1}. ${esc(DZ[i])}</td><td class="n">${x.p} / ${x.n}</td><td class="n">${i === 7 ? 'komplet' : 'min. ' + x.min}</td><td class="${x.ok ? 'y' : 'x'}">${x.ok ? 'tak' : 'nie'}</td></tr>` : '').join('')}
    <tr><td><b>Razem</b></td><td class="n"><b>${r.sum} / ${r.n}</b></td><td class="n">min. ${r.need}</td><td class="${r.sum >= r.need ? 'y' : 'x'}">${r.sum >= r.need ? 'tak' : 'nie'}</td></tr></tbody></table>
-   <p class="note">Wynik zapisał się u prowadzącego. Skala ocen: 98–100% celujący, 90% bardzo dobry, 75% dobry, 60% dostateczny, 50% dopuszczający.</p>
+   <p class="note">Próbny egzamin – nie jest egzaminem państwowym ani dokumentem uprawniającym. Wynik zapisał się u prowadzącego. Skala ocen: 98–100% celujący, 90% bardzo dobry, 75% dobry, 60% dostateczny, 50% dopuszczający.</p>
    <div id="review"></div>
-   <div class="nav" style="margin-top:20px"><button class="btn ghost" id="newBtn">Nowy egzamin (inny kod)</button></div>`;
+   <div class="nav noprint" style="margin-top:20px"><button class="btn" id="pdfBtn">Zapisz wynik jako PDF</button>${r.key ? '<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pdfRev"> dołącz do PDF listę błędów</label>' : ''}<button class="btn ghost" id="newBtn">Nowy egzamin (inny kod)</button></div>
+   <p class="note noprint">W oknie drukowania wybierz „Zapisz jako PDF”.</p>`;
+  document.body.classList.add('norev');   // Ctrl+P bez zaznaczenia – sama karta wyniku
+  if ($('pdfRev')) $('pdfRev').onchange = () => document.body.classList.toggle('norev', !$('pdfRev').checked);
+  $('pdfBtn').onclick = () => { document.body.classList.toggle('norev', !($('pdfRev') && $('pdfRev').checked)); print(); };
   $('newBtn').onclick = () => { try { localStorage.removeItem(LS); } catch (_) {} location.href = location.pathname; };
   if (r.key && ex) review(r);
   else if (r.key) $('review').innerHTML = '<p class="note">Szczegóły odpowiedzi widać tylko w przeglądarce, w której zdawałeś egzamin.</p>';

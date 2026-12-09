@@ -25,7 +25,8 @@ const GRADES_SHEET = 'Oceny';
 const SCALE_SHEET = 'Skala ocen';
 const SETS_SHEET = 'Zestawy';
 const EXAM_SHEET = 'Egzaminy UTK';
-const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET, SETS_SHEET, EXAM_SHEET];
+const STATS_SHEET = 'Statystyka pytań';
+const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET, SETS_SHEET, EXAM_SHEET, STATS_SHEET];
 // Baza pytań z testu na licencję (arkusz „Wynik test licencja”, karta „Baza”) – źródło dla generatora testów.
 const BAZA_ID = '1l2LTKez0BdKt-kFGINfKYqGGX_YqJKQap_4ir7upme0';
 const BAZA_SHEET = 'Baza';
@@ -193,7 +194,7 @@ function doPost(e) {
   if (d.action === 'answer2') return json_(answer2_(d));
   if (d.action === 'self_q') return json_(selfQuestions_(d));
   if (d.action === 'exam_start' || d.action === 'exam_finish') return json_(examLocked_(d));
-  const PIN_ACTIONS = ['create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get', 'set_delete', 'exam_create', 'exam_avail'];
+  const PIN_ACTIONS = ['stats', 'exam_list', 'create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get', 'set_delete', 'exam_create', 'exam_avail'];
   if (PIN_ACTIONS.indexOf(d.action) < 0) return json_(answer_(d));
   try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
   catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
@@ -210,6 +211,8 @@ function doPost(e) {
     if (d.action === 'set_delete') return json_(setDelete_(d.id));
     if (d.action === 'exam_create') return json_(examCreate_(d));
     if (d.action === 'exam_avail') return json_(examAvail_(d));
+    if (d.action === 'stats') return json_(statsGet_(d));
+    if (d.action === 'exam_list') return json_(examList_(d));
   } catch (err) {
     return json_({ ok: false, reason: 'error', msg: String(err.message || err) });
   } finally {
@@ -682,6 +685,7 @@ function examFinish_(d) {
       .concat(per.map(x => x.n ? x.p + '/' + x.n : '–'), [res.grade, mins + (late ? ' (po czasie)' : ''), wrong.join(', ')])]);
     es.getRange(row, EX.data + 1).setValue(JSON.stringify(data));
     r[EX.status] = 'zakończony';
+    try { statsAdd_(data.q, byId); } catch (_) {}   // statystyka nie może zablokować zapisu wyniku
   }
   // wynik (także przy ponownym otwarciu)
   const per = EXAM_PLAN.map(() => ({ n: 0, p: 0 }));
@@ -692,6 +696,78 @@ function examFinish_(d) {
   if (opt.key) out.key = data.q.map(x => { const q = byId[x.id]; return { c: x.p.indexOf(0), pod: q ? q.pod : '' }; });
   return out;
 }
+/* ---------- Statystyka pytań (wszystkie egzaminy, wszystkie grupy) ----------
+   Jeden wiersz na pytanie: ile razy padło, ile razy źle, którą odpowiedź wybierano.
+   „Zła 1–3” to kolumny Błędna 1–3 z karty „Baza” – widać, który dystraktor myli najczęściej. */
+const ST_COLS = ['ID', 'Dział', 'Pytanie', 'Pokazane', 'Błędne', '% błędnych', 'Poprawna', 'Zła 1', 'Zła 2', 'Zła 3', 'Bez odpowiedzi', 'Ostatnio'];
+function statsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(STATS_SHEET);
+  if (!s) {
+    s = ss.insertSheet(STATS_SHEET);
+    s.getRange(1, 1, 1, ST_COLS.length).setValues([ST_COLS]).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+    s.setFrozenRows(1); s.setColumnWidth(3, 420); s.getRange('F:F').setNumberFormat('0%'); s.getRange('L:L').setNumberFormat('dd.MM.yyyy HH:mm');
+  }
+  return s;
+}
+/** Dopisuje jeden zakończony egzamin. q: [{id, p, a}] – p mapuje kolejność na ekranie na kolejność w bazie (0 = poprawna). */
+function statsAdd_(q, byId) {
+  const s = statsSheet_(), last = s.getLastRow(), now = new Date();
+  const rows = last > 1 ? s.getRange(2, 1, last - 1, ST_COLS.length).getValues() : [];
+  const at = {}; rows.forEach((r, i) => { at[String(r[0])] = i; });
+  q.forEach(x => {
+    let i = at[x.id];
+    if (i == null) { const b = byId[x.id] || {}; i = rows.length; at[x.id] = i; rows.push([x.id, b.dz || '', String(b.q || '').slice(0, 300), 0, 0, 0, 0, 0, 0, 0, 0, now]); }
+    const r = rows[i], orig = x.a >= 0 ? x.p[x.a] : -1;
+    r[3] = (Number(r[3]) || 0) + 1;
+    if (orig === 0) r[6] = (Number(r[6]) || 0) + 1;
+    else { r[4] = (Number(r[4]) || 0) + 1; if (orig > 0) r[6 + orig] = (Number(r[6 + orig]) || 0) + 1; else r[10] = (Number(r[10]) || 0) + 1; }
+    r[5] = r[4] / r[3]; r[11] = now;
+  });
+  if (rows.length) s.getRange(2, 1, rows.length, ST_COLS.length).setValues(rows);
+}
+/** Panel: najtrudniejsze pytania (co najmniej „min” pokazań), posortowane wg % błędnych. */
+function statsGet_(d) {
+  const s = statsSheet_(), last = s.getLastRow(), min = Math.max(1, Number(d.min) || 3);
+  if (last < 2) return { ok: true, total: 0, exams: 0, q: [] };
+  const bank = {}; examBank_().forEach(q => { bank[q.id] = q; });
+  const rows = s.getRange(2, 1, last - 1, ST_COLS.length).getValues();
+  const q = rows.filter(r => Number(r[3]) >= min).map(r => {
+    const b = bank[String(r[0])], picks = [r[7], r[8], r[9]].map(Number), top = picks.indexOf(Math.max.apply(null, picks));
+    return { id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), n: Number(r[3]), bad: Number(r[4]), pct: Math.round(Number(r[4]) / Number(r[3]) * 100),
+      empty: Number(r[10]) || 0, trap: b && picks[top] > 0 ? b.bad[top] || '' : '', trapN: picks[top] || 0, ok: b ? b.ok : '' };
+  }).sort((a, b) => b.pct - a.pct || b.n - a.n);
+  return { ok: true, total: rows.length, q: q.slice(0, Number(d.top) || 30) };
+}
+
+/* ---------- Protokół egzaminu (PDF dla egzaminatora / ośrodka) ---------- */
+function examList_(d) {
+  const code = clean_(d.code || '', 5);
+  if (!code) {   // lista egzaminów, najnowsze pierwsze
+    const s = gamesSheet_(), last = s.getLastRow();
+    if (last < 2) return { ok: true, exams: [] };
+    const v = s.getRange(2, 1, last - 1, 7).getValues().filter(r => String(r[G.quiz]) === EXAM_QUIZ);
+    return { ok: true, exams: v.reverse().slice(0, 40).map(r => ({ code: String(r[G.code]), label: String(r[G.label]), created: new Date(r[G.created]).toISOString(), players: Number(r[G.players]) || 0, status: String(r[G.status]) })) };
+  }
+  const g = findGame_(code);
+  if (!g || String(g.r[G.quiz]) !== EXAM_QUIZ) return { ok: false, reason: 'none' };
+  const es = examSheet_(), last = es.getLastRow(), byId = {};
+  examBank_().forEach(q => { byId[q.id] = q; });
+  const people = [], miss = {};
+  if (last > 1) es.getRange(2, 1, last - 1, EXAM_COLS.length).getValues().forEach(r => {
+    if (String(r[EX.code]) !== code) return;
+    let data = null; try { data = JSON.parse(r[EX.data]); } catch (_) {}
+    const done = r[EX.status] === 'zakończony';
+    if (done && data) data.q.forEach(x => { const m = miss[x.id] || (miss[x.id] = { n: 0, bad: 0 }); m.n++; if (x.a !== x.p.indexOf(0)) m.bad++; });
+    people.push({ name: String(r[EX.name]), cls: String(r[EX.cls]), start: new Date(r[EX.start]).toISOString(), status: String(r[EX.status]),
+      sum: done ? Number(r[EX.sum]) : null, n: Number(r[EX.n]) || 0, pass: String(r[EX.pass]) === 'TAK',
+      dz: EXAM_PLAN.map((_, i) => String(r[EX.dz + i] || '')), grade: String(r[EX.grade] || ''), mins: String(r[EX.time] || '') });
+  });
+  const hard = Object.keys(miss).filter(id => miss[id].bad > 0).map(id => ({ id, dz: byId[id] ? byId[id].dz : 0, q: byId[id] ? byId[id].q : '(usunięte z bazy)',
+    bad: miss[id].bad, n: miss[id].n, ok: byId[id] ? byId[id].ok : '', pod: byId[id] ? byId[id].pod : '' })).sort((a, b) => b.bad / b.n - a.bad / a.n || b.bad - a.bad).slice(0, 15);
+  return { ok: true, code, label: String(g.r[G.label]), created: new Date(g.r[G.created]).toISOString(), until: new Date(g.r[G.until]).toISOString(), dzNames: EXAM_DZ, people, hard };
+}
+
 function examScore_(per) {
   const n = per.reduce((s, x) => s + x.n, 0), sum = per.reduce((s, x) => s + x.p, 0);
   const rows = per.map((x, i) => { const min = i === 7 ? x.n : Math.ceil(x.n / 2); return { p: x.p, n: x.n, min, ok: x.p >= min }; });

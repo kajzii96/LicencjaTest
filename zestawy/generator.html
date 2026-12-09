@@ -54,6 +54,13 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
 .avail td.lack{color:var(--red);font-weight:700}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px}
 .chk input{width:20px;height:20px;flex:none;accent-color:var(--red);margin-top:2px}
+.exl{display:grid;gap:8px;margin-top:10px}
+.exl .set .nm{flex:1 1 160px}
+.hard{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.hard th,.hard td{padding:7px 8px;border-bottom:1px solid var(--rail);text-align:left;vertical-align:top}
+.hard td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hard .pc{display:inline-block;min-width:3.2em;text-align:right;font-weight:800}
+.hard .bar{height:6px;border-radius:3px;background:var(--rail);margin-top:4px;overflow:hidden}.hard .bar i{display:block;height:100%;background:var(--red)}
 .excode{font-size:clamp(40px,6vw,64px);font-weight:800;font-stretch:125%;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 @media(max-width:900px){.layout,.ex{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -116,6 +123,14 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
           <div class="done" id="exDone"></div>
         </div>
       </div>
+      <h3 style="margin:24px 0 0;font-size:19px">Wyniki i protokoły</h3>
+      <p class="small mut" style="margin:4px 0 0">Protokół otwiera się jako strona do druku – w oknie drukowania wybierz „Zapisz jako PDF”.</p>
+      <div class="exl" id="exList"><p class="mut">Ładowanie…</p></div>
+    </div>
+    <div class="card" style="margin-top:20px" id="stCard">
+      <h2 style="font-size:24px">Najtrudniejsze pytania</h2>
+      <p class="small mut" style="margin:4px 0 0;max-width:80ch">Ze wszystkich zakończonych egzaminów UTK (karta „Statystyka pytań”). Pokazujemy pytania, które padły co najmniej 3 razy. „Najczęstsza pułapka” to zła odpowiedź wybierana najczęściej – często wskazuje, czego uczniowie nie rozróżniają.</p>
+      <div id="stBox"><p class="mut">Ładowanie…</p></div>
     </div>
   </section>
 </div>
@@ -169,7 +184,7 @@ async function login() {
     if (!j.ok) throw new Error(j.msg || 'Nie udało się wczytać bazy.');
     bank = j.q; have = new Set(lista);
     try { sessionStorage.setItem('quiz_pin_s', pin); } catch (_) {}
-    renderBanks(); show('sGen'); loadSets(); loadExam();
+    renderBanks(); show('sGen'); loadSets(); loadExam(); loadExamList(); loadStats();
   } catch (e) { $('loginErr').textContent = e.message || 'Brak połączenia z arkuszem.'; }
   finally { $('loginBtn').disabled = false; }
 }
@@ -266,7 +281,7 @@ $('exBtn').onclick = async () => {
     const j = await post({ action: 'exam_create', pin, label: $('exLabel').value.trim(), hours: +$('exHours').value, key: $('exKey').checked, imgs: have.size ? [...have] : null });
     if (!j.ok && j.ok !== undefined) throw new Error(j.msg || 'Nie udało się utworzyć egzaminu.');
     if (!j.code) throw new Error(j.msg || 'Nie udało się utworzyć egzaminu.');
-    showAvail(j);
+    showAvail(j); loadExamList();
     const until = new Date(j.until).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
     $('exDone').innerHTML = `<div class="small" style="font-weight:700">Kod egzaminu</div><div class="excode">${j.code}</div>
       <p style="margin:4px 0 10px">Zdający wchodzą na <b>${esc(EXAM_URL.replace(/^https?:\/\//, ''))}</b>, wpisują kod, imię i nazwisko oraz klasę. Kod przyjmuje nowe osoby do ${until}; kto zaczął, ma pełne 200 minut.</p>
@@ -276,6 +291,28 @@ $('exBtn').onclick = async () => {
   } catch (e) { $('exErr').textContent = e.message || 'Brak połączenia z arkuszem.'; }
   finally { $('exBtn').disabled = false; }
 };
+
+async function loadExamList() {
+  try {
+    const j = await post({ action: 'exam_list', pin });
+    if (!j.ok) throw new Error(j.msg);
+    $('exList').innerHTML = j.exams.length ? j.exams.map(x => `<div class="set"><span class="nm">${x.code} · ${esc(x.label || 'bez opisu')}</span>
+      <a class="btn sm" style="text-decoration:none" href="protokol.html?kod=${x.code}" target="_blank" rel="opener">Protokół (PDF)</a>
+      <span class="ct">${esc(new Date(x.created).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }))} · zdających: ${x.players} · ${x.status === 'aktywna' ? 'kod aktywny' : 'zamknięty'}</span></div>`).join('')
+      : '<p class="mut">Nie było jeszcze egzaminów.</p>';
+  } catch (_) { $('exList').innerHTML = '<p class="err">Nie udało się wczytać listy egzaminów.</p>'; }
+}
+async function loadStats() {
+  try {
+    const j = await post({ action: 'stats', pin, top: 15 });
+    if (!j.ok) throw new Error(j.msg);
+    $('stBox').innerHTML = j.q.length ? `<table class="hard"><thead><tr><th>Pytanie</th><th>Dział</th><th class="n">Padło</th><th class="n">Źle</th><th>Najczęstsza pułapka</th></tr></thead><tbody>` +
+      j.q.map(x => `<tr><td><b>${esc(x.id)}</b> ${esc(x.q)}<div class="small mut">Poprawna: ${esc(x.ok)}</div></td><td>${x.dz}</td><td class="n">${x.n}</td>
+        <td class="n"><span class="pc">${x.pct}%</span><div class="bar"><i style="width:${x.pct}%"></i></div></td>
+        <td>${x.trap ? esc(x.trap) + ` <span class="small mut">(${x.trapN}×)</span>` : x.empty ? '<span class="mut">bez odpowiedzi</span>' : ''}</td></tr>`).join('') + '</tbody></table>'
+      : `<p class="mut">Za mało danych – pytania pojawią się tu po kilku egzaminach${j.total ? ` (w statystyce: ${j.total} pytań)` : ''}.</p>`;
+  } catch (_) { $('stBox').innerHTML = '<p class="err">Nie udało się wczytać statystyki.</p>'; }
+}
 
 async function loadSets() {
   try {
