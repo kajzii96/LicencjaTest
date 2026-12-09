@@ -1,0 +1,50 @@
+{
+  "wersja": 1,
+  "predkosc": 520,
+  "krainy": [
+    {
+      "id": "pola",
+      "nazwa": "Mazowsze – pola",
+      "czas": 22,
+      "niebo": ["#8fc6ef", "#e7f3fb"],
+      "teren": "#8aa95a",
+      "warstwy": {
+        "chmury": { "plik": "krainy/pola/chmury.svg", "szer": 3200 },
+        "daleko": { "plik": "krainy/pola/daleko.svg", "szer": 2400 },
+        "srodek": { "plik": "krainy/pola/srodek.webp", "szer": 2000 },
+        "blisko": { "plik": "krainy/pola/blisko.webp", "szer": 1600 },
+        "tor":    { "plik": "krainy/pola/tor.svg", "szer": 2400 },
+        "przod":  { "plik": "krainy/pola/przod.svg", "szer": 2600 }
+      }
+    },
+    {
+      "id": "miasto-noc",
+      "nazwa": "Śląsk nocą",
+      "czas": 20,
+      "noc": true,
+      "niebo": ["#0f1b33", "#3b3150"],
+      "teren": "#1c2230",
+      "warstwy": {
+        "daleko": { "plik": "krainy/miasto-noc/daleko.svg", "szer": 2400 },
+        "srodek": { "plik": "krainy/miasto-noc/srodek.svg", "szer": 2000 },
+        "blisko": { "plik": "krainy/miasto-noc/blisko.svg", "szer": 1600 }
+      }
+    }
+  ],
+  "pociag": {
+    "czolo": 0.74,
+    "kolo": "pociag/kolo.svg",
+    "elementy": [
+      { "plik": "pociag/lokomotywa.svg", "plikNoc": "pociag/lokomotywa-noc.svg", "szer": 720, "wys": 260, "sprzeg": 0,
+        "kola": [ { "x": 110, "r": 25 }, { "x": 230, "r": 25 }, { "x": 490, "r": 25 }, { "x": 610, "r": 25 } ] },
+      { "plik": "pociag/wagon-1kl.svg", "plikNoc": "pociag/wagon-1kl-noc.svg", "szer": 1056, "wys": 260, "sprzeg": 6,
+        "kola": [ { "x": 140, "r": 23 }, { "x": 240, "r": 23 }, { "x": 816, "r": 23 }, { "x": 916, "r": 23 } ] },
+      { "plik": "pociag/wagon-2kl.svg", "plikNoc": "pociag/wagon-2kl-noc.svg", "szer": 1056, "wys": 260, "sprzeg": 6,
+        "kola": [ { "x": 140, "r": 23 }, { "x": 240, "r": 23 }, { "x": 816, "r": 23 }, { "x": 916, "r": 23 } ] }
+    ]
+  },
+  "obiekty": [
+    { "plik": "../../quizy-wspolne/rysunki/S2.svg", "wys": 150, "szer": 60, "maszt": 260 },
+    { "plik": "obiekty/wskaznik-km.svg", "wys": 60, "szer": 40, "maszt": 0 }
+  ]
+}

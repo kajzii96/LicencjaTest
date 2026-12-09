@@ -1,0 +1,7 @@
+{
+  "nazwa": "Ośrodek Szkolenia Maszynistów",
+  "podtytul": "Platforma egzaminów próbnych dla naszych kursantów",
+  "kolory": { "akcent": "#1f6fb2", "ciemny": "#10202e", "jasny": "#f2f5f8" },
+  "osrodek": { "nazwa": "Ośrodek Szkolenia Maszynistów (przykład)", "miasto": "Katowice", "www": null },
+  "moduly": { "egzamin": true, "cwiczenia": true, "gra": false, "osrodki": false, "kandydaci": false }
+}

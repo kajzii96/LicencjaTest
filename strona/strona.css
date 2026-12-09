@@ -1,0 +1,99 @@
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
+:root{--bg:#f4f5f2;--ink:#15191c;--acc:#d9480f;--card:#fff;--mut:#5b6670;--line:#dde1e3}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.facts dt{font-family:"Barlow Semi Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,18px)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:#fff;padding:8px 12px;border-radius:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:600 17px Inter,sans-serif;min-height:48px;padding:11px 22px;border-radius:10px;border:0;cursor:pointer;background:var(--acc);color:#fff;text-decoration:none}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+/* nagłówek na scenie */
+.top{position:absolute;inset:0 0 auto;z-index:5;color:#fff}
+.bar{display:flex;align-items:center;gap:20px;min-height:72px}
+.brand{display:flex;align-items:center;gap:12px;font:700 24px/1 "Barlow Semi Condensed",Inter,sans-serif;text-decoration:none;margin-right:auto;text-shadow:0 1px 8px rgb(0 0 0/.35)}
+.brand .logo{height:40px;width:auto}
+.lamps{display:flex;gap:5px}.lamps i{width:11px;height:11px;border-radius:50%;background:rgb(255 255 255/.45)}.lamps i:first-child{background:var(--acc)}
+nav{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;font-weight:600;font-size:15px}
+nav a{text-decoration:none;text-shadow:0 1px 6px rgb(0 0 0/.4)}
+nav a.ghost{border:2px solid currentColor;border-radius:8px;padding:6px 12px;text-shadow:none;background:rgb(0 0 0/.15)}
+nav a.ghost{white-space:nowrap}
+@media(max-width:760px){nav a:not(.ghost){display:none}.lg{display:none}.brand{font-size:21px}}
+@media(max-width:900px) and (min-width:641px){.hero-in{grid-template-columns:1fr}.code{margin-top:0}.hero{height:auto;min-height:clamp(560px,88vh,900px)}}
+
+/* hero + scena */
+.hero{position:relative;height:clamp(560px,88vh,900px);overflow:hidden;color:#fff;background:#6aa6dc}
+.scena{position:absolute;inset:0}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgb(10 14 20/.5) 0%,rgb(10 14 20/.28) 34%,rgb(10 14 20/0) 56%);pointer-events:none}
+/* treść tylko w „niebie” (górne ~55% sceny) – pociąg i tor zostają odsłonięte; patrz GRAFIKA.md, strefa bezpieczna */
+.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px 48px;align-items:start;padding-top:clamp(96px,13vh,140px)}
+.nav-sp{flex:1}
+.kicker{margin:0 0 10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:14px;opacity:.92}
+h1{font-size:clamp(34px,4.2vw,58px);margin:0 0 14px;text-shadow:0 2px 18px rgb(0 0 0/.3)}
+.lead{font-size:clamp(17px,1.6vw,20px);margin:0 0 24px;text-shadow:0 1px 10px rgb(0 0 0/.35)}
+.code{margin-top:28px;background:rgb(255 255 255/.96);color:var(--ink);border-radius:14px;padding:16px 18px;max-width:440px;box-shadow:0 10px 40px rgb(0 0 0/.2)}
+.code label{font-weight:700;display:block;margin-bottom:8px}
+.code .row{display:flex;gap:10px}
+.code input{flex:1;font:700 26px/1 "Barlow Semi Condensed",Inter,sans-serif;letter-spacing:.14em;padding:10px 14px;border-radius:10px;border:2px solid var(--line);min-height:52px;width:100%;font-variant-numeric:tabular-nums}
+.code .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.err{color:#c9252c;font-weight:600;margin:6px 0 0;min-height:0;font-size:15px}
+.err:empty{display:none}
+.route{position:absolute;right:max(4vw,18px);bottom:18px;z-index:3;display:flex;align-items:center;gap:8px;background:rgb(10 14 20/.55);backdrop-filter:blur(6px);border-radius:999px;padding:6px 6px 6px 16px;font-size:14px;font-weight:600}
+.route button{width:34px;height:34px;border-radius:50%;border:0;background:rgb(255 255 255/.18);color:#fff;cursor:pointer;font-size:12px}
+@media(max-width:640px){
+ .hero{height:auto;min-height:0}
+ .scena{position:relative;height:300px}
+ .scrim{display:none}
+ .hero-in{color:var(--ink);padding:24px max(4vw,18px) 36px;background:var(--bg);grid-template-columns:1fr}
+ .code{margin-top:0}
+ h1,.lead{text-shadow:none}
+ .code{box-shadow:none;border:1px solid var(--line)}
+ .route{top:12px;bottom:auto;right:auto;left:max(4vw,18px);font-size:12px;padding:3px 3px 3px 12px;top:76px}.route button{width:28px;height:28px}
+}
+
+/* scena (scena.js) */
+.sc{overflow:hidden;contain:strict}
+.sc-kr-box,.sc-front-box,.sc-kr,.sc-obj{position:absolute;inset:0;pointer-events:none}
+.sc-front-box{z-index:2}
+.sc-w{position:absolute;left:0;top:0;height:100%;background-repeat:repeat-x;background-position:0 0;will-change:transform}
+.sc-pociag{position:absolute;left:0;top:0;z-index:1;will-change:transform}
+.sc-car,.sc-wheel{position:absolute;max-width:none;user-select:none}
+.sc-sig{position:absolute;left:0;display:flex;flex-direction:column-reverse;align-items:center;will-change:transform}
+.sc-sig i{display:block;background:#59636a}
+.sc-sig img{display:block;width:auto}
+
+/* treść */
+.sec{padding:clamp(48px,7vw,88px) 0}
+h2{font-size:clamp(30px,4vw,44px);margin:0 0 20px}
+h3{font-size:25px;margin:0 0 8px}
+.mut{color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.card p{margin:0 0 8px;font-size:16px}
+.card .sig{height:96px;width:auto;background:#fff;border-radius:8px}
+@media(max-width:980px){.cards{grid-template-columns:1fr}}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:28px 0 0}
+.facts div{border-top:3px solid var(--ink);padding-top:10px}
+.facts dt{font-size:clamp(40px,5vw,60px)}
+.facts dd{margin:0;color:var(--mut);font-weight:600}
+@media(max-width:640px){.facts{grid-template-columns:1fr 1fr}}
+.band{background:var(--ink);color:#fff}
+.band .mut{color:rgb(255 255 255/.7)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.lead2{font-size:19px;margin:0 0 22px}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ticks li{padding-left:30px;position:relative}
+.ticks li::before{content:"";position:absolute;left:0;top:.45em;width:14px;height:14px;border-radius:50%;background:#2fbf6a;box-shadow:0 0 0 4px rgb(47 191 106/.25)}
+.sample{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:440px}
+.sample .sv{background:#1d7f45;color:#fff;border-radius:12px;padding:14px 18px;display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
+.sample .sv b{font:700 34px/1 "Barlow Semi Condensed",Inter,sans-serif}
+.sample table{width:100%;border-collapse:collapse;font-size:15px}
+.sample td{padding:8px 4px;border-bottom:1px solid var(--line)}.sample td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.foot{border-top:1px solid var(--line);padding:24px 0;font-size:14px;color:var(--mut)}
+.foot p{margin:4px 0}

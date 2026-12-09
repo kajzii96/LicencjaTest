@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egzamin próbny na licencję maszynisty</title>
+<meta name="description" content="Próbny egzamin teoretyczny na licencję maszynisty według zasad UTK: 100 pytań, 200 minut, wynik w działach. Dla kandydatów, szkół i ośrodków szkolenia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="strona.css">
+<script src="marka.js"></script>
+</head>
+<body>
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<header class="top">
+ <div class="wrap bar">
+  <a class="brand" href="./" id="brand"><span class="lamps" aria-hidden="true"><i></i><i></i><i></i></span><span id="brandName">Peron Wiedzy</span></a>
+  <nav aria-label="Główna">
+   <a href="#tryby" data-m="egzamin">Egzamin próbny</a>
+   <a href="#osrodki" data-m="osrodki">Dla ośrodków</a>
+   <a href="#kandydaci" data-m="kandydaci">Dla kandydatów</a>
+   <a href="#" id="panelLink" class="ghost">Panel<span class="lg"> prowadzącego</span></a>
+  </nav>
+ </div>
+</header>
+
+<section class="hero" aria-labelledby="h1">
+ <div class="scena" id="scena" data-tryb="jedzie" aria-hidden="true"></div>
+ <div class="scrim" aria-hidden="true"></div>
+ <div class="wrap hero-in">
+  <div class="txt"><p class="kicker" id="kicker">Egzamin próbny na licencję maszynisty</p>
+  <h1 id="h1">Przejedź egzamin, zanim pojedziesz na egzamin.</h1>
+  <p class="lead" id="lead">Test teoretyczny jak w UTK: 100 pytań, 200 minut, 8 działów i te same progi zaliczenia. Wynik od razu, z podziałem na działy.</p></div>
+  <form class="code" id="codeForm" autocomplete="off">
+   <label for="kod">Masz kod od prowadzącego?</label>
+   <div class="row"><input id="kod" inputmode="numeric" maxlength="6" placeholder="kod" aria-describedby="kodHint kodErr"><button class="btn">Wejdź</button></div>
+   <p class="hint" id="kodHint">4 cyfry – ćwiczenia · 5 cyfr – egzamin UTK · 6 cyfr – gra na żywo</p>
+   <p class="err" id="kodErr" role="alert"></p>
+  </form>
+ </div>
+ <div class="route" aria-live="polite"><span id="where">Na trasie</span><button id="pause" aria-pressed="false" aria-label="Zatrzymaj animację">❚❚</button></div>
+</section>
+
+<main id="tresc">
+ <section class="wrap sec" id="tryby" aria-labelledby="hTryby">
+  <h2 id="hTryby">Trzy sposoby nauki</h2>
+  <div class="cards">
+   <article class="card" data-m="egzamin"><img src="../quizy-wspolne/rysunki/S1.svg" alt="" class="sig"><div><h3>Egzamin próbny UTK</h3>
+    <p>Każdy zdający dostaje własne losowanie: 100 pytań z ośmiu działów w proporcjach z rozporządzenia. Licznik 200 minut, powrót do pytań, oznaczanie „do sprawdzenia”.</p>
+    <p class="mut">Zalicza 75% punktów, połowa w każdym z działów 1–7 i komplet z sygnalizacji.</p></div></article>
+   <article class="card" data-m="cwiczenia"><img src="../quizy-wspolne/rysunki/S5.svg" alt="" class="sig"><div><h3>Ćwiczenia we własnym tempie</h3>
+    <p>Zestaw pytań od prowadzącego – na telefonie, w domu albo w pociągu. Po każdej odpowiedzi wyjaśnienie i podstawa prawna.</p></div></article>
+   <article class="card" data-m="gra"><img src="../quizy-wspolne/rysunki/S2.svg" alt="" class="sig"><div><h3>Gra na żywo w klasie</h3>
+    <p>Pytania na rzutniku, odpowiedzi z telefonów, ranking po każdym pytaniu. Rozgrzewka przed egzaminem dla całej grupy.</p></div></article>
+  </div>
+  <dl class="facts"><div><dt>100</dt><dd>pytań</dd></div><div><dt>200</dt><dd>minut</dd></div><div><dt>8</dt><dd>działów</dd></div><div><dt>75%</dt><dd>+ komplet z sygnalizacji</dd></div></dl>
+ </section>
+
+ <section class="band" id="osrodki" data-m="osrodki" aria-labelledby="hOsr">
+  <div class="wrap sec two">
+   <div><h2 id="hOsr">Dla ośrodków szkolenia i szkół</h2>
+    <p class="lead2">Egzamin próbny dla całej grupy w kilka minut: tworzysz kod, kursanci wpisują go na dowolnym urządzeniu, wyniki spływają do Ciebie.</p>
+    <a class="btn" href="#" id="panelBtn">Zaloguj do panelu</a> <a class="btn ghost" href="#" id="osrMail" hidden>Zapytaj o wdrożenie</a></div>
+   <ul class="ticks">
+    <li><b>Protokół egzaminu do PDF</b> – lista zdających, wyniki w działach, karta wyniku na każdą osobę, miejsce na podpis.</li>
+    <li><b>Najtrudniejsze pytania</b> – statystyka ze wszystkich egzaminów i najczęściej wybierana zła odpowiedź.</li>
+    <li><b>Bez kont dla kursantów</b> – kod, imię i nazwisko. Przerwany egzamin wraca w tym samym miejscu.</li>
+    <li><b>Klucz zostaje u Ciebie</b> – poprawne odpowiedzi pokazujesz po egzaminie tylko wtedy, gdy chcesz.</li>
+    <li><b>Twoja marka</b> – nazwa ośrodka, logo i kolory na stronie dla kursantów.</li>
+   </ul>
+  </div>
+ </section>
+
+ <section class="wrap sec" id="kandydaci" data-m="kandydaci" aria-labelledby="hKand">
+  <div class="two">
+   <div><h2 id="hKand">Dla kandydatów na maszynistów</h2>
+    <p class="lead2">Uczysz się sam? Rozwiązuj pełne egzaminy próbne, sprawdzaj, w którym dziale tracisz punkty, i zapisuj kartę wyniku jako PDF.</p>
+    <p class="mut">Samodzielny dostęp bez kodu od prowadzącego – wkrótce.</p>
+    <a class="btn ghost" href="#" id="kandMail" hidden>Daj znać, gdy ruszy</a></div>
+   <div class="sample" aria-label="Przykładowy wynik"><div class="sv"><b>ZDANY</b><span>81 / 100 pkt</span></div>
+    <table><tr><td>3. Infrastruktura kolejowa</td><td>27/35</td></tr><tr><td>5. Pociągi i tabor</td><td>19/25</td></tr><tr><td>8. Sygnalizacja kolejowa</td><td>15/15</td></tr></table></div>
+  </div>
+ </section>
+</main>
+
+<footer class="foot">
+ <div class="wrap">
+  <p id="footOsr" hidden></p>
+  <p>Egzaminy próbne nie są egzaminem państwowym ani dokumentem uprawniającym. Zasady według rozporządzenia Ministra Infrastruktury z 29.11.2022 r. (Dz.U. 2022 poz. 2557).</p>
+  <p>© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</p>
+ </div>
+</footer>
+
+<script src="scena.js"></script>
+<script>
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
+(async () => {
+  const $ = id => document.getElementById(id);
+  const M = window.MARKA || {};
+  // wersja dla ośrodka: ?o=<id> → marki/<id>.json
+  const o = (new URLSearchParams(location.search).get('o') || '').replace(/[^a-z0-9-]/gi, '');
+  if (o) try { const r = await fetch('marki/' + o + '.json'); if (r.ok) { const x = await r.json(); for (const k in x) M[k] = typeof x[k] === 'object' && x[k] && !Array.isArray(x[k]) ? Object.assign({}, M[k], x[k]) : x[k]; } } catch (_) {}
+  const C = M.kolory || {}, root = document.documentElement.style;
+  if (C.akcent) root.setProperty('--acc', C.akcent); if (C.ciemny) root.setProperty('--ink', C.ciemny); if (C.jasny) root.setProperty('--bg', C.jasny);
+  $('brandName').textContent = M.osrodek ? M.osrodek.nazwa : M.nazwa || '';
+  if (M.logo) $('brand').insertAdjacentHTML('afterbegin', `<img src="${M.logo}" alt="" class="logo">`);
+  if (M.podtytul) $('kicker').textContent = M.podtytul;
+  if (M.naglowek) $('h1').textContent = M.naglowek;
+  if (M.opis) $('lead').textContent = M.opis;
+  document.title = (M.osrodek ? M.osrodek.nazwa : M.nazwa) + ' – ' + (M.podtytul || 'egzamin próbny');
+  const mod = M.moduly || {};
+  for (const el of document.querySelectorAll('[data-m]')) if (mod[el.dataset.m] === false) el.hidden = true;
+  if (M.osrodek) { $('footOsr').hidden = false; $('footOsr').textContent = [M.osrodek.nazwa, M.osrodek.miasto].filter(Boolean).join(', ') + ' – platforma: ' + (M.nazwa_platformy || 'Peron Wiedzy'); }
+  const mail = M.kontakt && M.kontakt.email;
+  if (mail) {
+    $('osrMail').hidden = $('kandMail').hidden = false;
+    $('osrMail').href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Egzaminy próbne dla ośrodka');
+    $('kandMail').href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Dostęp dla kandydata');
+  }
+  // adresy: na Cloudflare – osobne domeny quizów i testu, lokalnie / na GitHub Pages – ścieżki względne
+  const cf = /(^|\.)peron-wiedzy\.workers\.dev$/.test(location.hostname), L = M.linki || {};
+  const url = {
+    egzamin: L.egzamin || (cf ? 'https://licencja.peron-wiedzy.workers.dev/egzamin/' : '../licencja/egzamin/'),
+    cwiczenia: L.cwiczenia || '../zestawy/', gra: L.gra || '../zestawy/graj.html',
+    panel: L.panel || (cf ? 'https://quiz.peron-wiedzy.workers.dev/panel' : '../zestawy/generator.html')
+  };
+  $('panelLink').href = $('panelBtn').href = url.panel;
+  $('codeForm').onsubmit = e => {
+    e.preventDefault();
+    const k = $('kod').value.replace(/\D/g, ''); $('kodErr').textContent = '';
+    const to = { 4: mod.cwiczenia !== false && url.cwiczenia, 5: mod.egzamin !== false && url.egzamin, 6: mod.gra !== false && url.gra }[k.length];
+    if (!to) return void ($('kodErr').textContent = 'Kod ma 4, 5 albo 6 cyfr – podaje go prowadzący.');
+    location.href = to + (to.includes('?') ? '&' : '?') + 'kod=' + k;
+  };
+  // scena
+  const el = $('scena');
+  el.addEventListener('scena:kraina', e => { $('where').textContent = 'Na trasie: ' + e.detail.nazwa; });
+  const S = M.scena || {};
+  const sc = await Scena.start(el, { manifest: S.manifest, predkosc: S.predkosc || 1, rysunki: S.rysunki });
+  window.scena = sc;   // podgląd dla grafika: scena.nastepna(), scena.pauza(), scena.ustawTryb('stoi')
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('pause').hidden = true;
+  $('pause').onclick = () => { const p = sc.pauza(); $('pause').setAttribute('aria-pressed', p); $('pause').textContent = p ? '▶' : '❚❚'; $('pause').setAttribute('aria-label', p ? 'Wznów animację' : 'Zatrzymaj animację'); };
+})();
+</script>
+</body>
+</html>
