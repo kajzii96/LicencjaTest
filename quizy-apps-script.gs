@@ -956,7 +956,7 @@ function event_(d) {
   }
   const day = Utilities.formatDate(new Date(), 'Europe/Warsaw', 'yyyy-MM-dd'), last = sh.getLastRow();
   const v = last > 1 ? sh.getRange(last, 1).getValue() : '';
-  const lastDay = v instanceof Date ? Utilities.formatDate(v, 'Europe/Warsaw', 'yyyy-MM-dd') : String(v);
+  const lastDay = v instanceof Date ? Utilities.formatDate(v, 'Europe/Warsaw', 'yyyy-MM-dd') : String(v).replace(/^'/, '');
   let row = lastDay === day ? last : 0;
   if (!row) { sh.appendRow(["'" + day].concat(EV_COLS.map(() => 0))); row = sh.getLastRow(); }
   const cell = sh.getRange(row, col + 2);
