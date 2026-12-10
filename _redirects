@@ -89,3 +89,6 @@
 /sprzegi/na-zywo  /panel  302
 /sprzegi/*  /gra/  302
 /sprzegi  /gra/  302
+
+# Stary test na licencję (usunięty 10.12.2026)
+/index.html  /strona/  302
