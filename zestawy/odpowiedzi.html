@@ -54,7 +54,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px solid var(--rail);background:var(--panel);color:var(--ink);min-height:46px;max-width:100%}
 .how{margin:12px 0 0;color:var(--mut);font-size:15px}
 /* mapa pytań */
-.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:12px}
+.map{scroll-margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:12px}
 .map a{display:grid;place-items:center;min-height:44px;border-radius:8px;font-weight:800;font-variant-numeric:tabular-nums;text-decoration:none;border:2px solid transparent;font-size:15px;line-height:1.1}
 .map a small{display:block;font-size:12px;font-weight:800}
 .map .m-ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
@@ -83,11 +83,22 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
 .qid{margin:8px 0 0;font-size:13px;color:var(--mut)}
 .pager{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:22px}
 .empty{color:var(--mut);margin-top:14px}
+/* pływający powrót do mapy pytań */
+/* wygląd jak wskaźnik W ETCS 11: biała tablica, czarna obwódka, czarna strzałka */
+.upbtn{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:10px;
+ background:#fff;color:#000;border:4px solid #000;border-radius:4px;font-weight:800;font-size:16px;padding:6px 14px 6px 6px;min-height:56px;box-shadow:0 6px 20px rgb(0 0 0/.3);
+ opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+.upbtn svg{width:36px;height:36px;flex:none}
+.upbtn:hover{background:#ffdd00}
+.upbtn:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.upbtn.on{opacity:1;transform:none;pointer-events:auto}
+.map a.last{outline:4px solid var(--ink);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.upbtn{transition:none}}
 @media print{
  @page{size:A4;margin:12mm}
  :root{color-scheme:light}
  body{background:#fff;font-size:11pt}
- .noprint,.back,.tools,.map,.legend,.pager,.how{display:none!important}
+ .noprint,.back,.tools,.map,.legend,.pager,.how,.upbtn{display:none!important}
  .card,.q{padding:3mm 0;margin-top:3mm;border-radius:0}
  .q{break-inside:avoid;border-left-width:4px;padding-left:4mm}
  .tile{padding:2mm 3mm}
@@ -142,6 +153,7 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
       <div class="legend noprint"><span><b style="color:var(--ok)">✓</b> dobrze</span><span><b style="color:var(--bad)">✗</b> źle</span><span>– bez odpowiedzi</span></div>
     </div>
     <div id="qs"></div>
+    <button class="upbtn" id="upBtn" type="button" aria-label="Wróć do mapy pytań" title="Wróć do mapy pytań"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon points="32,90 32,48 12,48 50,8 88,48 68,48 68,90" fill="#000"/></svg>Mapa pytań</button>
     <p class="empty" id="qsEmpty" hidden>Brak pytań dla wybranego filtra.</p>
     <div class="pager noprint">
       <a class="btn ghost sm" id="prevP" href="#">← Poprzednia osoba</a>
@@ -285,6 +297,18 @@ $('map').onclick = e => {
   const q = $('q' + a.dataset.nr); if (q && q.hidden) { filt = { s: '', dz: 0 }; $('fDz').value = '0'; applyFilter(); }
 };
 $('printBtn').onclick = () => print();
+// przycisk „Mapa pytań”: widoczny, gdy mapa zniknęła z ekranu; wraca do niej i podświetla numer pytania, z którego wracamy
+const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+new IntersectionObserver(([e]) => { $('upBtn').classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0); }).observe($('map'));
+$('upBtn').onclick = () => {
+  // pytanie, które jest teraz u góry ekranu
+  const cur = [...$('qs').children].find(el => !el.hidden && el.getBoundingClientRect().bottom > 80);
+  for (const a of $('map').querySelectorAll('.last')) a.classList.remove('last');
+  const tile = cur && $('map').querySelector(`a[data-nr="${cur.id.slice(1)}"]`);
+  if (tile) tile.classList.add('last');
+  $('map').scrollIntoView({ behavior: smooth(), block: 'start' });
+  if (tile) setTimeout(() => tile.focus({ preventScroll: true }), 400);
+};
 load();
 }
 </script>
