@@ -111,9 +111,41 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
  .norev #review{display:none}
  .q{break-inside:avoid;border-color:#d3d7da;padding:3mm 4mm;margin:3mm 0}
  .q .pic{height:30mm}.opt{min-height:0;padding:1.6mm 2mm;margin-top:1.2mm}.opt img{height:14mm}
+ .tiles,.cwicz,.rmap,.upbtn,#sPr{display:none!important}.q details{display:none}.q[hidden]{display:block!important}
  footer.autor{margin-top:6mm}
 }
 @media(prefers-reduced-motion:reduce){.prog span{transition:none}}
+/* raport odpowiedzi po egzaminie (gdy prowadzący pokazuje klucz) */
+.prawa{border-left:4px solid var(--acc);background:var(--card);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--mut);margin:12px 0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.tile{font:inherit;text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);color:inherit;cursor:pointer}
+.tile b{display:block;font:700 34px/1 "Barlow Semi Condensed",Inter,sans-serif}.tile span{font-weight:600;font-size:15px}
+.tile.t-ok b{color:var(--ok)}.tile.t-no b{color:var(--bad)}.tile.t-em b{color:var(--mut)}
+.tile[aria-pressed=true]{border-color:var(--ink)}
+.cwicz{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--sel);border-radius:12px;padding:14px 16px;margin:6px 0 14px}
+.cwicz p{margin:0;flex:1 1 260px}
+.rmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin:10px 0;scroll-margin-top:12px}
+.rmap a{display:grid;place-items:center;min-height:40px;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none;line-height:1.1;font-variant-numeric:tabular-nums}
+.rmap a small{display:block;font-size:11px}
+.rmap .m-ok{background:var(--okbg);color:var(--ok);border:2px solid var(--ok)}.rmap .m-no{background:var(--bad);color:#fff}.rmap .m-em{border:2px dashed var(--line);color:var(--mut)}
+.rmap a.dim{opacity:.25}.rmap a.last{outline:3px solid var(--ink);outline-offset:2px}
+.q{scroll-margin-top:12px}
+.q .st{float:right;font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px;margin-left:10px}
+.q.s-no{border-left:6px solid var(--bad)}.q.s-no .st{background:var(--bad);color:#fff}
+.q.s-em{border-left:6px solid var(--line)}.q.s-em .st{background:var(--line);color:var(--ink)}
+.q.s-ok{border-left:6px solid var(--ok);padding-block:12px}.q.s-ok .st{background:var(--okbg);color:var(--ok)}
+.q.s-ok .tx{font-size:17px;margin-bottom:8px}
+.opt .tag{margin-left:auto;font-weight:700;font-size:14px;white-space:nowrap;padding-left:10px}
+.opt.good .tag{color:var(--ok)}.opt.wrong .tag{color:var(--bad)}
+.okline{display:flex;gap:10px;align-items:center;color:var(--ok);font-weight:600}
+.okline img{height:56px;background:#fff;border-radius:6px;padding:3px}
+.q details{margin-top:8px}.q summary{cursor:pointer;color:var(--mut);font-size:14px}
+.upbtn{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:10px;background:#fff;color:#000;border:4px solid #000;border-radius:4px;font:700 16px Inter,sans-serif;padding:6px 14px 6px 6px;min-height:56px;cursor:pointer;box-shadow:0 6px 20px rgb(0 0 0/.3);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+.upbtn.on{opacity:1;transform:none;pointer-events:auto}.upbtn svg{width:36px;height:36px}.upbtn:hover{background:#ffdd00}
+/* ćwiczenie błędów */
+.pr-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-top:22px}
+.pr-fb{margin-top:12px}.pr-fb .v{font-weight:700;font-size:18px;margin:0 0 6px}.pr-fb .v.ok{color:var(--ok)}.pr-fb .v.no{color:var(--bad)}
+@media(max-width:560px){.opt .tag{display:block;margin:2px 0 0;padding:0}.opt{flex-wrap:wrap}.tiles b{font-size:28px}}
 </style>
 <meta name="author" content="Maciej Kajzer">
 <meta name="copyright" content="© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.">
@@ -175,6 +207,11 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
  <main class="wrap" id="res"></main>
 </section>
 
+<!-- ćwiczenie błędów (po egzaminie, w przeglądarce) -->
+<section id="sPr" hidden>
+ <main class="wrap" id="pr"></main>
+</section>
+
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
  <p id="dlgT"></p>
  <div class="nav" style="margin:0"><button class="btn" id="yes">Tak, zakończ</button><button class="btn ghost" id="no">Wróć do egzaminu</button></div>
@@ -193,7 +230,7 @@ const LS = 'egzamin-utk-v1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isSvg = t => /\.svg$/i.test(t);
-const show = id => ['sIn', 'sEx', 'sRes'].forEach(x => { $(x).hidden = x !== id; });
+const show = id => ['sIn', 'sEx', 'sRes', 'sPr'].forEach(x => { $(x).hidden = x !== id; });
 async function post(o) {
   const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) });
   return r.json();
@@ -349,7 +386,7 @@ function result(r) {
    <tr><td><b>Razem</b></td><td class="n"><b>${r.sum} / ${r.n}</b></td><td class="n">min. ${r.need}</td><td class="${r.sum >= r.need ? 'y' : 'x'}">${r.sum >= r.need ? 'tak' : 'nie'}</td></tr></tbody></table>
    <p class="note">Próbny egzamin – nie jest egzaminem państwowym ani dokumentem uprawniającym. Wynik zapisał się u prowadzącego. Skala ocen: 98–100% celujący, 90% bardzo dobry, 75% dobry, 60% dostateczny, 50% dopuszczający.</p>
    <div id="review"></div>
-   <div class="nav noprint" style="margin-top:20px"><button class="btn" id="pdfBtn">Zapisz wynik jako PDF</button>${r.key ? '<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pdfRev"> dołącz do PDF listę błędów</label>' : ''}<button class="btn ghost" id="newBtn">Nowy egzamin (inny kod)</button></div>
+   <div class="nav noprint" style="margin-top:20px"><button class="btn" id="pdfBtn">Zapisz wynik jako PDF</button>${r.key ? '<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pdfRev"> dołącz do PDF raport odpowiedzi</label>' : ''}<button class="btn ghost" id="newBtn">Nowy egzamin (inny kod)</button></div>
    <p class="note noprint">W oknie drukowania wybierz „Zapisz jako PDF”.</p>`;
   document.body.classList.add('norev');   // Ctrl+P bez zaznaczenia – sama karta wyniku
   if ($('pdfRev')) $('pdfRev').onchange = () => document.body.classList.toggle('norev', !$('pdfRev').checked);
@@ -359,17 +396,93 @@ function result(r) {
   else if (r.key) $('review').innerHTML = '<p class="note">Szczegóły odpowiedzi widać tylko w przeglądarce, w której zdawałeś egzamin.</p>';
   scrollTo({ top: 0 });
 }
-/* przegląd błędów – tylko gdy prowadzący włączył pokazywanie klucza */
+/* raport odpowiedzi – tylko gdy prowadzący włączył pokazywanie klucza.
+   Błędne i bez odpowiedzi – pełne (wszystkie odpowiedzi, wyjaśnienie); dobre – skrót: pytanie i poprawna odpowiedź. */
+const L = k => 'abcd'[k];
+const ans = t => isSvg(t) ? `<img src="${IMG + encodeURIComponent(t)}" alt="Rysunek">` : `<span>${esc(t)}</span>`;
+const podHtml = pod => pod ? `<p class="pod">${/^wyja[sś]nienie:/i.test(pod) ? esc(pod.replace(/^wyja[sś]nienie:\s*/i, '')) : 'Podstawa: ' + esc(pod)}</p>` : '';
+const PRAWA = '© Pytania, odpowiedzi i wyjaśnienia są chronione prawem autorskim. Korzystaj z nich do własnej nauki – nie kopiuj, nie publikuj i nie udostępniaj ich innym.';
+let rep = null, filt = '';
 function review(r) {
-  const wrong = ex.q.map((q, i) => i).filter(i => r.your[i] !== r.key[i].c);
-  if (!wrong.length) return void ($('review').innerHTML = '<h2>Bez błędów!</h2>');
-  $('review').innerHTML = `<h2>Błędy i brak odpowiedzi (${wrong.length})</h2>` + wrong.map(i => {
-    const q = ex.q[i], c = r.key[i].c, y = r.your[i], pod = r.key[i].pod;
-    return `<article class="q"><div class="dz">Dział ${q.dz}. ${esc(DZ[q.dz - 1] || '')}</div><p class="tx"><b>${i + 1}.</b>${esc(q.q)}</p>` +
-      (q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="">` : '') +
-      q.a.map((a, k) => `<div class="opt ${k === c ? 'good' : k === y ? 'wrong' : ''}"><span class="l">${'abcd'[k]}</span>${isSvg(a) ? `<img src="${IMG + encodeURIComponent(a)}" alt="">` : `<span>${esc(a)}</span>`}</div>`).join('') +
-      (y < 0 ? '<p class="pod"><b>Brak odpowiedzi.</b></p>' : '') + (pod ? `<p class="pod">${/^wyja[sś]nienie:/i.test(pod) ? esc(pod.replace(/^wyja[sś]nienie:\s*/i, '')) : 'Podstawa: ' + esc(pod)}</p>` : '') + `</article>`;
-  }).join('');
+  const n = ex.q.length, st8 = i => r.your[i] < 0 ? 'em' : r.your[i] === r.key[i].c ? 'ok' : 'no';
+  const cnt = { ok: 0, no: 0, em: 0 }; ex.q.forEach((_, i) => cnt[st8(i)]++);
+  const bad = ex.q.map((_, i) => i).filter(i => st8(i) !== 'ok');
+  rep = { r, bad };
+  const card = i => {
+    const q = ex.q[i], c = r.key[i].c, y = r.your[i], s8 = st8(i), dz = `<div class="dz">Dział ${q.dz}. ${esc(DZ[q.dz - 1] || '')}</div>`;
+    if (s8 === 'ok') return `<article class="q s-ok" id="r${i + 1}" data-s="ok"><span class="st">✓ Dobrze</span>${dz}<p class="tx"><b>${i + 1}.</b>${esc(q.q)}</p>
+      <div class="okline">✓ ${ans(q.a[c])}</div>
+      <details><summary>Pokaż wszystkie odpowiedzi i wyjaśnienie</summary>${q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="">` : ''}
+      ${q.a.map((a, k) => `<div class="opt ${k === c ? 'good' : ''}"><span class="l">${L(k)}</span>${ans(a)}</div>`).join('')}${podHtml(r.key[i].pod)}</details></article>`;
+    return `<article class="q s-${s8}" id="r${i + 1}" data-s="${s8}"><span class="st">${s8 === 'no' ? '✗ Źle' : '– Bez odpowiedzi'}</span>${dz}<p class="tx"><b>${i + 1}.</b>${esc(q.q)}</p>` +
+      (q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="Rysunek do pytania ${i + 1}">` : '') +
+      q.a.map((a, k) => `<div class="opt ${k === c ? 'good' : k === y ? 'wrong' : ''}"><span class="l">${L(k)}</span>${ans(a)}<span class="tag">${k === c ? '✓ Poprawna' : k === y ? '✗ Twoja odpowiedź' : ''}</span></div>`).join('') +
+      (y < 0 ? '<p class="pod"><b>Nie zaznaczyłeś odpowiedzi.</b></p>' : '') + podHtml(r.key[i].pod) + `</article>`;
+  };
+  $('review').innerHTML = `<h2>Twoje odpowiedzi</h2><p class="prawa">${PRAWA}</p>
+    <div class="tiles">${[['ok', 'Dobrze'], ['no', 'Źle'], ['em', 'Bez odpowiedzi']].map(([k, t]) => `<button class="tile t-${k}" data-s="${k}" aria-pressed="false"><b>${cnt[k]}</b><span>${t}</span></button>`).join('')}</div>
+    ${bad.length ? `<div class="cwicz"><p><b>Ćwicz swoje błędy</b> – powtórka tylko ${bad.length === 1 ? 'tego pytania, na którym' : `tych ${bad.length} pytań, na których`} straciłeś punkty, aż odpowiesz dobrze na wszystkie.</p><button class="btn" id="cwBtn">Ćwicz swoje błędy (${bad.length})</button></div>` : '<p class="why">Bez błędów – brawo!</p>'}
+    <p class="note">Kliknij kafelek, żeby zostawić tylko te pytania. Kliknij numer, żeby przejść do pytania.</p>
+    <div class="rmap" id="rmap">${ex.q.map((_, i) => { const s8 = st8(i); return `<a href="#r${i + 1}" class="m-${s8}" data-nr="${i + 1}">${i + 1}<small>${s8 === 'ok' ? '✓' : s8 === 'no' ? '✗' : '–'}</small></a>`; }).join('')}</div>
+    <div id="rlist">${ex.q.map((_, i) => card(i)).join('')}</div>
+    <p class="prawa">${PRAWA}</p>
+    <button class="upbtn" id="upBtn" type="button" aria-label="Wróć do mapy pytań"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="32,90 32,48 12,48 50,8 88,48 68,48 68,90" fill="#000"/></svg>Mapa pytań</button>`;
+  const apply = () => {
+    for (const el of $('rlist').children) el.hidden = !!filt && el.dataset.s !== filt;
+    for (const a of $('rmap').children) a.classList.toggle('dim', $('r' + a.dataset.nr).hidden);
+    for (const t of document.querySelectorAll('.tile')) t.setAttribute('aria-pressed', t.dataset.s === filt);
+  };
+  document.querySelector('.tiles').onclick = e => { const t = e.target.closest('.tile'); if (t) { filt = filt === t.dataset.s ? '' : t.dataset.s; apply(); } };
+  $('rmap').onclick = e => { const a = e.target.closest('a'); if (a && $('r' + a.dataset.nr).hidden) { filt = ''; apply(); } };
+  if ($('cwBtn')) $('cwBtn').onclick = () => practice(bad);
+  new IntersectionObserver(([e]) => { $('upBtn').classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0); }).observe($('rmap'));
+  $('upBtn').onclick = () => {
+    const cur = [...$('rlist').children].find(el => !el.hidden && el.getBoundingClientRect().bottom > 80);
+    for (const a of $('rmap').querySelectorAll('.last')) a.classList.remove('last');
+    const tile = cur && $('rmap').querySelector(`a[data-nr="${cur.id.slice(1)}"]`); if (tile) tile.classList.add('last');
+    $('rmap').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  };
+}
+
+/* „Ćwicz swoje błędy”: pytania, na których stracono punkty, po kolei; źle rozwiązane wracają w następnej rundzie */
+function practice(list) {
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let kolejka = list.slice(), runda = 1, pos = 0, zle = [], dobrze = 0;
+  const total = list.length;
+  show('sPr'); scrollTo({ top: 0 });
+  const koniecRundy = () => {
+    const zostalo = zle.length;
+    $('pr').innerHTML = `<div class="pr-head"><h1 style="margin:0">Ćwicz swoje błędy</h1><button class="btn ghost" id="prBack">← Wróć do wyniku</button></div>
+      <div class="verdict ${zostalo ? '' : 'pass'}" style="margin-top:16px"><span class="big">${zostalo ? `Runda ${runda}` : 'Gotowe!'}</span>
+      <p>${zostalo ? `Dobrze: ${kolejka.length - zostalo} z ${kolejka.length}. Zostało do powtórki: <b>${zostalo}</b>.` : `Wszystkie ${total} ${total === 1 ? 'pytanie poprawione' : 'pytań poprawionych'}. Tak trzymaj na egzaminie.`}</p></div>
+      <div class="nav" style="margin-top:16px">${zostalo ? `<button class="btn" id="prNext">Powtórz ${zostalo === 1 ? 'to pytanie' : `te ${zostalo} pytań`}</button>` : ''}<button class="btn ghost" id="prAll">Zacznij od nowa (wszystkie ${total})</button></div>
+      <p class="prawa">${PRAWA}</p>`;
+    $('prBack').onclick = wroc;
+    if ($('prNext')) $('prNext').onclick = () => { kolejka = zle; zle = []; pos = 0; runda++; pytanie(); };
+    $('prAll').onclick = () => { kolejka = list.slice(); zle = []; pos = 0; runda = 1; pytanie(); };
+    $('pr').querySelector('.btn').focus();
+  };
+  const pytanie = () => {
+    const i = kolejka[pos], q = ex.q[i], c = rep.r.key[i].c, kol = mix(q.a.map((_, k) => k));
+    $('pr').innerHTML = `<div class="pr-head"><h1 style="margin:0">Ćwicz swoje błędy</h1><button class="btn ghost" id="prBack">← Wróć do wyniku</button></div>
+      <p class="note">Runda ${runda} · pytanie ${pos + 1} z ${kolejka.length} · na egzaminie było to pytanie nr ${i + 1}</p>
+      <article class="q"><div class="dz">Dział ${q.dz}. ${esc(DZ[q.dz - 1] || '')}</div><p class="tx">${esc(q.q)}</p>
+      ${q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="Rysunek do pytania">` : ''}
+      <div role="group" aria-label="Odpowiedzi">${kol.map((k, n) => `<button class="opt" data-k="${k}"><span class="l">${L(n)}</span>${ans(q.a[k])}</button>`).join('')}</div>
+      <div class="pr-fb" aria-live="polite"></div></article>`;
+    $('prBack').onclick = wroc;
+    $('pr').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k, ok = k === c;
+      $('pr').querySelectorAll('.opt').forEach(x => { x.disabled = true; x.style.cursor = 'default'; if (+x.dataset.k === c) x.classList.add('good'); });
+      if (!ok) { b.classList.add('wrong'); zle.push(i); } else dobrze++;
+      $('pr').querySelector('.pr-fb').innerHTML = `<p class="v ${ok ? 'ok' : 'no'}">${ok ? 'Dobrze!' : 'Jeszcze nie – to pytanie wróci w następnej rundzie.'}</p>${podHtml(rep.r.key[i].pod)}
+        <div class="nav" style="margin:12px 0 0"><button class="btn" id="prDalej">${pos + 1 < kolejka.length ? 'Dalej →' : 'Podsumowanie'}</button></div>`;
+      $('prDalej').focus();
+      $('prDalej').onclick = () => { pos++; pos < kolejka.length ? (pytanie(), scrollTo({ top: 0 })) : koniecRundy(); };
+    });
+  };
+  const wroc = () => { show('sRes'); const el = $('review'); if (el) el.scrollIntoView(); };
+  pytanie();
 }
 }
 </script>
