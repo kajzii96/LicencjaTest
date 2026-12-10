@@ -135,7 +135,8 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
 .q.s-em{border-left:6px solid var(--line)}.q.s-em .st{background:var(--line);color:var(--ink)}
 .q.s-ok{border-left:6px solid var(--ok);padding-block:12px}.q.s-ok .st{background:var(--okbg);color:var(--ok)}
 .q.s-ok .tx{font-size:17px;margin-bottom:8px}
-.opt .tag{margin-left:auto;font-weight:700;font-size:14px;white-space:nowrap;padding-left:10px}
+.opt>span:not(.l):not(.tag){flex:1 1 auto}
+.opt .tag{flex:none;margin-left:auto;font-weight:700;font-size:14px;white-space:nowrap;padding-left:10px}
 .opt.good .tag{color:var(--ok)}.opt.wrong .tag{color:var(--bad)}
 .okline{display:flex;gap:10px;align-items:center;color:var(--ok);font-weight:600}
 .okline img{height:56px;background:#fff;border-radius:6px;padding:3px}
