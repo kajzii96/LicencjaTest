@@ -1,0 +1,262 @@
+<!doctype html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Weryfikacja pytań – test na licencję</title>
+<style>
+:root{--bg:#f3f1ec;--panel:#fff;--ink:#16181d;--mut:#666b75;--line:#dcd8cf;--ok:#1d7f45;--okbg:#e3f3e8;--bad:#b3261e;--badbg:#fbe4e2;--todo:#9a6700;--todobg:#fff4d6;--acc:#c8102e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:#e7e4dd;color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.btn-ok{background:var(--ok);color:#fff}.btn-bad{background:var(--bad);color:#fff}.btn-acc{background:var(--acc);color:#fff}
+.hide{display:none!important}
+.err{color:var(--bad);font-weight:600;margin-top:8px}
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cnt{border-radius:12px;padding:10px;text-align:center}
+.cnt b{display:block;font-size:28px;line-height:1.1}
+.cnt span{font-size:13px}
+.c-ok{background:var(--okbg);color:var(--ok)}.c-todo{background:var(--todobg);color:var(--todo)}.c-bad{background:var(--badbg);color:var(--bad)}
+.bar{height:10px;border-radius:6px;background:var(--todobg);overflow:hidden;display:flex;margin-top:10px}
+.bar i{display:block;height:100%}
+details{margin-top:10px;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+.filters{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px;font-weight:400}
+.chk input{width:auto}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+.tag{border-radius:999px;padding:2px 10px;font-weight:700;font-size:12px}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-todo{background:var(--todobg);color:var(--todo)}.t-bad{background:var(--badbg);color:var(--bad)}
+.qid{font-weight:800;font-size:18px;color:var(--ink)}
+.qtext{font-size:19px;font-weight:650;margin:12px 0}
+.qimg{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;display:inline-block;margin-bottom:10px}
+.qimg img{max-height:200px;max-width:100%}
+.ans{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.ans li{border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.ans li.good{border-color:var(--ok);background:var(--okbg);font-weight:700}
+.ans li.good::before{content:"✔ ";color:var(--ok)}
+.ans img{height:60px;vertical-align:middle}
+.pod{font-size:14px;color:#333;background:#f7f6f2;border-radius:10px;padding:10px;margin-top:12px}
+.note-old{font-size:14px;background:var(--badbg);border-radius:10px;padding:10px;margin-top:10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.actions .grow{flex:1}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;max-height:150px;overflow:auto}
+.chips button{padding:3px 7px;font-size:12px;border-radius:6px;font-weight:600}
+.chips .s-ok{background:var(--okbg);color:var(--ok)}.chips .s-todo{background:var(--todobg);color:var(--todo)}.chips .s-bad{background:var(--badbg);color:var(--bad)}
+.chips .cur{outline:2px solid var(--ink)}
+.help{font-size:13px;color:var(--mut)}
+@media (max-width:640px){.filters{grid-template-columns:1fr}.qtext{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Weryfikacja pytań – test na licencję</h1>
+
+  <div class="card" id="login">
+    <label for="pin">Hasło</label>
+    <input id="pin" type="password" autocomplete="current-password">
+    <label for="who">Kto sprawdza (imię – zapisze się w arkuszu)</label>
+    <input id="who" maxlength="40" placeholder="np. Maciej">
+    <div style="margin-top:12px"><button class="btn-acc" id="go">Wejdź</button></div>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <div class="counters">
+        <div class="cnt c-ok"><b id="nOk">0</b><span>zweryfikowane</span></div>
+        <div class="cnt c-todo"><b id="nTodo">0</b><span>niezweryfikowane</span></div>
+        <div class="cnt c-bad"><b id="nBad">0</b><span>do poprawy</span></div>
+      </div>
+      <div class="bar" id="bar"></div>
+      <details><summary>Podział na działy</summary><table id="perDz"></table></details>
+    </div>
+
+    <div class="card" id="qcard">
+      <div class="meta" id="qmeta"></div>
+      <div id="qbody"></div>
+      <label for="note">Uwagi (przy „Do poprawy” obowiązkowe – co jest źle i jak powinno być)</label>
+      <textarea id="note" rows="3" maxlength="500"></textarea>
+      <div class="actions">
+        <button class="btn-ok grow" id="bOk">✔ Dobre</button>
+        <button class="btn-bad grow" id="bBad">✘ Do poprawy</button>
+        <button id="bUndo">Cofnij ocenę</button>
+      </div>
+      <div class="nav">
+        <button id="prev">← Poprzednie</button>
+        <span id="pos"></span>
+        <button id="next">Następne →</button>
+      </div>
+      <div class="err" id="qErr"></div>
+      <p class="help">Skróty: <b>1</b> – dobre, <b>2</b> – do poprawy, <b>←/→</b> – poprzednie/następne. Po ocenie strona przechodzi do następnego pytania.</p>
+    </div>
+    <div class="card hide" id="empty">Brak pytań dla wybranych filtrów. 🎉</div>
+    <div class="card">
+      <div class="filters">
+        <div><label for="fSt">Pokaż</label>
+          <select id="fSt">
+            <option value="todo">Niezweryfikowane</option>
+            <option value="bad">Do poprawy</option>
+            <option value="ok">Zweryfikowane</option>
+            <option value="all">Wszystkie</option>
+          </select></div>
+        <div><label for="fDz">Dział</label><select id="fDz"></select></div>
+        <div><label for="fTxt">Szukaj (ID lub tekst)</label><input id="fTxt" placeholder="np. POJ- albo hamulec"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="fUcz"> pokaż też pytania „dla uczniów” (nie wchodzą do egzaminu)</label>
+      <div class="chips" id="chips"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../quizy-config.js"></script>
+<script>
+const API = window.QUIZ_API || '', R = '../quizy-wspolne/rysunki/', $ = id => document.getElementById(id);
+const DZ = ['', 'Specyfika i środowisko pracy', 'Technologia transportu', 'Infrastruktura kolejowa', 'Radiołączność pociągowa',
+  'Pociągi i tabor', 'Zagrożenia w ruchu', 'Podstawy fizyki', 'Sygnalizacja kolejowa'];
+let ALL = [], VIEW = [], cur = 0, pin = '', busy = false;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const isImg = t => /\.svg$/i.test(t);
+const forPupils = q => /dla uczni/i.test(q.st);
+const stateOf = q => /^zatwierdz/i.test(q.st) ? 'ok' : /do poprawy/i.test(q.st) ? 'bad' : 'todo';
+const STATE_TXT = { ok: 'zweryfikowane', todo: 'niezweryfikowane', bad: 'do poprawy' };
+
+async function post(o) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) });
+  return r.json();
+}
+
+async function login() {
+  pin = $('pin').value.trim();
+  const who = $('who').value.trim();
+  if (!pin) return;
+  if (!who) { $('loginErr').textContent = 'Wpisz swoje imię – trafi do kolumny „Sprawdził”.'; return; }
+  try { localStorage.setItem('wer_who', who); sessionStorage.setItem('wer_pin', pin); } catch (_) {}
+  $('go').disabled = true; $('loginErr').textContent = 'Wczytuję bazę…';
+  try {
+    const j = await post({ action: 'rev_list', pin });
+    if (!j.ok) throw new Error(j.msg || 'Błąd');
+    ALL = j.q;
+    $('login').classList.add('hide'); $('app').classList.remove('hide');
+    fillDz(); applyFilters(true);
+  } catch (e) { $('loginErr').textContent = String(e.message || e); }
+  $('go').disabled = false;
+}
+
+function fillDz() {
+  $('fDz').innerHTML = '<option value="0">Wszystkie działy</option>' + DZ.slice(1).map((n, i) => `<option value="${i + 1}">${i + 1} – ${n}</option>`).join('');
+}
+
+function counted() { return ALL.filter(q => $('fUcz').checked || !forPupils(q)); }
+
+function renderCounters() {
+  const base = counted(), c = { ok: 0, todo: 0, bad: 0 }, per = {};
+  base.forEach(q => { const s = stateOf(q); c[s]++; (per[q.dz] = per[q.dz] || { ok: 0, todo: 0, bad: 0 })[s]++; });
+  $('nOk').textContent = c.ok; $('nTodo').textContent = c.todo; $('nBad').textContent = c.bad;
+  const tot = base.length || 1;
+  $('bar').innerHTML = `<i style="width:${c.ok / tot * 100}%;background:var(--ok)"></i><i style="width:${c.bad / tot * 100}%;background:var(--bad)"></i>`;
+  $('perDz').innerHTML = '<tr><th>Dział</th><th>✔</th><th>?</th><th>✘</th><th>razem</th></tr>' +
+    Object.keys(per).sort((a, b) => a - b).map(d => { const p = per[d];
+      return `<tr><td>${d} – ${esc(DZ[d] || '?')}</td><td>${p.ok}</td><td>${p.todo}</td><td>${p.bad}</td><td>${p.ok + p.todo + p.bad}</td></tr>`; }).join('');
+}
+
+function applyFilters(keepId) {
+  const st = $('fSt').value, dz = Number($('fDz').value), t = $('fTxt').value.trim().toLowerCase();
+  const curId = keepId && VIEW[cur] ? VIEW[cur].id : null;
+  VIEW = counted().filter(q => (st === 'all' || stateOf(q) === st) && (!dz || q.dz === dz) &&
+    (!t || q.id.toLowerCase().includes(t) || q.q.toLowerCase().includes(t) || q.ok.toLowerCase().includes(t)));
+  const at = curId ? VIEW.findIndex(q => q.id === curId) : -1;
+  cur = at >= 0 ? at : 0;
+  renderCounters(); renderChips(); renderQ();
+}
+
+function renderChips() {
+  $('chips').innerHTML = VIEW.map((q, i) => `<button class="s-${stateOf(q)}${i === cur ? ' cur' : ''}" data-i="${i}">${esc(q.id)}</button>`).join('');
+}
+
+function ans(a) { return isImg(a) ? `<img src="${esc(R + a)}" alt="${esc(a)}">` : esc(a); }
+
+function renderQ() {
+  const q = VIEW[cur];
+  $('qcard').classList.toggle('hide', !q); $('empty').classList.toggle('hide', !!q);
+  $('qErr').textContent = '';
+  if (!q) return;
+  const s = stateOf(q);
+  $('qmeta').innerHTML = `<span class="qid">${esc(q.id)}</span><span class="tag t-${s}">${STATE_TXT[s]}</span>` +
+    `<span>dział ${q.dz} – ${esc(DZ[q.dz] || '?')}</span>` + (q.gr ? `<span>grupa ${esc(q.gr)}</span>` : '') +
+    (q.nm ? '<span>odpowiedzi nie mieszane</span>' : '') + (!q.akt ? '<span>nieaktywne</span>' : '') +
+    `<span>wiersz ${q.row}</span>`;
+  $('qbody').innerHTML = (q.img ? `<div class="qimg"><img src="${esc(R + q.img)}" alt="${esc(q.img)}"></div>` : '') +
+    `<div class="qtext">${esc(q.q)}</div><ul class="ans"><li class="good">${ans(q.ok)}</li>${q.bad.map(b => `<li>${ans(b)}</li>`).join('')}</ul>` +
+    (q.pod ? `<div class="pod"><b>${/^Wyjaśnienie:/.test(q.pod) ? 'Wyjaśnienie' : 'Podstawa'}:</b> ${esc(q.pod.replace(/^Wyjaśnienie:\s*/, ''))}</div>` : '') +
+    (q.uw ? `<div class="note-old"><b>Uwagi:</b> ${esc(q.uw)}</div>` : '') +
+    (q.kto ? `<div class="help">Ostatnio oceniał(a): ${esc(q.kto)}</div>` : '');
+  $('note').value = '';
+  $('pos').textContent = `${cur + 1} z ${VIEW.length}`;
+  $('prev').disabled = cur === 0; $('next').disabled = cur >= VIEW.length - 1;
+  $('bUndo').classList.toggle('hide', s === 'todo');
+  document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('cur', Number(b.dataset.i) === cur));
+}
+
+async function decide(decision) {
+  const q = VIEW[cur]; if (!q || busy) return;
+  const note = $('note').value.trim();
+  if (decision === 'zle' && !note) { $('qErr').textContent = 'Napisz w uwagach, co jest źle.'; $('note').focus(); return; }
+  busy = true; ['bOk', 'bBad', 'bUndo'].forEach(id => $(id).disabled = true); $('qErr').textContent = 'Zapisuję…';
+  try {
+    let j;
+    for (let k = 0; k < 4; k++) {           // serwer zajęty → ponów
+      j = await post({ action: 'rev_set', pin, row: q.row, id: q.id, decision, note, who: localStorage.getItem('wer_who') || '' });
+      if (j.reason !== 'busy') break;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    if (!j.ok) throw new Error(j.msg || 'Nie udało się zapisać.');
+    Object.assign(q, j.q);
+    const stillVisible = $('fSt').value === 'all' || stateOf(q) === $('fSt').value;
+    const nextId = stillVisible ? (VIEW[cur + 1] || q).id : (VIEW[cur + 1] || VIEW[cur - 1] || {}).id;
+    applyFilters(false);
+    const at = VIEW.findIndex(x => x.id === nextId);
+    cur = at >= 0 ? at : Math.min(cur, Math.max(0, VIEW.length - 1));
+    renderChips(); renderQ();
+  } catch (e) { $('qErr').textContent = String(e.message || e); }
+  busy = false; ['bOk', 'bBad', 'bUndo'].forEach(id => $(id).disabled = false);
+}
+
+function go(d) { const n = cur + d; if (n >= 0 && n < VIEW.length) { cur = n; renderQ(); } }
+
+$('go').onclick = login;
+$('pin').onkeydown = e => { if (e.key === 'Enter') login(); };
+$('who').onkeydown = e => { if (e.key === 'Enter') login(); };
+$('bOk').onclick = () => decide('ok');
+$('bBad').onclick = () => decide('zle');
+$('bUndo').onclick = () => decide('cofnij');
+$('prev').onclick = () => go(-1);
+$('next').onclick = () => go(1);
+['fSt', 'fDz', 'fUcz'].forEach(id => $(id).onchange = () => applyFilters(false));
+$('fTxt').oninput = () => applyFilters(false);
+$('chips').onclick = e => { const b = e.target.closest('button'); if (b) { cur = Number(b.dataset.i); renderQ(); } };
+document.addEventListener('keydown', e => {
+  if ($('app').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === '1') decide('ok');
+  else if (e.key === '2') { if ($('note').value.trim()) decide('zle'); else $('note').focus(); }
+  else if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 'ArrowLeft') go(-1);
+});
+try { $('who').value = localStorage.getItem('wer_who') || ''; const p = sessionStorage.getItem('wer_pin'); if (p) $('pin').value = p; } catch (_) {}
+</script>
+</body>
+</html>

@@ -86,3 +86,11 @@ Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **c
 ---
 
 © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone – szczegóły w pliku [LICENSE](LICENSE).
+
+## Weryfikacja pytań (`/weryfikacja/`)
+Strona `quiz.peron-wiedzy.workers.dev/weryfikacja/` pokazuje pytania z karty „Baza” (arkusz „Wynik test licencja”) po jednym, z licznikiem zweryfikowane / niezweryfikowane / do poprawy.
+- Logowanie: hasło prowadzącego (`HASLO`) albo osobne hasło pomocnika (`HASLO_WERYF` w skrypcie) – drugie daje dostęp tylko do weryfikacji.
+- **Dobre** → Aktywne TAK, Status „zatwierdzone wstępnie”, kolumna N czyszczona.
+- **Do poprawy** (uwagi obowiązkowe) → Aktywne NIE (wypada z egzaminu), Status „do poprawy”, uwagi w kolumnie O.
+- **Cofnij ocenę** → Status „do sprawdzenia”, Aktywne TAK, oznaczenie NZ wraca.
+- Kolumna P „Sprawdził”: imię i data. Egzamin widzi zmiany od razu (czyszczenie pamięci podręcznej bazy).

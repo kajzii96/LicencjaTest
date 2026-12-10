@@ -17,6 +17,9 @@
  */
 // ▼▼▼ USTAW WŁASNE HASŁO PROWADZĄCEGO (wpisujesz je w panelu przy zakładaniu gry) ▼▼▼
 const HASLO = 'ZMIEN_MNIE';
+// ▼▼▼ HASŁO DO STRONY WERYFIKACJI PYTAŃ (/weryfikacja) – dla osób pomagających; daje dostęp tylko do weryfikacji ▼▼▼
+//     (hasło prowadzącego też tam działa). Zostaw 'ZMIEN_MNIE_WERYF', jeśli nikt poza Tobą nie weryfikuje.
+const HASLO_WERYF = 'ZMIEN_MNIE_WERYF';
 const GAME_HOURS = 3;            // ile godzin gra przyjmuje odpowiedzi, jeśli nie zakończysz jej wcześniej
 
 const INDEX_SHEET = 'Spis';
@@ -191,6 +194,11 @@ function gameInfo_(g, quiz) {
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
+  if (d.action === 'rev_list' || d.action === 'rev_set') {
+    try { checkRevPin_(d.pin); if (d.action === 'rev_list') return json_(revList_()); }
+    catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
+    return json_(locked_(() => revSet_(d)));
+  }
   if (d.action === 'answer2') return json_(answer2_(d));
   if (d.action === 'self_q') return json_(selfQuestions_(d));
   if (d.action === 'exam_start' || d.action === 'exam_finish') return json_(examLocked_(d));
@@ -798,4 +806,55 @@ function examScore_(per) {
   const need = Math.ceil(n * 0.75), pct = n ? sum / n * 100 : 0;
   const GR = [[98, 'celujący (6)'], [90, 'bardzo dobry (5)'], [75, 'dobry (4)'], [60, 'dostateczny (3)'], [50, 'dopuszczający (2)'], [0, 'niedostateczny (1)']];
   return { sum, need, rows, pass: n > 0 && sum >= need && rows.every(x => x.ok), grade: GR.find(x => pct >= x[0])[1] };
+}
+
+
+/* =====================================================================
+ *  WERYFIKACJA PYTAŃ (strona /weryfikacja): karta „Baza” w arkuszu testu na licencję
+ *  Kolumny: A ID … K Aktywne, L Status, M Podstawa, N Oznaczenie wewn., O Uwagi weryfikacji, P Sprawdził
+ * ===================================================================== */
+const REV_OK = 'zatwierdzone wstępnie', REV_BAD = 'do poprawy', REV_TODO = 'do sprawdzenia';
+function checkRevPin_(pin) {
+  if (HASLO_WERYF !== 'ZMIEN_MNIE_WERYF' && String(pin) === HASLO_WERYF) return;
+  checkPin_(pin);
+}
+function revSheet_() {
+  const sh = SpreadsheetApp.openById(BAZA_ID).getSheetByName(BAZA_SHEET);
+  if (sh.getMaxColumns() < 16) sh.insertColumnsAfter(sh.getMaxColumns(), 16 - sh.getMaxColumns());
+  const h = sh.getRange(1, 15, 1, 2).getValues()[0];
+  if (h[0] !== 'Uwagi weryfikacji' || h[1] !== 'Sprawdził') sh.getRange(1, 15, 1, 2).setValues([['Uwagi weryfikacji', 'Sprawdził']]).setFontWeight('bold');
+  return sh;
+}
+function revRow_(r, row) {
+  return { row, id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), img: String(r[3] || ''), ok: String(r[4]),
+    bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x), nm: String(r[8]).trim().toUpperCase() === 'TAK',
+    gr: String(r[9] || ''), akt: String(r[10]).trim().toUpperCase() === 'TAK', st: String(r[11] || ''), pod: String(r[12] || ''),
+    nz: String(r[13] || ''), uw: String(r[14] || ''), kto: String(r[15] || '') };
+}
+function revList_() {
+  const sh = revSheet_(), n = sh.getLastRow() - 1;
+  const v = n > 0 ? sh.getRange(2, 1, n, 16).getValues() : [];
+  const out = [];
+  v.forEach((r, i) => { if (r[0]) out.push(revRow_(r, i + 2)); });
+  return { ok: true, q: out };
+}
+function revSet_(d) {
+  const sh = revSheet_(), row = Math.floor(Number(d.row));
+  if (!(row >= 2 && row <= sh.getLastRow())) return { ok: false, msg: 'Nie ma takiego wiersza – odśwież stronę.' };
+  const rng = sh.getRange(row, 1, 1, 16), r = rng.getValues()[0];
+  if (String(r[0]) !== String(d.id)) return { ok: false, msg: 'Kolejność w arkuszu się zmieniła – odśwież stronę.' };
+  const note = clean_(d.note, 500), who = clean_(d.who, 40) || 'bez podpisu';
+  const stamp = who + ', ' + Utilities.formatDate(new Date(), 'Europe/Warsaw', 'd.MM.yyyy HH:mm');
+  if (d.decision === 'ok') { r[10] = 'TAK'; r[11] = REV_OK; r[13] = ''; if (note) r[14] = note; }
+  else if (d.decision === 'zle') {
+    if (!note) return { ok: false, msg: 'Napisz w uwagach, co jest źle.' };
+    r[10] = 'NIE'; r[11] = REV_BAD; r[14] = note;                       // pytanie do poprawy wypada z egzaminu
+    if (!r[13]) r[13] = 'NZ – do poprawy';
+  } else if (d.decision === 'cofnij') {
+    r[10] = 'TAK'; r[11] = REV_TODO; if (!r[13]) r[13] = 'NZ – niezatwierdzone (cofnięte)';
+  } else return { ok: false, msg: 'Nieznana decyzja.' };
+  r[15] = stamp;
+  rng.setValues([r]);
+  try { CacheService.getScriptCache().remove('exam_bank_v2_n'); } catch (_) {}   // egzamin od razu widzi zmianę
+  return { ok: true, q: revRow_(r, row) };
 }
