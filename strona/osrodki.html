@@ -132,17 +132,17 @@
    <form class="contact" id="kForm" novalidate>
     <div class="f2">
      <label>Rodzaj instytucji<select id="kRodzaj"><option>Ośrodek szkolenia maszynistów</option><option>Szkoła / technikum</option><option>Przewoźnik kolejowy</option><option>Inne</option></select></label>
-     <label>Nazwa ośrodka lub szkoły<input id="kInst" maxlength="120" autocomplete="organization"></label>
+     <label>Nazwa ośrodka lub szkoły<input id="kInst" maxlength="80" autocomplete="organization"></label>
     </div>
     <div class="f2">
-     <label>Imię i nazwisko *<input id="kOsoba" maxlength="80" autocomplete="name" required></label>
-     <label>E-mail *<input id="kEmail" type="email" maxlength="120" autocomplete="email" required></label>
+     <label>Imię i nazwisko *<input id="kOsoba" maxlength="40" autocomplete="name" required></label>
+     <label>E-mail *<input id="kEmail" type="email" maxlength="64" autocomplete="email" required></label>
     </div>
     <div class="f2">
-     <label>Telefon<input id="kTel" type="tel" maxlength="30" autocomplete="tel"></label>
-     <label>Kursantów rocznie<input id="kIle" maxlength="20" inputmode="numeric" placeholder="np. 40"></label>
+     <label>Telefon<input id="kTel" type="tel" maxlength="16" autocomplete="tel" placeholder="np. +48 600 100 200"></label>
+     <label>Kursantów rocznie<input id="kIle" maxlength="4" inputmode="numeric" placeholder="np. 40"></label>
     </div>
-    <label>Wiadomość<textarea id="kMsg" rows="4" maxlength="2000" placeholder="np. termin egzaminu próbnego, liczba grup, pytania o funkcje"></textarea></label>
+    <label>Wiadomość<span class="ta"><textarea id="kMsg" rows="5" maxlength="1000" aria-describedby="kMsgN" placeholder="np. termin egzaminu próbnego, liczba grup, pytania o funkcje"></textarea><span class="ta-n" id="kMsgN" aria-live="polite">0 / 1000</span></span></label>
     <label class="hp" aria-hidden="true">Strona www<input id="kWww" tabindex="-1" autocomplete="off"></label>
     <label class="chk"><input type="checkbox" id="kZgoda"><span>Zgadzam się na kontakt w sprawie zapytania. Dane z formularza wykorzystamy tylko do odpowiedzi i usuniemy je, jeśli nie podejmiemy współpracy. Szczegóły: <a href="prywatnosc.html" target="_blank">polityka prywatności</a>. *</span></label>
     <p class="err" id="kErr" role="alert"></p>
@@ -171,11 +171,18 @@
   if (mail) { $('mailAlt').hidden = false; $('mailLink').textContent = mail; $('mailLink').href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Egzaminy próbne dla ośrodka'); }
   const err = m => { $('kErr').textContent = m; };
   for (const id of ['kOsoba', 'kEmail', 'kZgoda']) $(id).addEventListener('input', () => err(''));
+  // licznik znaków wiadomości (szary w prawym dolnym rogu pola, pomarańczowy przy końcu limitu)
+  const msg = $('kMsg'), max = msg.maxLength, cnt = () => { const n = msg.value.length; $('kMsgN').textContent = n + ' / ' + max; $('kMsgN').classList.toggle('blisko', n >= max * 0.9); };
+  msg.addEventListener('input', cnt); cnt();
+  // telefon: cyfry, +, spacje, nawiasy, myślnik; liczba kursantów: same cyfry
+  $('kTel').addEventListener('input', () => { $('kTel').value = $('kTel').value.replace(/[^\d+ ()-]/g, ''); });
+  $('kIle').addEventListener('input', () => { $('kIle').value = $('kIle').value.replace(/\D/g, ''); });
   $('kForm').onsubmit = async e => {
     e.preventDefault(); err('');
     const v = id => $(id).value.trim();
     if (!v('kOsoba')) { err('Podaj imię i nazwisko.'); return $('kOsoba').focus(); }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('kEmail'))) { err('Podaj poprawny adres e-mail.'); return $('kEmail').focus(); }
+    if (v('kTel') && v('kTel').replace(/\D/g, '').length < 9) { err('Sprawdź numer telefonu (co najmniej 9 cyfr) albo zostaw pole puste.'); return $('kTel').focus(); }
     if (!$('kZgoda').checked) { err('Zaznacz zgodę na kontakt w sprawie zapytania.'); return $('kZgoda').focus(); }
     $('kBtn').disabled = true; $('kBtn').textContent = 'Wysyłam…';
     try {

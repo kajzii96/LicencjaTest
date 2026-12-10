@@ -115,7 +115,7 @@ label{font-weight:700;font-size:14px}
     <div class="card">
       <h1 class="disp">Dołącz do gry</h1>
       <div><label for="code">Kod gry z rzutnika</label><input id="code" class="codein" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></div>
-      <div><label for="nick">Pseudonim</label><input id="nick" maxlength="16" placeholder="np. Maszynista_07" autocomplete="off"></div>
+      <div><label for="nick">Pseudonim</label><input id="nick" maxlength="16" placeholder="np. Maszynista_07" autocomplete="off" aria-describedby="nickHint"><span id="nickHint" style="display:block;font-size:13px;opacity:.75;margin-top:4px">Wymyśl ksywkę – nie wpisuj imienia i nazwiska.</span></div>
       <div><label>Twój pociąg</label><div class="avs" id="avs" role="group" aria-label="Wybierz awatar"></div></div>
       <p class="err" id="err"></p>
       <button class="btn" id="joinBtn">Wsiadam!</button>

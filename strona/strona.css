@@ -214,7 +214,10 @@ dialog.kod-dlg .code{position:relative;margin:0;max-width:none;padding:20px 20px
 .contact{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;display:grid;gap:14px}
 .contact label{display:grid;gap:6px;font-weight:600;font-size:15px}
 .contact input,.contact select,.contact textarea{font:400 16px Inter,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%;background:#fff;color:var(--ink)}
-.contact textarea{resize:vertical}
+.contact textarea{resize:vertical;padding-bottom:28px;display:block}
+.contact .ta{position:relative;display:block}
+.contact .ta-n{position:absolute;right:12px;bottom:8px;font-size:12px;font-weight:400;color:#8a949b;pointer-events:none;font-variant-numeric:tabular-nums}
+.contact .ta-n.blisko{color:var(--acc);font-weight:600}
 .contact .f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:560px){.contact .f2{grid-template-columns:1fr}}
 .contact .chk{grid-template-columns:auto 1fr;align-items:start;font-weight:400;font-size:14px;color:var(--mut)}
 .contact .chk input{width:20px;height:20px;margin-top:2px}
@@ -224,6 +227,7 @@ dialog.kod-dlg .code{position:relative;margin:0;max-width:none;padding:20px 20px
 .offer-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
 .facts.light div{border-top-color:#fff}.facts.light dd{color:rgb(255 255 255/.72)}
 .band a:not(.btn){color:#fff}
+.band .contact a{color:var(--acc);font-weight:600}
 
 /* Powiększanie grafik (lightbox.js) */
 a.lb,img.dm-img{cursor:zoom-in}

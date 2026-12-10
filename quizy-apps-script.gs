@@ -955,8 +955,10 @@ function event_(d) {
     sh.setFrozenRows(1); sh.setColumnWidth(1, 110); sh.getRange('A:A').setNumberFormat('@');
   }
   const day = Utilities.formatDate(new Date(), 'Europe/Warsaw', 'yyyy-MM-dd'), last = sh.getLastRow();
-  let row = last > 1 && String(sh.getRange(last, 1).getValue()) === day ? last : 0;
-  if (!row) { sh.appendRow([day].concat(EV_COLS.map(() => 0))); row = sh.getLastRow(); }
+  const v = last > 1 ? sh.getRange(last, 1).getValue() : '';
+  const lastDay = v instanceof Date ? Utilities.formatDate(v, 'Europe/Warsaw', 'yyyy-MM-dd') : String(v);
+  let row = lastDay === day ? last : 0;
+  if (!row) { sh.appendRow(["'" + day].concat(EV_COLS.map(() => 0))); row = sh.getLastRow(); }
   const cell = sh.getRange(row, col + 2);
   cell.setValue((Number(cell.getValue()) || 0) + 1);
   return { ok: true };
@@ -967,7 +969,10 @@ function contact_(d) {
   const cut = (v, n) => t(v).slice(0, n);
   if (t(d.www)) return { ok: true };                                   // pole-pułapka dla botów: udajemy sukces
   if (!(Number(d.ms) >= 2500)) return { ok: false, msg: 'Formularz wysłano zbyt szybko – spróbuj jeszcze raz.' };
-  const f = { rodzaj: cut(d.rodzaj, 40), inst: cut(d.inst, 120), osoba: cut(d.osoba, 80), email: cut(d.email, 120), tel: cut(d.tel, 30), ile: cut(d.ile, 20), msg: cut(d.msg, 2000) };
+  // limity takie jak w formularzu (osrodki.html)
+  const f = { rodzaj: cut(d.rodzaj, 40), inst: cut(d.inst, 80), osoba: cut(d.osoba, 40), email: cut(d.email, 64), tel: cut(d.tel, 16), ile: cut(d.ile, 4), msg: cut(d.msg, 1000) };
+  if (f.tel && !/^[+\d ()-]+$/.test(f.tel)) return { ok: false, msg: 'Sprawdź numer telefonu.' };
+  if (f.ile && !/^\d{1,4}$/.test(f.ile)) return { ok: false, msg: 'Liczba kursantów – same cyfry (najwyżej 9999).' };
   if (!f.osoba || !f.email) return { ok: false, msg: 'Podaj imię i nazwisko oraz e-mail.' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) return { ok: false, msg: 'Sprawdź adres e-mail.' };
   if (d.zgoda !== true) return { ok: false, msg: 'Zaznacz zgodę na kontakt w sprawie zapytania.' };
@@ -980,10 +985,22 @@ function contact_(d) {
   // „=”, „+”, „-”, „@” na początku komórki arkusz potraktowałby jak formułę
   const safe = v => /^[=+\-@]/.test(v) ? "'" + v : v;
   sh.appendRow([new Date(), f.rodzaj, f.inst, f.osoba, f.email, f.tel, f.ile, f.msg, 'nowe'].map(v => v instanceof Date ? v : safe(v)));
+  const row = sh.getLastRow();
   try {
     const to = KONTAKT_EMAIL || Session.getEffectiveUser().getEmail();
-    if (to) MailApp.sendEmail({ to, replyTo: f.email, subject: 'Peron Wiedzy – zapytanie: ' + (f.inst || f.osoba),
+    if (!to) throw new Error('brak adresu – wpisz KONTAKT_EMAIL w skrypcie');
+    MailApp.sendEmail({ to, replyTo: f.email, subject: 'Peron Wiedzy – zapytanie: ' + (f.inst || f.osoba),
       body: [`Rodzaj: ${f.rodzaj}`, `Instytucja: ${f.inst}`, `Osoba: ${f.osoba}`, `E-mail: ${f.email}`, `Telefon: ${f.tel}`, `Kursantów rocznie: ${f.ile}`, '', f.msg, '', 'Zgłoszenie zapisane w karcie „Kontakt”.'].join('\n') });
-  } catch (_) {}                                                       // brak zgody na wysyłkę poczty nie blokuje zapisu
+  } catch (err) {                                                      // zapis zostaje, a w kolumnie Status widać, czemu poczta nie wyszła
+    sh.getRange(row, KONTAKT_COLS.length).setValue('nowe – e-mail NIE wysłany: ' + String(err.message || err).slice(0, 200));
+  }
   return { ok: true };
+}
+
+/** Uruchom RAZ ręcznie w edytorze (wybierz „testPoczty” → Uruchom): Google poprosi o zgodę na wysyłanie poczty
+ *  i wyśle wiadomość próbną. Bez tej zgody formularz zapisuje zgłoszenia, ale e-mail nie wychodzi. */
+function testPoczty() {
+  const to = KONTAKT_EMAIL || Session.getEffectiveUser().getEmail();
+  MailApp.sendEmail(to, 'Peron Wiedzy – test powiadomień', 'Działa. Zgłoszenia z formularza kontaktowego będą przychodzić na ten adres.');
+  Logger.log('Wysłano na: ' + to + ' (pozostały dzienny limit: ' + MailApp.getRemainingDailyQuota() + ')');
 }

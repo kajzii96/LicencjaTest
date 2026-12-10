@@ -26,6 +26,7 @@
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:14px 0}
 .uzup{background:#fff3bf;border-radius:4px;padding:0 4px}
 .upd{color:var(--mut);font-size:15px}
+.skrot{border-left:5px solid var(--acc);margin:0 0 36px}.skrot ul{margin:0}.skrot li{margin:5px 0}
 </style>
 </head>
 <body class="sub">
@@ -53,6 +54,16 @@
  <div class="wrap sec doc">
   <p class="upd">Obowiązuje od <span class="uzup">[data publikacji]</span>. Ostatnia zmiana: 10 grudnia 2026 r.</p>
 
+  <div class="box skrot"><h2 style="margin:0 0 8px;font-size:26px">W skrócie</h2>
+   <ul>
+    <li><b>Egzamin próbny:</b> imię i nazwisko, klasa, odpowiedzi i wynik – widzi je tylko prowadzący egzamin i Ty.</li>
+    <li><b>Quizy:</b> wystarczy pseudonim – nie podawaj imienia i nazwiska.</li>
+    <li><b>Formularz kontaktowy:</b> dane służą tylko do odpowiedzi; bez współpracy – usuwamy.</li>
+    <li><b>Bez reklam i śledzenia:</b> nie używamy cookies reklamowych, nie sprzedajemy danych.</li>
+    <li><b>Gdzie leżą dane:</b> w usługach Google (arkusze, poczta, gra na żywo) i Cloudflare (serwer stron).</li>
+    <li><b>Twoje prawa:</b> wgląd, poprawienie, usunięcie – napisz, odpowiemy najpóźniej w miesiąc.</li>
+   </ul></div>
+
   <h2 id="administrator">1. Kto odpowiada za dane</h2>
   <p>Administratorem danych zbieranych przez serwis Peron Wiedzy (strona produktu, formularz kontaktowy, egzaminy próbne i quizy prowadzone przez autora) jest
    <b>Maciej Kajzer</b>, <span class="uzup">[„Stacja IT Maciej Kajzer”, adres, NIP – po wznowieniu działalności]</span>.
@@ -68,7 +79,7 @@
      <td data-h="Po co i na jakiej podstawie">przeprowadzenie egzaminu, policzenie wyniku, protokół i podgląd odpowiedzi dla prowadzącego; zbiorcza statystyka pytań (bez nazwisk). Podstawa: umowa z ośrodkiem lub szkołą i ich prawnie uzasadniony interes w sprawdzeniu przygotowania kursantów (art. 6 ust. 1 lit. b i f RODO)</td>
      <td data-h="Jak długo">do usunięcia przez prowadzącego, nie dłużej niż <span class="uzup">[12 miesięcy]</span> od egzaminu; statystyka pytań bez nazwisk – bez ograniczenia</td></tr>
     <tr><td data-h="Gdzie">Quizy: ćwiczenia i gra na żywo</td>
-     <td data-h="Jakie dane">pseudonim (nie musi być imieniem), wybrany pociąg i powitanie w poczekalni, odpowiedzi, punkty, czas odpowiedzi; w grze na żywo – techniczny, anonimowy identyfikator gracza</td>
+     <td data-h="Jakie dane">pseudonim (prosimy o ksywkę, nie o imię i nazwisko), wybrany pociąg i powitanie w poczekalni, odpowiedzi, punkty, czas odpowiedzi; w grze na żywo – techniczny, anonimowy identyfikator gracza</td>
      <td data-h="Po co i na jakiej podstawie">przeprowadzenie gry, ranking, oceny w klasie. Podstawa: prawnie uzasadniony interes prowadzącego zajęcia (art. 6 ust. 1 lit. f RODO)</td>
      <td data-h="Jak długo">gra na żywo – przebieg rozgrywki w Firebase jest kasowany automatycznie, gdy prowadzący zakłada kolejną grę, a rozgrywka ma ponad dobę; w arkuszu zostają wyniki; wyniki – <span class="uzup">[do końca roku szkolnego / 12 miesięcy]</span></td></tr>
     <tr><td data-h="Gdzie">Formularz „Zapytaj o wdrożenie”</td>
@@ -94,12 +105,10 @@
   <p>Te informacje nie są używane do śledzenia ani profilowania. Możesz je usunąć w ustawieniach przeglądarki (dane witryn).</p>
 
   <h2 id="odbiorcy">4. Komu powierzamy dane</h2>
-  <p>Korzystamy z usług zewnętrznych dostawców, którzy przetwarzają dane w naszym imieniu i według naszych poleceń:</p>
+  <p>Nie mamy własnej serwerowni – korzystamy z dwóch dostawców, którzy przechowują dane w naszym imieniu i tylko według naszych poleceń:</p>
   <ul>
-   <li><b>Google</b> (Arkusze Google, Google Apps Script, Gmail) – przechowywanie wyników egzaminów i quizów, zgłoszeń z formularza i powiadomienie e-mail o nowym zgłoszeniu;</li>
-   <li><b>Google Firebase</b> (baza danych w regionie europe-west1, Belgia) – przebieg gry na żywo;</li>
-   <li><b>Cloudflare</b> – hosting stron; jak każdy serwer WWW zapisuje techniczne dane połączenia, m.in. adres IP;</li>
-   <li><b>Google Fonts</b> – czcionki na stronach; przeglądarka pobiera je z serwerów Google, przekazując im adres IP.</li>
+   <li><b>Google</b> – arkusze z wynikami i zgłoszeniami, wysyłka powiadomienia e-mail, przebieg gry na żywo (serwery w Belgii) i czcionki na stronach (przeglądarka pobiera je z serwerów Google, więc Google widzi adres IP);</li>
+   <li><b>Cloudflare</b> – serwer, z którego wczytują się strony; jak każdy serwer WWW zapisuje techniczne dane połączenia, m.in. adres IP.</li>
   </ul>
   <p>Google i Cloudflare to firmy z USA, dlatego dane mogą trafiać poza Europejski Obszar Gospodarczy. Odbywa się to na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony (EU-US Data Privacy Framework) albo standardowych klauzul umownych zatwierdzonych przez Komisję. Danych nie sprzedajemy i nie udostępniamy w celach marketingowych.</p>
 
