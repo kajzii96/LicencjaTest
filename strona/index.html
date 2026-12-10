@@ -20,7 +20,7 @@
   <nav aria-label="Główna">
    <a href="#tryby" data-m="egzamin">Egzamin próbny</a>
    <a href="#demo" data-m="demo">Spróbuj 10 pytań</a>
-   <a href="#osrodki" data-m="osrodki">Dla ośrodków</a>
+   <a href="osrodki.html" data-m="osrodki">Dla ośrodków</a>
    <a href="#kandydaci" data-m="kandydaci">Dla kandydatów</a>
    <a href="#" id="panelLink" class="ghost">Panel<span class="lg"> prowadzącego</span></a>
   </nav>
@@ -69,15 +69,37 @@
  <section class="band" id="osrodki" data-m="osrodki" aria-labelledby="hOsr">
   <div class="wrap sec two">
    <div><h2 id="hOsr">Dla ośrodków szkolenia i szkół</h2>
-    <p class="lead2">Egzamin próbny dla całej grupy w kilka minut: tworzysz kod, kursanci wpisują go na dowolnym urządzeniu, wyniki spływają do Ciebie.</p>
-    <a class="btn" href="#" id="panelBtn">Zaloguj do panelu</a> <a class="btn ghost" href="#" id="osrMail" hidden>Zapytaj o wdrożenie</a></div>
-   <ul class="ticks">
-    <li><b>Protokół egzaminu do PDF</b> – lista zdających, wyniki w działach, karta wyniku na każdą osobę, miejsce na podpis.</li>
-    <li><b>Najtrudniejsze pytania</b> – statystyka ze wszystkich egzaminów i najczęściej wybierana zła odpowiedź.</li>
-    <li><b>Bez kont dla kursantów</b> – kod, imię i nazwisko. Przerwany egzamin wraca w tym samym miejscu.</li>
-    <li><b>Klucz zostaje u Ciebie</b> – poprawne odpowiedzi pokazujesz po egzaminie tylko wtedy, gdy chcesz.</li>
-    <li><b>Twoja marka</b> – nazwa ośrodka, logo i kolory na stronie dla kursantów.</li>
-   </ul>
+    <p class="lead2">Egzamin próbny dla całej grupy w kilka minut: tworzysz kod, kursanci wpisują go na dowolnym urządzeniu, a protokół i analiza wyników powstają same.</p>
+    <ul class="ticks">
+     <li><b>Automatyczny protokół egzaminu próbnego</b> – zbiorczy dla egzaminatora i indywidualny dla każdego zdającego, do druku albo w PDF.</li>
+     <li><b>Analiza pytań</b> – ile razy pytanie padło, jak często było błędne i którą złą odpowiedź wybierano najczęściej.</li>
+     <li><b>Najbardziej problematyczne zagadnienia</b> – najtrudniejsze pytania z podstawą prawną i średni wynik grupy w każdym dziale.</li>
+     <li><b>Quizy z wybranych zagadnień</b> – generator testów z bazy pytań, ćwiczenia na telefonie i gra na żywo w sali.</li>
+     <li><b>Bez kont dla kursantów i z Twoją marką</b> – kod, imię i nazwisko; nazwa i logo ośrodka na stronie.</li>
+    </ul>
+    <div class="offer-links"><a class="btn" href="osrodki.html">Zobacz ofertę i przykładowe protokoły</a> <a class="btn ghost" href="osrodki.html#kontakt">Napisz do nas</a></div>
+    <p class="mut" style="margin-top:16px">Masz już dostęp? <a href="#" id="panelBtn">Zaloguj do panelu prowadzącego</a></p></div>
+   <figure class="shot small-h"><a href="osrodki.html#protokoly"><img src="zrzuty/protokol_zbiorczy.webp" width="1400" height="2167" loading="lazy" alt="Fragment protokołu zbiorczego egzaminu próbnego z wynikami zdających w działach"></a>
+    <figcaption><b>Protokół zbiorczy</b> – fragment, dane przykładowe. <a href="osrodki.html#protokoly">Więcej przykładów</a></figcaption></figure>
+  </div>
+ </section>
+
+ <section class="wrap sec" id="quizy" data-m="cwiczenia" aria-labelledby="hQuiz">
+  <h2 id="hQuiz">Nauka w formie quizów</h2>
+  <p class="lead2">Między egzaminami próbnymi – nauka interaktywna. Prowadzący wybiera zagadnienia z bazy, losuje i edytuje test, a kursanci ćwiczą na telefonie albo grają na żywo w sali.</p>
+  <div class="quiz-shots">
+   <figure class="shot"><img src="zrzuty/generator.webp" width="1600" height="1250" loading="lazy" alt="Generator testów: wybór zagadnień i podgląd testu z rysunkami sygnałów">
+    <figcaption><b>Generator testów</b> – wybór zagadnień, 10–20 pytań, „Wymień” przy każdym pytaniu.</figcaption></figure>
+   <figure class="shot phone"><img src="zrzuty/cwiczenia_odpowiedz.webp" width="780" height="1688" loading="lazy" alt="Ćwiczenia na telefonie z wyjaśnieniem po odpowiedzi">
+    <figcaption><b>Ćwiczenia na telefonie</b> – wyjaśnienie po każdej odpowiedzi.</figcaption></figure>
+  </div>
+ </section>
+
+ <section class="band" id="baza" aria-labelledby="hBaza">
+  <div class="wrap sec">
+   <h2 id="hBaza">Ponad 500 pytań od maszynisty-praktyka</h2>
+   <p class="lead2">Pytania pisze i weryfikuje czynny maszynista z ponad 10-letnim stażem na kolei, z doświadczeniem instruktorskim – m.in. w szkoleniu na symulatorach – i aktywny nauczyciel przedmiotów kolejowych. Przy pytaniach podajemy podstawę prawną: ustawę i rozporządzenia, nie domysły.</p>
+   <dl class="facts light"><div><dt>500+</dt><dd>pytań w bazie</dd></div><div><dt>8</dt><dd>działów egzaminu</dd></div><div><dt>180</dt><dd>własnych rysunków sygnałów</dd></div><div><dt>§</dt><dd>podstawa prawna przy pytaniach</dd></div></dl>
   </div>
  </section>
 
@@ -124,8 +146,7 @@
   if (M.osrodek) { $('footOsr').hidden = false; $('footOsr').textContent = [M.osrodek.nazwa, M.osrodek.miasto].filter(Boolean).join(', ') + ' – platforma: ' + (M.nazwa_platformy || 'Peron Wiedzy'); }
   const mail = M.kontakt && M.kontakt.email;
   if (mail) {
-    $('osrMail').hidden = $('kandMail').hidden = false;
-    $('osrMail').href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Egzaminy próbne dla ośrodka');
+    $('kandMail').hidden = false;
     $('kandMail').href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Dostęp dla kandydata');
   }
   // adresy: na Cloudflare – osobne domeny quizów i testu, lokalnie / na GitHub Pages – ścieżki względne

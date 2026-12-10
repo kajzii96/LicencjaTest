@@ -37,6 +37,7 @@ input{font:inherit;font-size:18px;padding:12px 14px;border-radius:10px;border:2p
 .ans.ok{outline:4px solid #fff;outline-offset:-4px}
 .ans.mine{opacity:.6}
 .ans .tag{margin-left:auto;padding-left:10px;font-size:14px;font-weight:700;white-space:nowrap}
+@media(max-width:520px){.grid.answered .ans{flex-wrap:wrap}.grid.answered .ans>span:not(.tag){flex:1 1 0}.ans .tag{flex-basis:100%;margin-left:0;padding-left:0;text-align:right}}
 .grid.answered + div + .feedback,.feedback{margin-top:12px}
 .feedback{margin-top:16px;border-radius:14px;padding:18px 20px;color:#fff;display:none}
 .feedback.on{display:block;animation:in .3s ease}

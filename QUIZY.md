@@ -94,3 +94,9 @@ Strona `quiz.peron-wiedzy.workers.dev/weryfikacja/` pokazuje pytania z karty „
 - **Do poprawy** (uwagi obowiązkowe) → Aktywne NIE (wypada z egzaminu), Status „do poprawy”, uwagi w kolumnie O.
 - **Cofnij ocenę** → Status „do sprawdzenia”, Aktywne TAK, oznaczenie NZ wraca.
 - Kolumna P „Sprawdził”: imię i data. Egzamin widzi zmiany od razu (czyszczenie pamięci podręcznej bazy).
+
+## Strona produktu: oferta dla ośrodków i formularz kontaktowy (10.12.2026)
+- `strona/osrodki.html` – podstrona oferty: funkcje, fragmenty protokołów (zbiorczy, zdającego, najtrudniejsze pytania, lista PDF), analiza pytań, quizy, baza pytań i autor, formularz kontaktowy.
+- Zrzuty ekranu w `strona/zrzuty/*.webp` – zrobione na danych przykładowych (fikcyjne osoby), nie z prawdziwych egzaminów.
+- Formularz wysyła `action: 'contact'` do Apps Script → karta „Kontakt” w arkuszu „Quizy” + e-mail do właściciela skryptu (albo na `KONTAKT_EMAIL`). Działa dopiero po wklejeniu nowej wersji `quizy-apps-script.gs` (Nowa wersja wdrożenia) i zgodzie na wysyłanie poczty przy pierwszym uruchomieniu.
+- Zabezpieczenia formularza: pole-pułapka dla botów, minimum 2,5 s od otwarcia strony, limit 30 zgłoszeń na godzinę, wartości zaczynające się od =, +, -, @ zapisywane jako tekst.

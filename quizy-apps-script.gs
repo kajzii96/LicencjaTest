@@ -20,6 +20,9 @@ const HASLO = 'ZMIEN_MNIE';
 // ▼▼▼ HASŁO DO STRONY WERYFIKACJI PYTAŃ (/weryfikacja) – dla osób pomagających; daje dostęp tylko do weryfikacji ▼▼▼
 //     (hasło prowadzącego też tam działa). Zostaw 'ZMIEN_MNIE_WERYF', jeśli nikt poza Tobą nie weryfikuje.
 const HASLO_WERYF = 'ZMIEN_MNIE_WERYF';
+// Formularz kontaktowy na stronie produktu (/strona/osrodki.html): zgłoszenia trafiają do karty „Kontakt”.
+// Powiadomienie e-mail idzie na adres właściciela skryptu; tu można wpisać inny adres.
+const KONTAKT_EMAIL = '';
 const GAME_HOURS = 3;            // ile godzin gra przyjmuje odpowiedzi, jeśli nie zakończysz jej wcześniej
 
 const INDEX_SHEET = 'Spis';
@@ -199,6 +202,7 @@ function doPost(e) {
     catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
     return json_(locked_(() => revSet_(d)));
   }
+  if (d.action === 'contact') return json_(locked_(() => contact_(d), 10000));
   if (d.action === 'answer2') return json_(answer2_(d));
   if (d.action === 'self_q') return json_(selfQuestions_(d));
   if (d.action === 'exam_start' || d.action === 'exam_finish') return json_(examLocked_(d));
@@ -857,4 +861,37 @@ function revSet_(d) {
   rng.setValues([r]);
   try { CacheService.getScriptCache().remove('exam_bank_v2_n'); } catch (_) {}   // egzamin od razu widzi zmianę
   return { ok: true, q: revRow_(r, row) };
+}
+
+
+/* =====================================================================
+ *  FORMULARZ KONTAKTOWY (strona produktu)
+ *  Karta „Kontakt”: data, rodzaj, instytucja, osoba, e-mail, telefon, kursantów rocznie, wiadomość, status
+ * ===================================================================== */
+const KONTAKT_SHEET = 'Kontakt';
+const KONTAKT_COLS = ['Data', 'Rodzaj', 'Instytucja', 'Imię i nazwisko', 'E-mail', 'Telefon', 'Kursantów rocznie', 'Wiadomość', 'Status'];
+function contact_(d) {
+  const t = v => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim();
+  const cut = (v, n) => t(v).slice(0, n);
+  if (t(d.www)) return { ok: true };                                   // pole-pułapka dla botów: udajemy sukces
+  if (!(Number(d.ms) >= 2500)) return { ok: false, msg: 'Formularz wysłano zbyt szybko – spróbuj jeszcze raz.' };
+  const f = { rodzaj: cut(d.rodzaj, 40), inst: cut(d.inst, 120), osoba: cut(d.osoba, 80), email: cut(d.email, 120), tel: cut(d.tel, 30), ile: cut(d.ile, 20), msg: cut(d.msg, 2000) };
+  if (!f.osoba || !f.email) return { ok: false, msg: 'Podaj imię i nazwisko oraz e-mail.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) return { ok: false, msg: 'Sprawdź adres e-mail.' };
+  if (d.zgoda !== true) return { ok: false, msg: 'Zaznacz zgodę na kontakt w sprawie zapytania.' };
+  const c = CacheService.getScriptCache(), k = 'kontakt_' + Math.floor(Date.now() / 3600000), n = Number(c.get(k) || 0);
+  if (n >= 30) return { ok: false, msg: 'Za dużo zgłoszeń w tej godzinie – spróbuj później albo napisz e-mail.' };
+  c.put(k, String(n + 1), 3700);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(KONTAKT_SHEET);
+  if (!sh) { sh = ss.insertSheet(KONTAKT_SHEET); sh.getRange(1, 1, 1, KONTAKT_COLS.length).setValues([KONTAKT_COLS]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  // „=”, „+”, „-”, „@” na początku komórki arkusz potraktowałby jak formułę
+  const safe = v => /^[=+\-@]/.test(v) ? "'" + v : v;
+  sh.appendRow([new Date(), f.rodzaj, f.inst, f.osoba, f.email, f.tel, f.ile, f.msg, 'nowe'].map(v => v instanceof Date ? v : safe(v)));
+  try {
+    const to = KONTAKT_EMAIL || Session.getEffectiveUser().getEmail();
+    if (to) MailApp.sendEmail({ to, replyTo: f.email, subject: 'Peron Wiedzy – zapytanie: ' + (f.inst || f.osoba),
+      body: [`Rodzaj: ${f.rodzaj}`, `Instytucja: ${f.inst}`, `Osoba: ${f.osoba}`, `E-mail: ${f.email}`, `Telefon: ${f.tel}`, `Kursantów rocznie: ${f.ile}`, '', f.msg, '', 'Zgłoszenie zapisane w karcie „Kontakt”.'].join('\n') });
+  } catch (_) {}                                                       // brak zgody na wysyłkę poczty nie blokuje zapisu
+  return { ok: true };
 }
