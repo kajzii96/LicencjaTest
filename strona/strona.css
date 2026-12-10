@@ -23,7 +23,12 @@ nav{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;font-weight:600;
 nav a{text-decoration:none;text-shadow:0 1px 6px rgb(0 0 0/.4)}
 nav a.ghost{border:2px solid currentColor;border-radius:8px;padding:6px 12px;text-shadow:none;background:rgb(0 0 0/.15)}
 nav a.ghost{white-space:nowrap}
-@media(max-width:760px){nav a:not(.ghost){display:none}.lg{display:none}.brand{font-size:21px}}
+nav,.brand{white-space:nowrap}
+@media(max-width:1180px){.lg{display:none}}
+@media(max-width:1000px) and (min-width:761px){nav a[href="#kandydaci"]{display:none}}
+@media(max-width:760px){nav a:not(.ghost){display:none}.brand{font-size:20px;gap:9px}.bar{gap:10px}nav{gap:8px;flex-wrap:nowrap}nav a.ghost{padding:6px 10px;font-size:14px}}
+@media(max-width:420px){#panelLink{display:none}}
+@media(max-width:340px){.lamps{display:none}}
 @media(max-width:900px) and (min-width:641px){.hero-in{grid-template-columns:1fr}.code{margin-top:0}.hero{height:auto;min-height:clamp(560px,88vh,900px)}}
 
 /* hero + scena */
@@ -142,6 +147,38 @@ h3{font-size:25px;margin:0 0 8px}
 .dm-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .code .hint a{color:var(--acc);font-weight:600}
 
+/* strona główna: pierwsze pytanie demo w scenie, „Mam kod” w okienku (12.2026) */
+nav a.kod-btn{background:var(--acc);border-color:var(--acc)}
+.hero-cta{display:none;flex-wrap:wrap;gap:12px;margin:0}
+.btn.ghost.light{color:#fff}
+.teaser{margin-top:6px;background:rgb(255 255 255/.97);color:var(--ink);border-radius:16px;padding:16px 18px 14px;max-width:460px;justify-self:end;width:100%;box-shadow:0 12px 44px rgb(0 0 0/.25)}
+.teaser .dm-q{font-size:clamp(21px,1.9vw,25px);margin:10px 0 12px}
+.teaser .dm-odp{gap:8px}
+.teaser .dm-odp button{min-height:46px;padding:9px 12px;font-size:15px}
+.t-hint{margin:10px 0 0;font-size:14px;color:var(--mut)}
+.t-hint b.ok{color:#2b8a3e}.t-hint b.zle{color:#c9252c}
+.t-hint a{color:var(--acc);font-weight:700}
+.kod-slot:empty{display:none}
+@media(max-width:900px){.teaser{display:none}.hero-cta{display:flex}}
+@media(max-width:640px){.hero-cta .btn.ghost.light{color:var(--ink)}}
+dialog.kod-dlg{border:0;padding:60px 12px 12px;background:transparent;max-width:min(96vw,480px);width:100%;overflow:visible}
+dialog.kod-dlg::backdrop{background:rgb(10 14 18/.74)}
+dialog.kod-dlg[open]{animation:lbIn .18s ease-out}
+dialog.kod-dlg .code{position:relative;margin:0;max-width:none;padding:20px 20px 16px}
+.kod-x{right:-6px}
+.demo-kod{margin:14px 0 0}
+.demo-kod a{color:var(--acc);font-weight:700}
+.dm-co{font-size:24px;margin:22px 0 10px}
+.dm-drogi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dm-drogi.one{grid-template-columns:1fr}
+@media(max-width:640px){.dm-drogi{grid-template-columns:1fr}}
+.droga{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;text-decoration:none;border:2px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg);transition:border-color .15s,transform .15s}
+.droga b{font:700 23px/1.1 "Barlow Semi Condensed",Inter,sans-serif}
+.droga span{grid-column:1;font-size:15px;color:var(--mut)}
+.droga i{grid-row:1/span 2;grid-column:2;font-style:normal;font-size:26px;color:var(--acc)}
+.droga:hover{border-color:var(--acc);transform:translateY(-2px)}
+.droga:first-child{border-color:var(--acc)}
+
 /* podstrona oferty (osrodki.html) i sekcje oferty na stronie głównej */
 .top.solid{position:sticky;top:0;background:var(--ink);box-shadow:0 1px 0 rgb(255 255 255/.08)}
 .top.solid .brand,.top.solid nav a{text-shadow:none}
@@ -199,8 +236,9 @@ dialog.lb-dlg::backdrop{background:rgb(10 14 18/.74)}
 .lb-fig{position:relative;margin:auto}
 .lb-fig img{display:block;width:auto;height:auto;max-width:min(94vw,1600px);max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);border-radius:10px;background:#fff;box-shadow:0 20px 60px rgb(0 0 0/.45)}
 .lb-fig img.lb-svg{height:min(60vh,480px);padding:16px}
-.lb-x{position:absolute;right:-4px;bottom:100%;margin-bottom:10px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--ink);font:400 30px/1 Inter,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 0 3px;box-shadow:0 4px 16px rgb(0 0 0/.3)}
-.lb-x:hover{background:var(--acc);color:#fff}
+.lb-x{position:absolute;right:-6px;bottom:100%;margin-bottom:8px;width:48px;height:48px;border-radius:10px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .12s,background .12s}
+.lb-x svg{width:40px;height:40px;filter:drop-shadow(0 2px 6px rgb(0 0 0/.45))}
+.lb-x:hover{background:rgb(255 255 255/.12);transform:scale(1.08)}
 .lb-x:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 @keyframes lbIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){dialog.lb-dlg[open]{animation:none}}

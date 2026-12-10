@@ -82,6 +82,8 @@ Przy zakładaniu gry wybierasz **czas na przeczytanie pytania** (3–20 s) i **c
 
 ## Strona produktu (`…/strona/`)
 - `strona/index.html` + `scena.js` (pociąg 2D jadący przez krainy) + `marka.js` (nazwa, kolory, moduły, kontakt).
+- Od 12.2026: na komputerze w scenie karta z pierwszym pytaniem demo (`#teaser`, `demo.js`) – po kliknięciu odpowiedzi strona przewija do pełnego demo tuż pod sceną (z wyjaśnieniem). „Mam kod egzaminu” – stały przycisk w górnym pasku, pod demo i w drodze „Jestem kursantem”; otwiera okienko z polem kodu (`#kod` w adresie otwiera je od razu). Wersja bez demo (`moduly.demo: false`) – pole kodu zostaje na stałe w scenie. Na końcu demo dwie drogi: „Jestem kursantem” / „Prowadzę szkolenia”.
+- **Liczniki** (`strona/zdarzenia.js` → akcja `ev` → karta „Strona – liczniki” w arkuszu „Quizy”): jeden wiersz na dzień – demo rozpoczęte / ukończone / jeszcze raz, „Mam kod” otwarte, wejście kodem, wybór drogi po demo. Bez cookies i danych osobowych, każde zdarzenie raz na wizytę; z localhost nic nie jest wysyłane.
 - Wersja dla ośrodka: `strona/marki/<id>.json` i link `…/strona/?o=<id>`.
 - Grafiki: `strona/grafika/manifest.json`, wytyczne dla grafika – `strona/GRAFIKA.md`.
 

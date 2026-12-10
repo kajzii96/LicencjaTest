@@ -63,8 +63,9 @@ Wymagania:
 
 ## 4. Strefa bezpieczna (tekst na scenie)
 
-- Na komputerze w górnych **55% sceny** (y < 600) leży tekst i okienko z kodem. Strona przyciemnia tę część
-  gradientem.
+- Na komputerze w górnych **55% sceny** (y < 600) leży tekst, a po prawej karta z pierwszym pytaniem demo
+  (od 12.2026; wcześniej okienko z kodem). Karta sięga do ok. 60% wysokości sceny – po prawej stronie
+  nad torem nie stawiaj niczego ważnego. Strona przyciemnia górną część gradientem.
   - Tu nie umieszczaj niczego ważnego.
   - Niebo i dalekie plany mają być spokojne i o umiarkowanym kontraście.
   - Biały tekst musi być czytelny, czyli kontrast co najmniej 4,5 : 1 po przyciemnieniu.

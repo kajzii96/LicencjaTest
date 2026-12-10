@@ -47,46 +47,87 @@ window.DEMO_DZIALY = { 1: 'Specyfika pracy maszynisty', 2: 'Technologia transpor
 
 (() => {
   const box = document.getElementById('demoBox'); if (!box) return;
+  const teaser = document.getElementById('teaser');   // pierwsze pytanie w scenie (strona główna, komputer)
   const P = window.DEMO_PYTANIA, D = window.DEMO_DZIALY;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  let i, wyn;
-  const start = () => { i = 0; wyn = []; pokaz(); };
+  const ev = e => window.zdarzenie && window.zdarzenie(e);
+  const mod = () => (window.MARKA && window.MARKA.moduly) || {};
+  let i, wyn, kolejnosc;
+  // kolejność odpowiedzi losowana raz na przejście – pytanie 1 w scenie i w demo wygląda tak samo
+  const start = () => { i = 0; wyn = []; kolejnosc = P.map(q => mix(q.o.map((t, k) => ({ t, ok: k === 0 })))); pokaz(); };
+  const przyciski = (odp, tag) => odp.map((a, k) => `<button type="button" data-ok="${a.ok ? 1 : 0}" data-k="${k}"${tag ? ` data-${tag}` : ''}><b>${'ABCD'[k]}</b><span>${esc(a.t)}</span></button>`).join('');
+  const oznacz = (root, k) => {
+    root.querySelectorAll('.dm-odp button').forEach(x => { x.disabled = true; if (x.dataset.ok === '1') x.classList.add('ok'); });
+    const b = root.querySelector(`.dm-odp button[data-k="${k}"]`); if (b && b.dataset.ok !== '1') b.classList.add('zle');
+  };
+
+  /* ---------- pytanie 1 w scenie ---------- */
+  const zajawka = () => {
+    if (!teaser) return;
+    const q = P[0];
+    teaser.innerHTML = `<div class="dm-head"><span>Sprawdź się – pytanie 1 z ${P.length}</span><span>Dział ${q.dz}</span></div>
+      <h3 class="dm-q" id="tQ">${esc(q.q)}</h3>
+      <div class="dm-odp">${przyciski(kolejnosc[0])}</div>
+      <p class="t-hint">Kliknij odpowiedź – wyjaśnienie i kolejne pytania zobaczysz niżej.</p>`;
+    teaser.querySelectorAll('.dm-odp button').forEach(b => b.onclick = () => {
+      if (i !== 0 || wyn.length) return;
+      odpowiedz(+b.dataset.k);
+      const demo = document.getElementById('demo');
+      demo.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      setTimeout(() => { const d = document.getElementById('dmDalej'); if (d) d.focus({ preventScroll: true }); }, 500);
+    });
+  };
+  const zajawkaPo = k => {
+    if (!teaser || !teaser.querySelector('.dm-odp')) return;
+    oznacz(teaser, k);
+    const ok = kolejnosc[0][k] && kolejnosc[0][k].ok;
+    teaser.querySelector('.t-hint').innerHTML = `<b class="${ok ? 'ok' : 'zle'}">${ok ? 'Dobrze!' : 'Niestety nie.'}</b> <a href="#demo">Wyjaśnienie i pytanie 2 – niżej ↓</a>`;
+  };
+
+  /* ---------- demo ---------- */
   const pokaz = () => {
-    const q = P[i], odp = mix(q.o.map((t, k) => ({ t, ok: k === 0 })));
+    const q = P[i], odp = kolejnosc[i];
     box.innerHTML = `<div class="dm-head"><span>Pytanie ${i + 1} z ${P.length}</span><span>Dział ${q.dz} – ${esc(D[q.dz])}</span></div>
       <div class="dm-bar"><i style="width:${i / P.length * 100}%"></i></div>
       ${q.img ? `<img class="dm-img" src="${q.img}" alt="Rysunek sygnału do pytania">` : ''}
       <h3 class="dm-q" tabindex="-1">${esc(q.q)}</h3>
-      <div class="dm-odp">${odp.map((a, k) => `<button type="button" data-ok="${a.ok ? 1 : 0}"><b>${'ABCD'[k]}</b><span>${esc(a.t)}</span></button>`).join('')}</div>
+      <div class="dm-odp">${przyciski(odp)}</div>
       <div class="dm-fb" aria-live="polite"></div>`;
-    box.querySelectorAll('.dm-odp button').forEach(b => b.onclick = () => odpowiedz(b));
+    box.querySelectorAll('.dm-odp button').forEach(b => b.onclick = () => odpowiedz(+b.dataset.k));
     if (i) box.querySelector('.dm-q').focus({ preventScroll: true });
   };
-  const odpowiedz = b => {
-    const q = P[i], ok = b.dataset.ok === '1';
+  const odpowiedz = k => {
+    const q = P[i], ok = kolejnosc[i][k].ok;
+    if (wyn.length > i) return;                     // już odpowiedziane
     wyn.push(ok);
-    box.querySelectorAll('.dm-odp button').forEach(x => { x.disabled = true; if (x.dataset.ok === '1') x.classList.add('ok'); });
-    if (!ok) b.classList.add('zle');
+    if (i === 0) { ev('demo_start'); zajawkaPo(k); }
+    oznacz(box, k);
     box.querySelector('.dm-fb').innerHTML = `<p class="dm-v ${ok ? 'ok' : 'zle'}">${ok ? 'Dobrze!' : 'Niestety nie.'}</p>
       <p>${esc(q.w)}</p><p class="dm-p">Podstawa: ${q.u ? `<a href="${esc(q.u)}" target="_blank" rel="noopener">${esc(q.p)}</a>` : esc(q.p)}</p>
       <button type="button" class="btn" id="dmDalej">${i + 1 < P.length ? 'Dalej' : 'Pokaż wynik'}</button>`;
-    const d = document.getElementById('dmDalej'); d.focus({ preventScroll: true });
+    const d = document.getElementById('dmDalej'); if (box.contains(document.activeElement) || !teaser || i) d.focus({ preventScroll: true });
     d.onclick = () => { i++; i < P.length ? pokaz() : wynik(); };
   };
   const wynik = () => {
     const n = wyn.filter(Boolean).length;
+    ev('demo_done');
     const ocena = n >= 9 ? 'Świetnie – sygnalizacja i przepisy masz w małym palcu.' : n >= 7 ? 'Dobry start. Na egzaminie trzeba mieć 75%, a z sygnalizacji komplet.' : 'Jest nad czym popracować – i właśnie po to są egzaminy próbne.';
+    const osr = mod().osrodki !== false;
     box.innerHTML = `<div class="dm-head"><span>Wynik demo</span><span>${n} / ${P.length}</span></div>
       <div class="dm-bar"><i style="width:100%"></i></div>
       <h3 class="dm-q" tabindex="-1">${n} z ${P.length} poprawnych odpowiedzi</h3>
       <p>${ocena}</p>
       <ul class="dm-lista">${P.map((q, k) => `<li class="${wyn[k] ? 'ok' : 'zle'}"><span>${wyn[k] ? '✓' : '✗'}</span>Dział ${q.dz} – ${esc(D[q.dz])}</li>`).join('')}</ul>
       <p class="mut">Pełny egzamin próbny to 100 pytań i 200 minut. Zalicza 75% punktów, połowa w każdym z działów 1–7 i komplet z sygnalizacji.</p>
-      <div class="dm-cta"><a class="btn" href="#top" id="dmKod">Mam kod od prowadzącego</a> <a class="btn ghost" href="#osrodki">Dla ośrodków</a> <button type="button" class="btn ghost" id="dmZnowu">Jeszcze raz</button></div>`;
+      <h3 class="dm-co">Co dalej?</h3>
+      <div class="dm-drogi${osr ? '' : ' one'}">
+        <a class="droga" href="#kod" data-kod data-ev="cta_kursant"><b>Jestem kursantem</b><span>Masz kod od prowadzącego kurs? Wpisz go i rozwiąż pełny egzamin próbny – 100 pytań, wynik w działach.</span><i aria-hidden="true">→</i></a>
+        ${osr ? `<a class="droga" href="osrodki.html" data-ev="cta_osrodki"><b>Prowadzę szkolenia</b><span>Egzamin próbny dla całej grupy, protokoły do PDF i analiza najtrudniejszych pytań – zobacz ofertę dla ośrodków.</span><i aria-hidden="true">→</i></a>` : ''}
+      </div>
+      <p class="dm-cta"><button type="button" class="btn ghost" id="dmZnowu" data-ev="demo_znowu">Jeszcze raz</button></p>`;
     box.querySelector('.dm-q').focus({ preventScroll: true });
     document.getElementById('dmZnowu').onclick = start;
-    document.getElementById('dmKod').onclick = e => { e.preventDefault(); const k = document.getElementById('kod'); k.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => k.focus(), 400); };
   };
-  start();
+  start(); zajawka();
 })();

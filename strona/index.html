@@ -18,10 +18,10 @@
  <div class="wrap bar">
   <a class="brand" href="./" id="brand"><span class="lamps" aria-hidden="true"><i></i><i></i><i></i></span><span id="brandName">Peron Wiedzy</span></a>
   <nav aria-label="Główna">
-   <a href="#tryby" data-m="egzamin">Egzamin próbny</a>
    <a href="#demo" data-m="demo">Spróbuj 10 pytań</a>
    <a href="osrodki.html" data-m="osrodki">Dla ośrodków</a>
    <a href="#kandydaci" data-m="kandydaci">Dla kandydatów</a>
+   <a href="#kod" class="ghost kod-btn" data-kod data-ev="kod_open">Mam kod<span class="lg"> egzaminu</span></a>
    <a href="#" id="panelLink" class="ghost">Panel<span class="lg"> prowadzącego</span></a>
   </nav>
  </div>
@@ -33,19 +33,33 @@
  <div class="wrap hero-in">
   <div class="txt"><p class="kicker" id="kicker">Egzamin próbny na licencję maszynisty</p>
   <h1 id="h1">Wolna droga do licencji maszynisty.</h1>
-  <p class="lead" id="lead">Test teoretyczny jak w UTK: 100 pytań, 200 minut, 8 działów i te same progi zaliczenia. Wynik od razu, z podziałem na działy.</p></div>
-  <form class="code" id="codeForm" autocomplete="off">
-   <label for="kod">Masz kod od prowadzącego?</label>
-   <div class="row"><input id="kod" inputmode="numeric" maxlength="6" placeholder="kod" aria-describedby="kodHint kodErr"><button class="btn">Wejdź</button></div>
-   <p class="hint" id="kodHint">4 cyfry – ćwiczenia · 5 cyfr – egzamin UTK · 6 cyfr – gra na żywo</p>
-   <p class="err" id="kodErr" role="alert"></p>
-   <p class="hint" data-m="demo">Nie masz kodu? <a href="#demo">Rozwiąż 10 pytań demo</a></p>
-  </form>
+  <p class="lead" id="lead">Test teoretyczny jak w UTK: 100 pytań, 200 minut, 8 działów i te same progi zaliczenia. Wynik od razu, z podziałem na działy.</p>
+  <p class="hero-cta"><a class="btn" href="#demo" data-m="demo">Rozwiąż 10 pytań</a> <a class="btn ghost light" href="#kod" data-kod data-ev="kod_open">Mam kod egzaminu</a></p></div>
+  <div class="teaser" id="teaser" data-m="demo" aria-labelledby="tQ"></div>
+  <div class="kod-slot" id="kodSlot"></div>
  </div>
  <div class="route" aria-live="polite"><span id="where">Na trasie</span><button id="pause" aria-pressed="false" aria-label="Zatrzymaj animację">❚❚</button></div>
 </section>
 
+<dialog class="kod-dlg" id="kodDlg" aria-labelledby="kodT">
+ <form class="code" id="codeForm" autocomplete="off">
+  <button type="button" class="lb-x kod-x" id="kodX" aria-label="Zamknij" title="Zamknij"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><g stroke="#15191c" stroke-width="11"><path d="M8 8 36 36M8 36 36 8"/></g><g stroke="#fff" stroke-width="6"><path d="M9.6 9.6 34.4 34.4M9.6 34.4 34.4 9.6"/></g></svg></button>
+  <label for="kod" id="kodT">Masz kod od prowadzącego?</label>
+  <div class="row"><input id="kod" inputmode="numeric" maxlength="6" placeholder="kod" aria-describedby="kodHint kodErr"><button class="btn">Wejdź</button></div>
+  <p class="hint" id="kodHint">4 cyfry – ćwiczenia · 5 cyfr – egzamin UTK · 6 cyfr – gra na żywo</p>
+  <p class="err" id="kodErr" role="alert"></p>
+  <p class="hint">Kod podaje prowadzący kurs – często razem z linkiem albo kodem QR, który od razu otwiera egzamin.</p>
+ </form>
+</dialog>
+
 <main id="tresc">
+ <section class="wrap sec demo" id="demo" data-m="demo" aria-labelledby="hDemo">
+  <h2 id="hDemo">Spróbuj 10 pytań</h2>
+  <p class="lead2">Po jednym pytaniu z każdego działu egzaminu, a z infrastruktury i taboru – po dwa. Po każdej odpowiedzi wyjaśnienie i podstawa prawna.</p>
+  <div class="demo-box" id="demoBox"><noscript>Demo wymaga włączonego JavaScriptu.</noscript></div>
+  <p class="mut demo-kod">Masz kod od prowadzącego? <a href="#kod" data-kod data-ev="kod_open">Wpisz kod egzaminu</a></p>
+ </section>
+
  <section class="wrap sec" id="tryby" aria-labelledby="hTryby">
   <h2 id="hTryby">Trzy sposoby nauki</h2>
   <div class="cards">
@@ -58,12 +72,6 @@
     <p>Pytania na rzutniku, odpowiedzi z telefonów, ranking po każdym pytaniu. Rozgrzewka przed egzaminem dla całej grupy.</p></div></article>
   </div>
   <dl class="facts"><div><dt>100</dt><dd>pytań</dd></div><div><dt>200</dt><dd>minut</dd></div><div><dt>8</dt><dd>działów</dd></div><div><dt>75%</dt><dd>+ komplet z sygnalizacji</dd></div></dl>
- </section>
-
- <section class="wrap sec demo" id="demo" data-m="demo" aria-labelledby="hDemo">
-  <h2 id="hDemo">Spróbuj 10 pytań</h2>
-  <p class="lead2">Po jednym pytaniu z każdego działu egzaminu, a z infrastruktury i taboru – po dwa. Po każdej odpowiedzi wyjaśnienie i podstawa prawna.</p>
-  <div class="demo-box" id="demoBox"><noscript>Demo wymaga włączonego JavaScriptu.</noscript></div>
  </section>
 
  <section class="band" id="osrodki" data-m="osrodki" aria-labelledby="hOsr">
@@ -123,6 +131,8 @@
  </div>
 </footer>
 
+<script src="../quizy-config.js"></script>
+<script src="zdarzenia.js"></script>
 <script src="demo.js"></script>
 <script src="lightbox.js"></script>
 <script src="scena.js"></script>
@@ -163,8 +173,21 @@
     const k = $('kod').value.replace(/\D/g, ''); $('kodErr').textContent = '';
     const to = { 4: mod.cwiczenia !== false && url.cwiczenia, 5: mod.egzamin !== false && url.egzamin, 6: mod.gra !== false && url.gra }[k.length];
     if (!to) return void ($('kodErr').textContent = 'Kod ma 4, 5 albo 6 cyfr – podaje go prowadzący.');
+    window.zdarzenie && zdarzenie('kod_wejdz');
     location.href = to + (to.includes('?') ? '&' : '?') + 'kod=' + k;
   };
+  // „Mam kod”: okienko na środku ekranu; wersja bez demo (np. dla ośrodka) – formularz zostaje na stałe w scenie
+  const dlg = $('kodDlg');
+  if (mod.demo === false) { $('kodSlot').appendChild($('codeForm')); $('kodX').hidden = true; }
+  window.otworzKod = () => {
+    if (mod.demo === false) { $('kod').scrollIntoView({ behavior: 'smooth', block: 'center' }); return setTimeout(() => $('kod').focus(), 300); }
+    if (!dlg.open) dlg.showModal();
+    $('kod').focus();
+  };
+  $('kodX').onclick = () => dlg.close();
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // klik w przyciemnione tło
+  document.addEventListener('click', e => { const a = e.target.closest('[data-kod]'); if (!a) return; e.preventDefault(); otworzKod(); });
+  if (location.hash === '#kod') otworzKod();
   // scena
   const el = $('scena');
   el.addEventListener('scena:kraina', e => { $('where').textContent = 'Na trasie: ' + e.detail.nazwa; });

@@ -32,7 +32,7 @@ const SCALE_SHEET = 'Skala ocen';
 const SETS_SHEET = 'Zestawy';
 const EXAM_SHEET = 'Egzaminy UTK';
 const STATS_SHEET = 'Statystyka pytań';
-const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET, SETS_SHEET, EXAM_SHEET, STATS_SHEET];
+const SYSTEM_SHEETS = [INDEX_SHEET, GAMES_SHEET, GRADES_SHEET, SCALE_SHEET, SETS_SHEET, EXAM_SHEET, STATS_SHEET, 'Strona – liczniki', 'Kontakt'];
 // Baza pytań z testu na licencję (arkusz „Wynik test licencja”, karta „Baza”) – źródło dla generatora testów.
 const BAZA_ID = '1l2LTKez0BdKt-kFGINfKYqGGX_YqJKQap_4ir7upme0';
 const BAZA_SHEET = 'Baza';
@@ -203,6 +203,7 @@ function doPost(e) {
     return json_(locked_(() => revSet_(d)));
   }
   if (d.action === 'contact') return json_(locked_(() => contact_(d), 10000));
+  if (d.action === 'ev') return json_(locked_(() => event_(d), 4000));
   if (d.action === 'answer2') return json_(answer2_(d));
   if (d.action === 'self_q') return json_(selfQuestions_(d));
   if (d.action === 'exam_start' || d.action === 'exam_finish') return json_(examLocked_(d));
@@ -935,6 +936,32 @@ function revSet_(d) {
  * ===================================================================== */
 const KONTAKT_SHEET = 'Kontakt';
 const KONTAKT_COLS = ['Data', 'Rodzaj', 'Instytucja', 'Imię i nazwisko', 'E-mail', 'Telefon', 'Kursantów rocznie', 'Wiadomość', 'Status'];
+/* ---------- Liczniki strony produktu (demo, „Mam kod”, drogi po demo) ----------
+   Bez danych osobowych: jeden wiersz na dzień, kolumna na zdarzenie. Strona wysyła każde zdarzenie najwyżej raz na wizytę. */
+const EV_SHEET = 'Strona – liczniki';
+const EV_COLS = [['demo_start', 'Demo – rozpoczęte'], ['demo_done', 'Demo – ukończone'], ['demo_znowu', 'Demo – jeszcze raz'], ['kod_open', '„Mam kod” – otwarte'],
+  ['kod_wejdz', 'Kod – wejście'], ['cta_kursant', 'Po demo: „Jestem kursantem”'], ['cta_osrodki', 'Po demo: „Prowadzę szkolenia”']];
+function event_(d) {
+  const col = EV_COLS.findIndex(x => x[0] === d.e);
+  if (col < 0) return { ok: false };
+  const c = CacheService.getScriptCache(), k = 'ev_' + Math.floor(Date.now() / 3600000), n = Number(c.get(k) || 0);
+  if (n >= 3000) return { ok: false };                                 // zabezpieczenie przed zalewem
+  c.put(k, String(n + 1), 3700);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(EV_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(EV_SHEET);
+    sh.getRange(1, 1, 1, EV_COLS.length + 1).setValues([['Dzień'].concat(EV_COLS.map(x => x[1]))]).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+    sh.setFrozenRows(1); sh.setColumnWidth(1, 110); sh.getRange('A:A').setNumberFormat('@');
+  }
+  const day = Utilities.formatDate(new Date(), 'Europe/Warsaw', 'yyyy-MM-dd'), last = sh.getLastRow();
+  let row = last > 1 && String(sh.getRange(last, 1).getValue()) === day ? last : 0;
+  if (!row) { sh.appendRow([day].concat(EV_COLS.map(() => 0))); row = sh.getLastRow(); }
+  const cell = sh.getRange(row, col + 2);
+  cell.setValue((Number(cell.getValue()) || 0) + 1);
+  return { ok: true };
+}
+
 function contact_(d) {
   const t = v => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim();
   const cut = (v, n) => t(v).slice(0, n);
