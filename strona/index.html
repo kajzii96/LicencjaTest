@@ -14,11 +14,12 @@
 </head>
 <body>
 <a class="skip" href="#tresc">Przejdź do treści</a>
-<header class="top">
+<header class="top" id="top">
  <div class="wrap bar">
   <a class="brand" href="./" id="brand"><span class="lamps" aria-hidden="true"><i></i><i></i><i></i></span><span id="brandName">Peron Wiedzy</span></a>
   <nav aria-label="Główna">
    <a href="#tryby" data-m="egzamin">Egzamin próbny</a>
+   <a href="#demo" data-m="demo">Spróbuj 10 pytań</a>
    <a href="#osrodki" data-m="osrodki">Dla ośrodków</a>
    <a href="#kandydaci" data-m="kandydaci">Dla kandydatów</a>
    <a href="#" id="panelLink" class="ghost">Panel<span class="lg"> prowadzącego</span></a>
@@ -38,6 +39,7 @@
    <div class="row"><input id="kod" inputmode="numeric" maxlength="6" placeholder="kod" aria-describedby="kodHint kodErr"><button class="btn">Wejdź</button></div>
    <p class="hint" id="kodHint">4 cyfry – ćwiczenia · 5 cyfr – egzamin UTK · 6 cyfr – gra na żywo</p>
    <p class="err" id="kodErr" role="alert"></p>
+   <p class="hint" data-m="demo">Nie masz kodu? <a href="#demo">Rozwiąż 10 pytań demo</a></p>
   </form>
  </div>
  <div class="route" aria-live="polite"><span id="where">Na trasie</span><button id="pause" aria-pressed="false" aria-label="Zatrzymaj animację">❚❚</button></div>
@@ -56,6 +58,12 @@
     <p>Pytania na rzutniku, odpowiedzi z telefonów, ranking po każdym pytaniu. Rozgrzewka przed egzaminem dla całej grupy.</p></div></article>
   </div>
   <dl class="facts"><div><dt>100</dt><dd>pytań</dd></div><div><dt>200</dt><dd>minut</dd></div><div><dt>8</dt><dd>działów</dd></div><div><dt>75%</dt><dd>+ komplet z sygnalizacji</dd></div></dl>
+ </section>
+
+ <section class="wrap sec demo" id="demo" data-m="demo" aria-labelledby="hDemo">
+  <h2 id="hDemo">Spróbuj 10 pytań</h2>
+  <p class="lead2">Po jednym pytaniu z każdego działu egzaminu, a z infrastruktury i taboru – po dwa. Po każdej odpowiedzi wyjaśnienie i podstawa prawna.</p>
+  <div class="demo-box" id="demoBox"><noscript>Demo wymaga włączonego JavaScriptu.</noscript></div>
  </section>
 
  <section class="band" id="osrodki" data-m="osrodki" aria-labelledby="hOsr">
@@ -93,6 +101,7 @@
  </div>
 </footer>
 
+<script src="demo.js"></script>
 <script src="scena.js"></script>
 <script>
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */

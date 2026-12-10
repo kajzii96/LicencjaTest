@@ -116,3 +116,27 @@ h3{font-size:25px;margin:0 0 8px}
 .sample td{padding:8px 4px;border-bottom:1px solid var(--line)}.sample td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .foot{border-top:1px solid var(--line);padding:24px 0;font-size:14px;color:var(--mut)}
 .foot p{margin:4px 0}
+
+/* demo: 10 pytań (demo.js) */
+.demo{max-width:780px}
+.demo-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px clamp(16px,3vw,30px) 26px;margin-top:18px}
+.dm-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:600;color:var(--mut)}
+.dm-bar{height:6px;background:var(--line);border-radius:3px;margin:10px 0 18px;overflow:hidden}.dm-bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.dm-img{display:block;height:150px;width:auto;margin:0 auto 12px}
+.dm-q{font-size:clamp(22px,2.4vw,28px);margin:0 0 16px;outline:0}
+.dm-odp{display:grid;gap:10px}
+.dm-odp button{display:flex;gap:12px;align-items:flex-start;text-align:left;font:500 16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:52px}
+.dm-odp button b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);font-size:14px}
+.dm-odp button:not(:disabled):hover{border-color:var(--acc)}
+.dm-odp button:disabled{cursor:default}
+.dm-odp button.ok{border-color:#2b8a3e;background:#ebfbee}.dm-odp button.ok b{background:#2b8a3e;color:#fff;border-color:#2b8a3e}
+.dm-odp button.zle{border-color:#c9252c;background:#fff0f0}.dm-odp button.zle b{background:#c9252c;color:#fff;border-color:#c9252c}
+.dm-fb{margin-top:16px}.dm-fb:empty{display:none}.dm-fb p{margin:0 0 8px}
+.dm-v{font-weight:700;font-size:18px}.dm-v.ok{color:#2b8a3e}.dm-v.zle{color:#c9252c}
+.dm-p{font-size:14px;color:var(--mut)}
+.dm-fb .btn{margin-top:8px}
+.dm-lista{list-style:none;padding:0;margin:14px 0;display:grid;gap:6px}
+.dm-lista li{display:flex;gap:10px;align-items:center}.dm-lista span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;flex:none}
+.dm-lista li.ok span{background:#2b8a3e}.dm-lista li.zle span{background:#c9252c}
+.dm-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.code .hint a{color:var(--acc);font-weight:600}
