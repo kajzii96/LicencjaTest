@@ -1,6 +1,6 @@
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 // Demo na stronie produktu: 10 pytań – po jednym z każdego działu egzaminu, a z działów 3 i 5 (największych) po dwa.
-// Pytania z bazy (karta „Baza”), sprawdzone z aktami 10.12.2026. Pierwsza odpowiedź w „o” jest poprawna – kolejność losuje skrypt.
+// Pytania z bazy (karta „Baza”), sprawdzone z aktami 10.12.2026 (z nowelizacją Dz.U. 2025 poz. 586). Pierwsza odpowiedź w „o” jest poprawna – kolejność losuje skrypt.
 window.DEMO_PYTANIA = [
   { id: 'SPEC-18', dz: 1, q: 'Na jaki okres wydaje się licencję maszynisty?',
     o: ['Na 10 lat', 'Na 5 lat', 'Bezterminowo', 'Na 2 lata'],
@@ -12,12 +12,12 @@ window.DEMO_PYTANIA = [
     p: 'Ustawa o transporcie kolejowym, art. 10 ust. 1' },
   { id: 'INF-04', dz: 3, q: 'Jak nazywa się stacja, na której układ torów umożliwia jedynie krzyżowanie i wyprzedzanie pociągów?',
     o: ['Mijanka', 'Posterunek odgałęźny', 'Przystanek osobowy', 'Posterunek bocznicowy'],
-    w: 'Mijanka to najprostsza stacja: pociągi mogą się na niej tylko mijać i wyprzedzać.',
+    w: 'Mijanka to najprostsza stacja – zwykle posiada tylko dwa tory główne (zasadniczy i jeden dodatkowy), a pociągi mogą się na niej jedynie krzyżować i wyprzedzać.',
     p: 'Rozporządzenie o ruchu kolejowym i sygnalizacji (Dz.U. 2025 poz. 100), § 3 ust. 4 pkt 1 lit. a' },
   { id: 'RUCH-10', dz: 3, q: 'Jaka jest największa prędkość podczas jazdy na widoczność?',
     o: ['40 km/h', '20 km/h', '60 km/h', 'Zależy tylko od oceny maszynisty'],
-    w: 'Na widoczność jedzie się tak, by zatrzymać się przed przeszkodą, ale nigdy szybciej niż 40 km/h.',
-    p: 'Rozporządzenie o ruchu kolejowym i sygnalizacji (Dz.U. 2025 poz. 100), § 24 ust. 2 pkt 3' },
+    w: 'Na widoczność jedzie się tak, by móc zatrzymać pociąg przed przeszkodą, ale nie szybciej niż 40 km/h. Do maja 2025 r. w dwóch przypadkach obowiązywało tylko 20 km/h – po minięciu samoczynnego semafora odstępowego ze „Stój” i przy wyjeździe na szlak z blokadą samoczynną na sygnał zastępczy lub rozkaz pisemny. Nowelizacja podniosła te limity do 40 km/h.',
+    p: 'Rozporządzenie o ruchu kolejowym i sygnalizacji (Dz.U. 2025 poz. 100), § 24 ust. 2 pkt 3; § 68 pkt 18 i § 69 ust. 3 w brzmieniu Dz.U. 2025 poz. 586' },
   { id: 'RAD-09', dz: 4, q: 'Co powoduje automatyczne nadanie sygnału „Alarm” w analogowej radiołączności pociągowej?',
     o: ['Samoczynne zahamowanie pojazdów z napędem wyposażonych w system „Radio-stop”, których radiotelefony odebrały sygnał', 'Tylko wyświetlenie komunikatu na manipulatorze', 'Zatrzymanie pociągów wyłącznie na stacji', 'Wyłączenie napięcia w sieci trakcyjnej'],
     w: 'Sygnał „Alarm” nadany automatycznie zatrzymuje wszystkie pojazdy z „Radio-stop” w zasięgu radiotelefonu.',
@@ -28,8 +28,8 @@ window.DEMO_PYTANIA = [
     p: 'Rozporządzenie o ruchu kolejowym i sygnalizacji (Dz.U. 2025 poz. 100), § 15 ust. 1' },
   { id: 'POJ-49', dz: 5, q: 'Jaki kod kraju ma w numerze EVN pojazd zarejestrowany w Polsce?',
     o: ['51', '54', '56', '80'],
-    w: 'Cyfry 3–4 numeru EVN to kod kraju: 51 – Polska, 54 – Czechy, 56 – Słowacja, 80 – Niemcy.',
-    p: 'Rozporządzenie o oznakowaniu pojazdów kolejowych (Dz.U. 2019 poz. 918), zał. nr 3 tabl. 2' },
+    w: 'Trzecia i czwarta cyfra numeru EVN to kod państwa, w którym pojazd zarejestrowano: 51 – Polska, 54 – Czechy, 56 – Słowacja, 80 – Niemcy.',
+    p: 'Rozporządzenie o oznakowaniu pojazdów kolejowych (Dz.U. 2019 poz. 918), § 15 ust. 1 pkt 3 i zał. nr 3 tabl. 2' },
   { id: 'ZAG-02', dz: 6, q: 'Kiedy wypadek jest poważnym wypadkiem?',
     o: ['Gdy jest co najmniej jedna ofiara śmiertelna lub co najmniej pięciu ciężko rannych, albo straty oszacowane na co najmniej 2 mln euro', 'Gdy jest co najmniej jeden ranny', 'Gdy ruch wstrzymano na ponad 2 godziny', 'Gdy uszkodzono lokomotywę'],
     w: 'O „poważnym” wypadku decydują ofiary albo bardzo duże straty – nie czas przerwy w ruchu.',
@@ -37,11 +37,11 @@ window.DEMO_PYTANIA = [
   { id: 'FIZ-01', dz: 7, q: 'Jak zmieni się energia kinetyczna pociągu, gdy jego prędkość wzrośnie dwukrotnie?',
     o: ['Wzrośnie czterokrotnie', 'Wzrośnie dwukrotnie', 'Nie zmieni się', 'Wzrośnie ośmiokrotnie'],
     w: 'Ek = m·v²/2 – energia rośnie z kwadratem prędkości, więc 2 × szybciej to 4 × więcej energii do wytracenia przy hamowaniu.',
-    p: 'Podstawy fizyki' },
+    p: 'Wikipedia, hasło „Energia kinetyczna”', u: 'https://pl.wikipedia.org/wiki/Energia_kinetyczna' },
   { id: 'SYG-119', dz: 8, img: '../quizy-wspolne/rysunki/Sz.svg', q: 'Sygnał zastępczy Sz zezwala na jazdę z prędkością nie większą niż:',
     o: ['40 km/h', '20 km/h', '60 km/h', '100 km/h'],
-    w: 'Sz pozwala minąć semafor ze „Stój” bez rozkazu pisemnego i jechać najwyżej 40 km/h do następnego semafora.',
-    p: 'Rozporządzenie o ruchu kolejowym i sygnalizacji (Dz.U. 2025 poz. 100), § 68 pkt 18' }
+    w: 'Sz pozwala minąć semafor ze „Stój” bez rozkazu pisemnego i jechać najwyżej 40 km/h do następnego semafora. Przy wyjeździe na szlak bez blokady samoczynnej to ograniczenie obowiązuje do końca rozjazdów w okręgu zwrotnicowym osłanianych tym semaforem.',
+    p: 'Rozporządzenie o ruchu kolejowym i sygnalizacji (Dz.U. 2025 poz. 100), § 68 pkt 18 w brzmieniu Dz.U. 2025 poz. 586' }
 ];
 window.DEMO_DZIALY = { 1: 'Specyfika pracy maszynisty', 2: 'Technologia transportu', 3: 'Infrastruktura kolejowa', 4: 'Radiołączność', 5: 'Pociągi i tabor', 6: 'Zagrożenia w ruchu', 7: 'Podstawy fizyki', 8: 'Sygnalizacja kolejowa' };
 
@@ -69,7 +69,7 @@ window.DEMO_DZIALY = { 1: 'Specyfika pracy maszynisty', 2: 'Technologia transpor
     box.querySelectorAll('.dm-odp button').forEach(x => { x.disabled = true; if (x.dataset.ok === '1') x.classList.add('ok'); });
     if (!ok) b.classList.add('zle');
     box.querySelector('.dm-fb').innerHTML = `<p class="dm-v ${ok ? 'ok' : 'zle'}">${ok ? 'Dobrze!' : 'Niestety nie.'}</p>
-      <p>${esc(q.w)}</p><p class="dm-p">Podstawa: ${esc(q.p)}</p>
+      <p>${esc(q.w)}</p><p class="dm-p">Podstawa: ${q.u ? `<a href="${esc(q.u)}" target="_blank" rel="noopener">${esc(q.p)}</a>` : esc(q.p)}</p>
       <button type="button" class="btn" id="dmDalej">${i + 1 < P.length ? 'Dalej' : 'Pokaż wynik'}</button>`;
     const d = document.getElementById('dmDalej'); d.focus({ preventScroll: true });
     d.onclick = () => { i++; i < P.length ? pokaz() : wynik(); };

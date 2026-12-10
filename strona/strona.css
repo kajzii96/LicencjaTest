@@ -134,6 +134,7 @@ h3{font-size:25px;margin:0 0 8px}
 .dm-fb{margin-top:16px}.dm-fb:empty{display:none}.dm-fb p{margin:0 0 8px}
 .dm-v{font-weight:700;font-size:18px}.dm-v.ok{color:#2b8a3e}.dm-v.zle{color:#c9252c}
 .dm-p{font-size:14px;color:var(--mut)}
+.dm-p a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .dm-fb .btn{margin-top:8px}
 .dm-lista{list-style:none;padding:0;margin:14px 0;display:grid;gap:6px}
 .dm-lista li{display:flex;gap:10px;align-items:center}.dm-lista span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;flex:none}
