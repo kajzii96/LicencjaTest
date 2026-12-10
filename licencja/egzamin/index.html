@@ -199,6 +199,23 @@ async function post(o) {
 let ex = null, st = null, skew = 0, timer = null;   // ex: dane z serwera; st: odpowiedzi, oznaczenia, bieżące pytanie
 const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || null; } catch (_) { return null; } };
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (_) {} };
+// kopia odpowiedzi u prowadzącego w trakcie egzaminu (najwyżej raz na minutę i przy zamknięciu karty) –
+// prowadzący widzi postęp, a przy przerwanym egzaminie ostatni stan
+let dirty = false, syncT = null, lastSync = 0, syncOff = false;   // syncOff: serwer nie zna zapisu (stara wersja skryptu) – nie wysyłamy
+function sync() {
+  if (!st || !st.id || st.res || syncOff) return;
+  dirty = true;
+  if (!syncT) syncT = setTimeout(push, Math.max(5000, 60000 - (Date.now() - lastSync)));
+}
+function push(leaving) {
+  clearTimeout(syncT); syncT = null;
+  if (!dirty || !st || !st.id || st.res || syncOff) return;
+  dirty = false; lastSync = Date.now();
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'exam_save', id: st.id, ans: st.a }), keepalive: !!leaving })
+    .then(r => r.json()).then(j => { if (!j.ok && j.reason !== 'busy') syncOff = true; })
+    .catch(() => { dirty = true; });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push(true); });
 
 /* ---------- start / powrót ---------- */
 const p = new URLSearchParams(location.search), saved = load();
@@ -262,7 +279,7 @@ function render() {
 $('q').onclick = e => {
   const b = e.target.closest('.opt'); if (!b) return;
   const k = +b.dataset.k; st.a[st.cur] = st.a[st.cur] === k ? -1 : k;   // ponowne kliknięcie odznacza
-  save(); render();
+  save(); sync(); render();
 };
 const go = i => { st.cur = Math.max(0, Math.min(N() - 1, i)); save(); render(); scrollTo({ top: 0, behavior: 'auto' }); };
 $('prev').onclick = () => go(st.cur - 1);
@@ -286,7 +303,7 @@ $('grid').onclick = e => { const b = e.target.closest('.num'); if (b) go(+b.data
 document.addEventListener('keydown', e => {
   if ($('sEx').hidden || $('dlg').classList.contains('on') || e.target.closest('input')) return;
   const k = '1234'.indexOf(e.key) >= 0 ? +e.key - 1 : 'abcd'.indexOf(e.key.toLowerCase());
-  if (k >= 0 && k < ex.q[st.cur].a.length && !e.ctrlKey && !e.metaKey) { st.a[st.cur] = k; save(); render(); }
+  if (k >= 0 && k < ex.q[st.cur].a.length && !e.ctrlKey && !e.metaKey) { st.a[st.cur] = k; save(); sync(); render(); }
   else if (e.key === 'ArrowRight' && st.cur < N() - 1) go(st.cur + 1);
   else if (e.key === 'ArrowLeft' && st.cur > 0) go(st.cur - 1);
 });
@@ -302,7 +319,7 @@ $('no').onclick = () => $('dlg').classList.remove('on');
 $('yes').onclick = () => { $('dlg').classList.remove('on'); finish(false); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').classList.remove('on'); });
 async function finish(auto) {
-  clearInterval(timer);
+  clearInterval(timer); clearTimeout(syncT); syncT = null;
   $('finishBtn').disabled = $('next').disabled = true;
   for (let t = 0; t < 6; t++) {          // kilka prób wysłania (słaby internet, kolejka na serwerze)
     try {

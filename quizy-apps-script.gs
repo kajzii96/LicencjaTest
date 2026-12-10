@@ -206,7 +206,8 @@ function doPost(e) {
   if (d.action === 'answer2') return json_(answer2_(d));
   if (d.action === 'self_q') return json_(selfQuestions_(d));
   if (d.action === 'exam_start' || d.action === 'exam_finish') return json_(examLocked_(d));
-  const PIN_ACTIONS = ['stats', 'exam_list', 'create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get', 'set_delete', 'exam_create', 'exam_avail'];
+  if (d.action === 'exam_save') { try { return json_(examSave_(d)); } catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); } }
+  const PIN_ACTIONS = ['stats', 'exam_list', 'exam_answers', 'create', 'end', 'live_save', 'bank', 'set_save', 'set_list', 'set_get', 'set_delete', 'exam_create', 'exam_avail'];
   if (PIN_ACTIONS.indexOf(d.action) < 0) return json_(answer_(d));
   try { checkPin_(d.pin); }                       // poza blokadą: błędne hasło nie wstrzymuje zapisu odpowiedzi
   catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
@@ -218,6 +219,7 @@ function doPost(e) {
     if (d.action === 'exam_avail') return json_(examAvail_(d));
     if (d.action === 'stats') return json_(statsGet_(d));
     if (d.action === 'exam_list') return json_(examList_(d));
+    if (d.action === 'exam_answers') return json_(examAnswers_(d));
   } catch (err) { return json_({ ok: false, reason: 'error', msg: String(err.message || err) }); }
   // zapisy – pod blokadą
   return json_(locked_(() => {
@@ -568,19 +570,27 @@ const EXAM_DZ = ['Specyfika i środowisko pracy maszynisty', 'Technologia transp
   'Radiołączność pociągowa', 'Pociągi i tabor', 'Zagrożenia w ruchu kolejowym', 'Podstawy fizyki', 'Sygnalizacja kolejowa'];
 const EXAM_MIN = 200;                                   // minut
 const EXAM_COLS = ['ID', 'Kod', 'Imię i nazwisko', 'Klasa', 'Start', 'Koniec (limit)', 'Status', 'Wynik', 'Pytań', 'Zdany',
-  'Dz. 1', 'Dz. 2', 'Dz. 3', 'Dz. 4', 'Dz. 5', 'Dz. 6', 'Dz. 7', 'Dz. 8', 'Ocena', 'Czas (min)', 'Błędne pytania', 'Dane (nie edytować)'];
-const EX = { id: 0, code: 1, name: 2, cls: 3, start: 4, ends: 5, status: 6, sum: 7, n: 8, pass: 9, dz: 10, grade: 18, time: 19, wrong: 20, data: 21 };
+  'Dz. 1', 'Dz. 2', 'Dz. 3', 'Dz. 4', 'Dz. 5', 'Dz. 6', 'Dz. 7', 'Dz. 8', 'Ocena', 'Czas (min)', 'Błędne pytania', 'Dane (nie edytować)', 'Zapis w trakcie (nie edytować)'];
+const EX = { id: 0, code: 1, name: 2, cls: 3, start: 4, ends: 5, status: 6, sum: 7, n: 8, pass: 9, dz: 10, grade: 18, time: 19, wrong: 20, data: 21, live: 22 };
 
+let EXAM_SHEET_OK_ = null;
 function examSheet_() {
+  if (EXAM_SHEET_OK_) return EXAM_SHEET_OK_;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName(EXAM_SHEET);
   if (!s) {
     s = ss.insertSheet(EXAM_SHEET);
     s.getRange(1, 1, 1, EXAM_COLS.length).setValues([EXAM_COLS]).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
     s.setFrozenRows(1); s.getRange('B:B').setNumberFormat('@'); s.getRange('E:F').setNumberFormat('dd.MM.yyyy HH:mm'); s.getRange('K:R').setNumberFormat('@');
-    s.setColumnWidth(3, 200); s.setColumnWidth(21, 220); s.hideColumns(EXAM_COLS.length); s.hideColumns(1);
+    s.setColumnWidth(3, 200); s.setColumnWidth(21, 220); s.hideColumns(EX.data + 1, 2); s.hideColumns(1);
   }
-  return s;
+  // starsze karty (do 10.12.2026) nie mają kolumny „Zapis w trakcie” – dopisz ją raz
+  if (s.getMaxColumns() < EXAM_COLS.length) s.insertColumnsAfter(s.getMaxColumns(), EXAM_COLS.length - s.getMaxColumns());
+  if (s.getRange(1, EX.live + 1).getValue() !== EXAM_COLS[EX.live]) {
+    s.getRange(1, EX.live + 1).setValue(EXAM_COLS[EX.live]).setFontWeight('bold').setBackground('#15171c').setFontColor('#ffffff');
+    s.hideColumns(EX.live + 1);
+  }
+  return (EXAM_SHEET_OK_ = s);
 }
 
 /** Baza pytań, zapamiętana na 10 minut (każdy egzamin czyta ją przy starcie). */
@@ -796,12 +806,67 @@ function examList_(d) {
       const sc = examScore_(per); dz = per.map(x => x.n ? x.p + '/' + x.n : '–'); sum = sc.sum; pass = sc.pass; grade = sc.grade;
     }
     const mins = r[EX.time] instanceof Date ? '' : String(r[EX.time] || '');
+    // w trakcie: ile odpowiedzi zapisała strona zdającego; po czasie bez zakończenia – „przerwany”
+    const live = done ? null : examLive_(r), answered = done && data ? data.q.filter(x => x.a >= 0).length : live ? live.a.filter(x => x >= 0).length : 0;
     people.push({ id: String(r[EX.id]), name: String(r[EX.name]), cls: String(r[EX.cls]), start: new Date(r[EX.start]).toISOString(), status: String(r[EX.status]),
-      sum, n: Number(r[EX.n]) || 0, pass, dz, grade, mins });
+      sum, n: Number(r[EX.n]) || 0, pass, dz, grade, mins, answered, saved: live ? live.t : '', over: !done && Date.now() > new Date(r[EX.ends]).getTime() + 120e3 });
   });
   const hard = Object.keys(miss).filter(id => miss[id].bad > 0).map(id => ({ id, dz: byId[id] ? byId[id].dz : 0, q: byId[id] ? byId[id].q : '(usunięte z bazy)',
     bad: miss[id].bad, n: miss[id].n, ok: byId[id] ? byId[id].ok : '', pod: byId[id] ? byId[id].pod : '' })).sort((a, b) => b.bad / b.n - a.bad / a.n || b.bad - a.bad).slice(0, 15);
   return { ok: true, code, label: String(g.r[G.label]), created: new Date(g.r[G.created]).toISOString(), until: new Date(g.r[G.until]).toISOString(), dzNames: EXAM_DZ, people, hard };
+}
+
+/* ---------- Odpowiedzi zdającego: zapis w trakcie i podgląd dla prowadzącego ---------- */
+function examLive_(r) {
+  try { const v = JSON.parse(r[EX.live] || 'null'); return v && Array.isArray(v.a) ? v : null; } catch (_) { return null; }
+}
+/** Strona egzaminu co jakiś czas wysyła bieżące odpowiedzi (bez blokady – pisze tylko do własnej komórki zdającego). */
+function examSave_(d) {
+  const id = clean_(d.id, 20), es = examSheet_(), last = es.getLastRow();
+  if (!id || last < 2 || !Array.isArray(d.ans)) return { ok: false, reason: 'none' };
+  const ids = es.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])), i = ids.lastIndexOf(id);
+  if (i < 0) return { ok: false, reason: 'none' };
+  const row = i + 2, r = es.getRange(row, 1, 1, EXAM_COLS.length).getValues()[0];
+  if (r[EX.status] === 'zakończony') return { ok: true, done: true };
+  if (Date.now() > new Date(r[EX.ends]).getTime() + 10 * 60e3) return { ok: false, reason: 'ended' };
+  const n = Number(r[EX.n]) || 0, a = d.ans.slice(0, n).map(x => { x = Number(x); return x >= 0 && x <= 3 && x % 1 === 0 ? x : -1; });
+  while (a.length < n) a.push(-1);
+  es.getRange(row, EX.live + 1).setValue(JSON.stringify({ t: new Date().toISOString(), a }));
+  return { ok: true };
+}
+/** Cała baza (także pytania wyłączone po egzaminie, np. „do poprawy”) – żeby stare egzaminy zawsze dało się obejrzeć. */
+function bankAllById_() {
+  const sh = SpreadsheetApp.openById(BAZA_ID).getSheetByName(BAZA_SHEET), out = {};
+  sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues().forEach(r => {
+    if (!r[0]) return;
+    out[String(r[0])] = { id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), img: String(r[3] || ''), ok: String(r[4]),
+      bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x), pod: String(r[12] || ''), off: String(r[10]).trim().toUpperCase() !== 'TAK' };
+  });
+  return out;
+}
+/** Panel prowadzącego: wszystkie pytania jednego zdającego w kolejności z egzaminu – co zaznaczył i co było poprawne.
+ *  Działa niezależnie od tego, czy zdający widział klucz. Egzamin w trakcie / przerwany – ostatni zapis ze strony zdającego. */
+function examAnswers_(d) {
+  const code = clean_(d.code, 5), id = clean_(d.id, 20), es = examSheet_(), last = es.getLastRow();
+  if (!id || last < 2) return { ok: false, reason: 'none' };
+  const rows = es.getRange(2, 1, last - 1, EXAM_COLS.length).getValues();
+  let r = null;
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][EX.id]) === id && String(rows[i][EX.code]) === code) { r = rows[i]; break; }
+  if (!r) return { ok: false, reason: 'none' };
+  let data; try { data = JSON.parse(r[EX.data]); } catch (_) { return { ok: false, reason: 'error', msg: 'Zapis tego egzaminu jest uszkodzony.' }; }
+  const byId = bankAllById_(), done = r[EX.status] === 'zakończony', live = done ? null : examLive_(r);
+  const your = done ? data.q.map(x => x.a == null ? -1 : x.a) : live ? live.a : null;
+  const items = data.q.map((x, k) => {
+    const q = byId[x.id], y = your && your[k] != null ? your[k] : -1;
+    if (!q) return { nr: k + 1, id: x.id, gone: true, dz: 0, c: x.p.indexOf(0), y };
+    const ans = [q.ok].concat(q.bad);
+    return { nr: k + 1, id: x.id, dz: q.dz, q: q.q, img: q.img, a: x.p.map(i => ans[i] == null ? '' : ans[i]), c: x.p.indexOf(0), y, pod: q.pod, off: q.off };
+  });
+  const g = findGame_(code);
+  return { ok: true, code, label: g ? String(g.r[G.label]) : '', dzNames: EXAM_DZ, name: String(r[EX.name]), cls: String(r[EX.cls]),
+    start: new Date(r[EX.start]).toISOString(), ends: new Date(r[EX.ends]).toISOString(),
+    state: done ? 'done' : Date.now() > new Date(r[EX.ends]).getTime() + 120e3 ? 'over' : 'running',
+    mins: r[EX.time] instanceof Date ? '' : String(r[EX.time] || ''), saved: live ? live.t : '', has: !!your, items };
 }
 
 function examScore_(per) {

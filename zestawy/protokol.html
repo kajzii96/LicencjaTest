@@ -166,7 +166,7 @@ function group(j) {
    ${j.hard.map(h => `<tr><td><b>${esc(h.id)}</b> ${esc(h.q)}</td><td class="n">${h.dz}</td><td class="n"><b>${h.bad}</b>/${h.n}</td><td>${esc(h.ok)}${h.pod ? `<br><span style="color:#4c565d">${esc(h.pod)}</span>` : ''}</td></tr>`).join('')}
    </tbody></table></section>`;
   $('toolT').textContent = 'Protokół zbiorczy – dla egzaminatora';
-  $('toolOpt').innerHTML = (j.hard.length ? '<label><input type="checkbox" id="oHard" checked> strona z najtrudniejszymi pytaniami</label> ' : '') + `<a href="?kod=${esc(j.code)}&tryb=zdajacy">Protokoły dla zdających →</a>`;
+  $('toolOpt').innerHTML = (j.hard.length ? '<label><input type="checkbox" id="oHard" checked> strona z najtrudniejszymi pytaniami</label> ' : '') + `<a href="?kod=${esc(j.code)}&tryb=zdajacy">Protokoły dla zdających →</a> <a href="odpowiedzi.html?kod=${esc(j.code)}">Odpowiedzi zdających →</a>`;
   show(html);
   if ($('oHard')) $('oHard').onchange = () => { $('pHard').hidden = !$('oHard').checked; };
   document.title = `Protokół zbiorczy ${j.code}${j.label ? ' – ' + j.label : ''}`;
@@ -190,7 +190,7 @@ function persons(j) {
     <p>Każdy protokół zawiera tylko imię i nazwisko oraz wyniki jednej osoby. Zaznacz osoby i wybierz, co przygotować. Nazwę ośrodka, egzaminatora i miejsce wpisz na pierwszej kartce poniżej – trafią do wszystkich protokołów.</p>
     <p class="sel"><button type="button" id="all">Zaznacz wszystkich</button> <button type="button" id="none">Odznacz</button> <span id="cnt"></span></p>
     <ol class="plist">${done.map(p => `<li><label><input type="checkbox" value="${esc(p.id)}" checked> <b>${esc(p.name)}</b>${p.cls ? ' · ' + esc(p.cls) : ''} – ${p.sum}/${p.n}, ${p.pass ? 'zdany' : 'niezdany'}</label>
-      · <a href="?kod=${esc(j.code)}&tryb=zdajacy&id=${encodeURIComponent(p.id)}" target="_blank" rel="opener">otwórz</a></li>`).join('') || '<li>Nikt jeszcze nie zakończył egzaminu.</li>'}</ol>
+      · <a href="?kod=${esc(j.code)}&tryb=zdajacy&id=${encodeURIComponent(p.id)}" target="_blank" rel="opener">otwórz</a> · <a href="odpowiedzi.html?kod=${esc(j.code)}&id=${encodeURIComponent(p.id)}" target="_blank" rel="opener">odpowiedzi</a></li>`).join('') || '<li>Nikt jeszcze nie zakończył egzaminu.</li>'}</ol>
     ${j.people.length > done.length ? `<p style="color:#4c565d">W trakcie albo bez zakończenia: ${j.people.length - done.length}.</p>` : ''}
     <div class="acts"><button class="b1" id="bPrint">Drukuj zaznaczonych</button><button class="b1" id="bOne">Pobierz jeden PDF (strona na osobę)</button><button class="b2" id="bZip">Pobierz osobne PDF-y (ZIP)</button><span id="pdfMsg"></span></div>
     <p style="color:#4c565d;font-size:13px">„Drukuj” otwiera okno drukowania (tekst w PDF zostaje tekstem). „Pobierz” od razu zapisuje gotowe pliki – osobne PDF-y nadają się do wysłania każdemu zdającemu mailem.</p></div>`;

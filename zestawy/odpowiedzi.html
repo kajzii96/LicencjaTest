@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon-generator.svg">
+<title>Odpowiedzi zdających – egzamin UTK</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="quiz.css">
+<style>
+/* Podgląd dla prowadzącego: duże litery, słowa zamiast samych kolorów, jeden przewijany ekran. */
+:root{--ok:light-dark(#1d7f45,#4cc27f);--okbg:light-dark(#e6f4ea,#13281c);--bad:light-dark(#c9252c,#ff6b6b);--badbg:light-dark(#fbe9ea,#2c1416);--warn:light-dark(#8a5a00,#f2c14e);--warnbg:light-dark(#fff4d6,#2b2410)}
+[hidden]{display:none!important}
+body{font-size:17px}
+.wrap{max-width:980px}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);text-decoration:none;padding:10px 0;font-size:17px}
+.back:hover{text-decoration:underline}
+.card{background:var(--panel);border-radius:16px;padding:clamp(16px,2.6vw,26px);margin-top:16px}
+.lead{margin:8px 0 0;max-width:70ch}
+.sub{color:var(--mut);margin-top:6px;font-weight:600}
+.err{color:var(--bad);font-weight:700}
+.btn.sm{font-size:16px;padding:10px 16px;min-height:46px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+/* lista zdających */
+.people{display:grid;gap:10px;margin-top:14px}
+.person{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 18px;align-items:center;border:2px solid var(--rail);border-radius:14px;padding:12px 14px}
+.person .nm{font-weight:800;font-size:19px}
+.person .cl{color:var(--mut);font-size:15px}
+.person .pts{color:var(--ink);font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.chip{display:inline-block;font-weight:800;font-size:14px;letter-spacing:.03em;padding:3px 10px;border-radius:999px;margin-top:4px;white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.no{background:var(--badbg);color:var(--bad)}.chip.run{background:var(--warnbg);color:var(--warn)}.chip.gr{background:color-mix(in srgb,var(--rail) 22%,transparent);color:var(--mut)}
+@media(max-width:640px){.person{grid-template-columns:minmax(0,1fr) auto}.person .btn{grid-column:1/-1;justify-content:center}}
+/* zdający */
+.head{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
+.verdict{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:16px 20px;color:#fff;background:var(--bad);margin-top:16px}
+.verdict.pass{background:var(--ok)}.verdict.gr{background:var(--rail)}
+.verdict .big{font-size:clamp(30px,6vw,44px)}
+.verdict p{margin:0;font-size:18px}
+.note{border-radius:12px;padding:12px 16px;margin-top:14px;background:var(--warnbg);color:var(--warn);font-weight:600}
+.note button{margin-left:8px;vertical-align:middle}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.tile{border:2px solid var(--rail);border-radius:14px;padding:12px 14px;text-align:left;background:transparent;color:inherit;min-height:0}
+.tile b{display:block;font-size:clamp(28px,5vw,40px);font-weight:800;font-stretch:112%;line-height:1}
+.tile span{font-weight:700}
+@media(max-width:480px){.tile{padding:10px}.tile span{font-size:14px;overflow-wrap:anywhere}}
+.tile.t-ok b{color:var(--ok)}.tile.t-no b{color:var(--bad)}.tile.t-em b{color:var(--mut)}
+.tile[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px}
+.tools label{font-weight:700}
+select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px solid var(--rail);background:var(--panel);color:var(--ink);min-height:46px;max-width:100%}
+.how{margin:12px 0 0;color:var(--mut);font-size:15px}
+/* mapa pytań */
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:12px}
+.map a{display:grid;place-items:center;min-height:44px;border-radius:8px;font-weight:800;font-variant-numeric:tabular-nums;text-decoration:none;border:2px solid transparent;font-size:15px;line-height:1.1}
+.map a small{display:block;font-size:12px;font-weight:800}
+.map .m-ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.map .m-no{background:var(--bad);color:#fff}
+.map .m-em{background:transparent;color:var(--mut);border:2px dashed var(--rail)}
+.map a.dim{opacity:.25}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:10px}
+/* pytania */
+.q{background:var(--panel);border-radius:16px;padding:clamp(16px,2.6vw,24px);margin-top:14px;border-left:8px solid var(--rail);scroll-margin-top:16px}
+.q.s-ok{border-left-color:var(--ok)}.q.s-no{border-left-color:var(--bad)}
+.q .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.q .nr{font-weight:800;font-stretch:112%;font-size:22px}
+.q .dz{color:var(--mut);font-size:15px;font-weight:600}
+.q .st{font-weight:800;font-size:16px;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.q.s-ok .st{background:var(--okbg);color:var(--ok)}.q.s-no .st{background:var(--bad);color:#fff}.q.s-em .st{background:color-mix(in srgb,var(--rail) 22%,transparent);color:var(--mut)}
+.q .tx{font-size:clamp(18px,2.3vw,20px);font-weight:700;margin:10px 0 12px}
+.q .pic{display:block;height:170px;max-width:100%;width:auto;background:#fff;border-radius:8px;padding:6px;margin-bottom:12px}
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;border:2px solid var(--rail);border-radius:12px;padding:10px 12px;margin-top:8px}
+.opt .l{width:34px;height:34px;border-radius:50%;border:2px solid var(--rail);display:grid;place-items:center;font-weight:800;text-transform:uppercase}
+.opt img{height:64px;background:#fff;border-radius:6px;padding:3px}
+.opt .tag{font-weight:800;font-size:15px;text-align:right}
+.opt.good{border-color:var(--ok);background:var(--okbg)}.opt.good .l{background:var(--ok);border-color:var(--ok);color:#fff}.opt.good .tag{color:var(--ok)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}.opt.wrong .l{background:var(--bad);border-color:var(--bad);color:#fff}.opt.wrong .tag{color:var(--bad)}
+@media(max-width:640px){.opt{grid-template-columns:34px minmax(0,1fr)}.opt .tag{grid-column:2;text-align:left}}
+.pod{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--rail) 12%,transparent);font-size:16px}
+.qid{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.pager{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:22px}
+.empty{color:var(--mut);margin-top:14px}
+@media print{
+ @page{size:A4;margin:12mm}
+ :root{color-scheme:light}
+ body{background:#fff;font-size:11pt}
+ .noprint,.back,.tools,.map,.legend,.pager,.how{display:none!important}
+ .card,.q{padding:3mm 0;margin-top:3mm;border-radius:0}
+ .q{break-inside:avoid;border-left-width:4px;padding-left:4mm}
+ .tile{padding:2mm 3mm}
+ .q .pic{height:30mm}.opt img{height:14mm}.opt{padding:1.5mm 2mm;margin-top:1.2mm}
+}
+</style>
+<meta name="author" content="Maciej Kajzer">
+<meta name="copyright" content="© 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.">
+<link rel="stylesheet" href="../quizy-wspolne/autor.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back noprint" href="generator.html#egzamin" id="backPanel">← Panel prowadzącego</a>
+
+  <div class="card" id="vLogin" hidden>
+    <h1 style="font-size:clamp(28px,5vw,40px)">Odpowiedzi zdających</h1>
+    <p class="lead">Wpisz hasło prowadzącego (to samo co w panelu).</p>
+    <div style="margin-top:14px;max-width:340px"><input id="pw" type="password" autocomplete="current-password" aria-label="Hasło prowadzącego"></div>
+    <p class="err" id="pwErr"></p>
+    <button class="btn" id="pwBtn">Pokaż</button>
+  </div>
+
+  <p id="msg" class="card">Wczytuję…</p>
+
+  <!-- lista zdających jednego egzaminu -->
+  <section id="vList" hidden>
+    <div class="card">
+      <h1 style="font-size:clamp(28px,5vw,44px)">Odpowiedzi zdających</h1>
+      <div class="sub" id="lSub"></div>
+      <p class="lead">Kliknij <b>„Pokaż odpowiedzi”</b> przy nazwisku. Zobaczysz każde pytanie z egzaminu i to, co zaznaczył zdający – także wtedy, gdy zdający nie widział poprawnych odpowiedzi.</p>
+      <div class="people" id="people"></div>
+      <div class="pager noprint"><button class="btn ghost sm" id="lRefresh">Odśwież listę</button></div>
+    </div>
+  </section>
+
+  <!-- jeden zdający -->
+  <section id="vPerson" hidden>
+    <a class="back noprint" id="toList" href="#">← Lista zdających</a>
+    <div class="card">
+      <div class="head"><div><h1 style="font-size:clamp(28px,5vw,44px)" id="pName"></h1><div class="sub" id="pSub"></div></div>
+        <button class="btn ghost sm noprint" id="printBtn">Drukuj / zapisz PDF</button></div>
+      <div id="pVerdict"></div>
+      <div id="pNote"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="tools noprint">
+        <label for="fDz">Dział:</label>
+        <select id="fDz"></select>
+        <button class="btn ghost sm" id="fAll">Pokaż wszystkie pytania</button>
+      </div>
+      <p class="how noprint">Kliknij kafelek „Dobrze”, „Źle” albo „Bez odpowiedzi”, żeby zostawić tylko te pytania. Kliknij numer na mapie, żeby przejść do pytania.</p>
+      <div class="map noprint" id="map" aria-label="Mapa pytań"></div>
+      <div class="legend noprint"><span><b style="color:var(--ok)">✓</b> dobrze</span><span><b style="color:var(--bad)">✗</b> źle</span><span>– bez odpowiedzi</span></div>
+    </div>
+    <div id="qs"></div>
+    <p class="empty" id="qsEmpty" hidden>Brak pytań dla wybranego filtra.</p>
+    <div class="pager noprint">
+      <a class="btn ghost sm" id="prevP" href="#">← Poprzednia osoba</a>
+      <a class="btn ghost sm" id="nextP" href="#">Następna osoba →</a>
+    </div>
+  </section>
+</div>
+<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>
+
+<script src="../quizy-config.js"></script>
+<script>
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone.
+ * ?kod=12345            lista zdających egzaminu
+ * ?kod=12345&id=…       wszystkie pytania jednego zdającego: co zaznaczył, co było poprawne, podstawa
+ */
+{
+const API = window.QUIZ_API || '', R = '../quizy-wspolne/rysunki/', $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isSvg = t => /\.svg$/i.test(t);
+const P = new URLSearchParams(location.search), code = (P.get('kod') || '').replace(/\D/g, ''), pid = P.get('id') || '';
+const dt = (s, t) => new Date(s).toLocaleString('pl-PL', t ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+let pin = ''; try { pin = sessionStorage.getItem('quiz_pin_s') || ''; } catch (_) {}
+let list = null, cur = null, filt = { s: '', dz: 0 }, refreshT = null;
+
+async function post(o) { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }); return r.json(); }
+const views = id => { for (const v of ['vLogin', 'vList', 'vPerson']) $(v).hidden = v !== id; $('msg').hidden = !!id; $('backPanel').hidden = id === 'vPerson'; };
+const msg = t => { views(''); $('msg').innerHTML = t; };
+const url = id => `?kod=${code}` + (id ? `&id=${encodeURIComponent(id)}` : '');
+
+function askPin(err) {
+  views('vLogin'); $('pwErr').textContent = err || ''; $('pw').focus();
+}
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('pwBtn').click(); };
+$('pwBtn').onclick = () => { pin = $('pw').value; try { sessionStorage.setItem('quiz_pin_s', pin); } catch (_) {} load(); };
+const badPin = j => j && j.ok === false && /has/i.test(j.msg || '');
+
+/* stan zdającego na liście – słowami, nie tylko kolorem */
+function chip(p) {
+  if (p.status === 'zakończony') return p.pass ? '<span class="chip ok">ZDANY</span>' : '<span class="chip no">NIEZDANY</span>';
+  if (p.over) return '<span class="chip gr">NIE ZAKOŃCZYŁ</span>';
+  return '<span class="chip run">PISZE TERAZ</span>';
+}
+const pts = p => p.status === 'zakończony' ? `${p.sum} / ${p.n} pkt` : `${p.answered || 0} z ${p.n} zaznaczonych`;
+
+async function load() {
+  if (!/^\d{5}$/.test(code)) return msg('Brak kodu egzaminu w adresie. Otwórz tę stronę z panelu prowadzącego: karta „Egzamin UTK” → „Odpowiedzi zdających”.');
+  if (!pin) return askPin();
+  msg('Wczytuję…');
+  try {
+    const [l, a] = await Promise.all([post({ action: 'exam_list', pin, code }), pid ? post({ action: 'exam_answers', pin, code, id: pid }) : null]);
+    if (badPin(l) || badPin(a)) return askPin('Nieprawidłowe hasło.');
+    if (!l.ok) throw new Error(l.reason === 'none' ? 'Nie ma egzaminu o tym kodzie.' : l.msg || 'Nie udało się wczytać wyników.');
+    list = l;
+    if (!pid) return showList();
+    if (!a || !a.ok) throw new Error(a && a.reason === 'none' ? 'Nie ma takiego zdającego w tym egzaminie – albo w arkuszu działa jeszcze stara wersja skryptu (wklej nową: Wdróż → Zarządzaj wdrożeniami → Nowa wersja).' : 'Nie udało się wczytać odpowiedzi' + (a && a.msg ? ': ' + a.msg : '') + '. Sprawdź, czy w arkuszu jest wklejona nowa wersja skryptu.');
+    cur = a; showPerson();
+  } catch (e) { msg(`<span class="err">${esc(e.message || 'Brak połączenia z arkuszem.')}</span>`); }
+}
+
+/* ---------- lista zdających ---------- */
+function showList() {
+  views('vList');
+  $('lSub').textContent = `Egzamin ${list.code}${list.label ? ' · ' + list.label : ''} · ${dt(list.created, 1)}`;
+  $('people').innerHTML = list.people.length ? list.people.map(p => `<div class="person"><div><div class="nm">${esc(p.name)}</div><div class="cl">${esc(p.cls || 'bez klasy')} · start ${dt(p.start)}</div>${chip(p)}</div>
+     <div class="pts">${pts(p)}</div><a class="btn sm" href="${url(p.id)}">Pokaż odpowiedzi</a></div>`).join('')
+    : '<p class="empty">Nikt jeszcze nie rozpoczął tego egzaminu.</p>';
+  document.title = `Odpowiedzi zdających – ${list.code}`;
+}
+$('lRefresh').onclick = load;
+
+/* ---------- jeden zdający ---------- */
+const stateOf = q => q.y < 0 ? 'em' : q.y === q.c ? 'ok' : 'no';
+function showPerson() {
+  views('vPerson');
+  const a = cur, qs = a.items, n = qs.length;
+  const cnt = { ok: 0, no: 0, em: 0 }; qs.forEach(q => { cnt[stateOf(q)]++; });
+  $('pName').textContent = a.name;
+  $('pSub').textContent = `${a.cls || 'bez klasy'} · egzamin ${a.code}${a.label ? ' · ' + a.label : ''} · start ${dt(a.start, 1)}${a.mins ? ' · pisał(a) ' + a.mins + ' min' : ''}`;
+  // wynik liczony tak jak w protokole (§ 8): ≥ 75% łącznie, ≥ ½ w działach 1–7, komplet w dziale 8
+  const per = a.dzNames.map(() => ({ n: 0, p: 0 })); qs.forEach(q => { if (q.dz) { per[q.dz - 1].n++; if (q.y === q.c) per[q.dz - 1].p++; } });
+  const need = Math.ceil(n * 0.75), fail = [];
+  if (cnt.ok < need) fail.push(`za mało punktów łącznie (${cnt.ok} z wymaganych ${need})`);
+  per.forEach((x, i) => { if (!x.n) return; const min = i === 7 ? x.n : Math.ceil(x.n / 2); if (x.p < min) fail.push(i === 7 ? `sygnalizacja ${x.p}/${x.n} – wymagany komplet` : `dział ${i + 1}: ${x.p}/${x.n} – wymagane ${min}`); });
+  if (a.state === 'done') {
+    $('pVerdict').innerHTML = `<div class="verdict ${fail.length ? '' : 'pass'}"><span class="big">${fail.length ? 'NIEZDANY' : 'ZDANY'}</span><p><b>${cnt.ok} / ${n} pkt (${Math.round(cnt.ok / n * 100)}%)</b>${fail.length ? '<br>Niespełniony warunek: ' + esc(fail.join('; ')) : ''}</p></div>`;
+    $('pNote').innerHTML = '';
+  } else {
+    $('pVerdict').innerHTML = `<div class="verdict gr"><span class="big">${a.state === 'running' ? 'PISZE TERAZ' : 'NIE ZAKOŃCZYŁ'}</span><p>${a.state === 'running' ? 'Egzamin jeszcze trwa – wynik pojawi się po zakończeniu.' : 'Czas minął, a zdający nie kliknął „Zakończ egzamin”. Ten egzamin nie ma wyniku.'}</p></div>`;
+    $('pNote').innerHTML = !a.has
+      ? '<p class="note">Brak zapisanych odpowiedzi – zdający jeszcze niczego nie zaznaczył albo zaczął egzamin przed tą aktualizacją.</p>'
+      : `<p class="note">Widzisz odpowiedzi zapisane o godz. ${dt(a.saved)}. Strona zdającego wysyła je mniej więcej co minutę.${a.state === 'running' ? ' <button class="btn ghost sm" id="rel">Odśwież teraz</button>' : ''}</p>`;
+    if ($('rel')) $('rel').onclick = load;
+  }
+  $('tiles').innerHTML = [['ok', 'Dobrze', cnt.ok], ['no', 'Źle', cnt.no], ['em', 'Bez odpowiedzi', cnt.em]]
+    .map(([k, t, v]) => `<button class="tile t-${k}" data-s="${k}" aria-pressed="${filt.s === k}"><b>${v}</b><span>${t}</span></button>`).join('');
+  const dzs = [...new Set(qs.map(q => q.dz).filter(Boolean))].sort((x, y) => x - y);
+  $('fDz').innerHTML = '<option value="0">Wszystkie działy</option>' + dzs.map(d => `<option value="${d}"${filt.dz === d ? ' selected' : ''}>${d}. ${esc(a.dzNames[d - 1])} (${per[d - 1].p}/${per[d - 1].n})</option>`).join('');
+  $('qs').innerHTML = qs.map(q => card(q, a)).join('');
+  $('map').innerHTML = qs.map(q => { const s = stateOf(q); return `<a href="#q${q.nr}" class="m-${s}" data-nr="${q.nr}" aria-label="Pytanie ${q.nr}: ${s === 'ok' ? 'dobrze' : s === 'no' ? 'źle' : 'bez odpowiedzi'}">${q.nr}<small>${s === 'ok' ? '✓' : s === 'no' ? '✗' : '–'}</small></a>`; }).join('');
+  applyFilter();
+  // sąsiedzi na liście
+  const ppl = list.people, i = ppl.findIndex(p => p.id === pid);
+  const nb = (el, p) => { if (p) { el.href = url(p.id); el.hidden = false; el.title = p.name; } else el.hidden = true; };
+  nb($('prevP'), ppl[i - 1]); nb($('nextP'), ppl[i + 1]);
+  $('toList').href = url('');
+  document.title = `Odpowiedzi – ${a.name} – ${a.code}`;
+  clearTimeout(refreshT);
+  if (a.state === 'running') refreshT = setTimeout(load, 60000);   // egzamin trwa – podgląd sam się odświeża
+}
+const L = k => 'abcd'[k];
+function card(q, a) {
+  const s = stateOf(q);
+  if (q.gone) return `<article class="q s-${s}" id="q${q.nr}" data-s="${s}" data-dz="0"><div class="top"><span class="nr">Pytanie ${q.nr}</span>
+    <span class="st">${s === 'ok' ? '✓ Dobrze' : s === 'no' ? '✗ Źle' : '– Bez odpowiedzi'}</span></div>
+    <p class="tx">To pytanie zostało usunięte z bazy (ID ${esc(q.id)}) – nie da się pokazać jego treści.</p></article>`;
+  const opts = q.a.map((t, k) => {
+    const good = k === q.c, mine = k === q.y;
+    const tag = good && mine ? '✓ Zaznaczył(a) zdający – dobrze' : good ? '✓ Poprawna odpowiedź' : mine ? '✗ Zaznaczył(a) zdający' : '';
+    return `<div class="opt ${good ? 'good' : mine ? 'wrong' : ''}"><span class="l">${L(k)}</span>${isSvg(t) ? `<img src="${R + encodeURIComponent(t)}" alt="Rysunek – odpowiedź ${L(k)}">` : `<span>${esc(t)}</span>`}<span class="tag">${tag}</span></div>`;
+  }).join('');
+  const pod = q.pod ? (/^wyja[sś]nienie:/i.test(q.pod) ? `<b>Wyjaśnienie:</b> ${esc(q.pod.replace(/^wyja[sś]nienie:\s*/i, ''))}` : `<b>Podstawa:</b> ${esc(q.pod)}`) : '';
+  return `<article class="q s-${s}" id="q${q.nr}" data-s="${s}" data-dz="${q.dz}"><div class="top"><div><span class="nr">Pytanie ${q.nr}</span> <span class="dz">· Dział ${q.dz}. ${esc(a.dzNames[q.dz - 1] || '')}</span></div>
+    <span class="st">${s === 'ok' ? '✓ Dobrze' : s === 'no' ? '✗ Źle' : '– Bez odpowiedzi'}</span></div>
+    <p class="tx">${esc(q.q)}</p>${q.img ? `<img class="pic" src="${R + encodeURIComponent(q.img)}" alt="Rysunek do pytania ${q.nr}">` : ''}${opts}
+    ${q.y < 0 ? '<p class="pod"><b>Zdający nie zaznaczył żadnej odpowiedzi.</b></p>' : ''}${pod ? `<p class="pod">${pod}</p>` : ''}
+    <p class="qid">ID pytania: ${esc(q.id)}${q.off ? ' · pytanie wyłączone z bazy po egzaminie (np. oznaczone „do poprawy”)' : ''}</p></article>`;
+}
+function applyFilter() {
+  let shown = 0;
+  for (const el of $('qs').children) { const on = (!filt.s || el.dataset.s === filt.s) && (!filt.dz || +el.dataset.dz === filt.dz); el.hidden = !on; if (on) shown++; }
+  for (const el of $('map').children) { const q = $('q' + el.dataset.nr); el.classList.toggle('dim', !!q && q.hidden); }
+  for (const t of $('tiles').children) t.setAttribute('aria-pressed', filt.s === t.dataset.s);
+  $('qsEmpty').hidden = !!shown;
+  $('fAll').hidden = !filt.s && !filt.dz;
+}
+$('tiles').onclick = e => { const t = e.target.closest('.tile'); if (!t) return; filt.s = filt.s === t.dataset.s ? '' : t.dataset.s; applyFilter(); };
+$('fDz').onchange = () => { filt.dz = +$('fDz').value; applyFilter(); };
+$('fAll').onclick = () => { filt = { s: '', dz: 0 }; $('fDz').value = '0'; applyFilter(); };
+$('map').onclick = e => {
+  const a = e.target.closest('a'); if (!a) return;
+  const q = $('q' + a.dataset.nr); if (q && q.hidden) { filt = { s: '', dz: 0 }; $('fDz').value = '0'; applyFilter(); }
+};
+$('printBtn').onclick = () => print();
+load();
+}
+</script>
+</body>
+</html>

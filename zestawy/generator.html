@@ -139,7 +139,7 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
         </div>
       </div>
       <h3 style="margin:24px 0 0;font-size:19px">Wyniki i protokoły</h3>
-      <p class="small mut" style="margin:4px 0 0">„Protokół zbiorczy” – wyniki całej grupy, tylko dla egzaminatora. „Protokoły zdających” – osobny dokument dla każdej osoby (tylko jej imię, nazwisko i wyniki). Zapis: w oknie drukowania wybierz „Zapisz jako PDF”.</p>
+      <p class="small mut" style="margin:4px 0 0">„Odpowiedzi zdających” – każde pytanie z egzaminu i to, co zaznaczył zdający (także w trakcie egzaminu). „Protokół zbiorczy” – wyniki całej grupy, tylko dla egzaminatora. „Protokoły zdających” – osobny dokument dla każdej osoby (tylko jej imię, nazwisko i wyniki). Zapis: w oknie drukowania wybierz „Zapisz jako PDF”.</p>
       <div class="exl" id="exList"><p class="mut">Ładowanie…</p></div>
     </div>
     <div class="card" style="margin-top:20px" id="stCard">
@@ -314,7 +314,8 @@ async function loadExamList() {
     const j = await post({ action: 'exam_list', pin });
     if (!j.ok) throw new Error(j.msg);
     $('exList').innerHTML = j.exams.length ? j.exams.map(x => `<div class="set"><span class="nm">${x.code} · ${esc(x.label || 'bez opisu')}</span>
-      <a class="btn sm" style="text-decoration:none" href="protokol.html?kod=${x.code}" target="_blank" rel="opener">Protokół zbiorczy</a>
+      <a class="btn sm" style="text-decoration:none" href="odpowiedzi.html?kod=${x.code}">Odpowiedzi zdających</a>
+      <a class="btn ghost sm" style="text-decoration:none" href="protokol.html?kod=${x.code}" target="_blank" rel="opener">Protokół zbiorczy</a>
       <a class="btn ghost sm" style="text-decoration:none" href="protokol.html?kod=${x.code}&tryb=zdajacy" target="_blank" rel="opener">Protokoły zdających</a>
       <span class="ct">${esc(new Date(x.created).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }))} · zdających: ${x.players} · ${x.status === 'aktywna' ? 'kod aktywny' : 'zamknięty'}</span></div>`).join('')
       : '<p class="mut">Nie było jeszcze egzaminów.</p>';
@@ -363,6 +364,8 @@ $('tAns').innerHTML = opt([10, 15, 20, 30], 20);
 $('n').oninput = () => { $('nv').textContent = $('n').value; };
 $('loginBtn').onclick = login;
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+// powrót z podstrony (odpowiedzi, protokół) w tej samej karcie – bez ponownego wpisywania hasła
+try { const s = sessionStorage.getItem('quiz_pin_s'); if (s) { $('pin').value = s; login(); } } catch (_) {}
 $('genBtn').onclick = generate;
 $('regenBtn').onclick = generate;
 $('saveBtn').onclick = save;
