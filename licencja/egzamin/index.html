@@ -92,6 +92,7 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
 .dlg.on{display:grid}.dlg>div{background:var(--card);border-radius:14px;padding:22px;max-width:460px}
 .dlg p{margin:0 0 16px}
 .note{font-size:13px;color:var(--mut)}
+.priv{font-size:13px;margin:6px 0 0;color:color-mix(in srgb,var(--bg) 70%,transparent)}.priv a{color:inherit}
 @media(max-width:640px){.form{grid-template-columns:1fr}.q .pic{height:140px}.clock{font-size:22px}}
 /* karta wyniku do PDF – klient indywidualny zapisuje ją z okna drukowania */
 .ph{display:none}
@@ -132,6 +133,7 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
    <button class="btn" id="inBtn">Rozpocznij egzamin</button>
   </form>
   <p class="err" id="inErr" role="alert"></p>
+  <p class="priv">Imię, nazwisko, odpowiedzi i wynik zobaczy prowadzący egzamin. <a href="https://quiz.peron-wiedzy.workers.dev/strona/prywatnosc.html" target="_blank" rel="noopener">Polityka prywatności</a></p>
  </div></header>
  <main class="wrap">
   <div class="rules"><b>Zasady (rozporządzenie MI z 29.11.2022, Dz.U. 2022 poz. 2557, § 6–8)</b>
@@ -178,7 +180,7 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
  <div class="nav" style="margin:0"><button class="btn" id="yes">Tak, zakończ</button><button class="btn ghost" id="no">Wróć do egzaminu</button></div>
 </div></div>
 
-<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</footer>
+<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone · <a href="https://quiz.peron-wiedzy.workers.dev/strona/prywatnosc.html" target="_blank" rel="noopener">Polityka prywatności</a></footer>
 <script>
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 {
