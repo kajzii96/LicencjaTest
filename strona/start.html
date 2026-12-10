@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Rozpocznij egzamin próbny – Peron Wiedzy</title>
+<meta name="description" content="Egzamin próbny na licencję maszynisty: wejdź kodem od prowadzącego, spróbuj 10 pytań za darmo albo sprawdź egzamin dla siebie z raportem błędów.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="strona.css">
+<script src="marka.js"></script>
+<script src="linki.js"></script>
+</head>
+<body class="sub">
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<header class="top solid" id="top">
+ <div class="wrap bar">
+  <a class="brand" href="./" id="brand"><span class="lamps" aria-hidden="true"><i></i><i></i><i></i></span><span id="brandName">Peron Wiedzy</span></a>
+  <nav aria-label="Główna">
+   <a href="./#demo" data-m="demo">Spróbuj 10 pytań</a>
+   <a href="osrodki.html" data-m="osrodki">Dla ośrodków</a>
+   <a href="osrodki.html#kontakt" data-m="osrodki">Kontakt</a>
+   <a href="#" id="panelLink" class="ghost">Panel<span class="lg"> prowadzącego</span></a>
+  </nav>
+ </div>
+</header>
+
+<main id="tresc">
+ <section class="subhero">
+  <div class="wrap">
+   <p class="kicker">Egzamin próbny na licencję maszynisty</p>
+   <h1>Rozpocznij egzamin</h1>
+   <p class="lead">100 pytań, 200 minut, 8 działów i progi zaliczenia jak na egzaminie w UTK. Wybierz, jak chcesz zacząć.</p>
+  </div>
+ </section>
+
+ <div class="wrap sec">
+  <div class="drogi3">
+   <section class="dr gl" id="kod-sekcja" aria-labelledby="hKod">
+    <span class="pill" style="background:#ffe3d3;color:#9a3412">Kursanci i uczniowie</span>
+    <h2 id="hKod">Mam kod od prowadzącego</h2>
+    <p>Kod dostajesz od ośrodka szkolenia albo nauczyciela – często razem z linkiem lub kodem QR, który od razu otwiera egzamin.</p>
+    <form class="code" id="codeForm" autocomplete="off">
+     <label for="kod">Kod egzaminu</label>
+     <div class="row"><input id="kod" inputmode="numeric" maxlength="6" placeholder="kod" aria-describedby="kodHint kodErr"><button class="btn">Wejdź</button></div>
+     <p class="hint" id="kodHint">5 cyfr – egzamin próbny · 4 cyfry – ćwiczenia · 6 cyfr – gra na żywo</p>
+     <p class="err" id="kodErr" role="alert"></p>
+    </form>
+   </section>
+
+   <section class="dr" id="demo-sekcja" data-m="demo" aria-labelledby="hDemo">
+    <span class="pill" style="background:#e6f4ea;color:#14532d">Za darmo</span>
+    <h2 id="hDemo">Najpierw spróbuj</h2>
+    <p>10 pytań – po jednym z każdego działu egzaminu, z infrastruktury i taboru po dwa. Po każdej odpowiedzi wyjaśnienie i podstawa prawna. Bez kodu i bez rejestracji.</p>
+    <a class="btn ghost" href="./#demo">Rozwiąż 10 pytań</a>
+   </section>
+
+   <section class="dr" id="dla-ciebie" aria-labelledby="hTy">
+    <span class="pill">Wkrótce</span>
+    <h2 id="hTy">Egzamin dla Ciebie</h2>
+    <p>Uczysz się sam, bez kursu? Przygotowujemy egzamin próbny do kupienia bez zakładania konta:</p>
+    <ul>
+     <li>pełny egzamin: 100 pytań i 200 minut, zasady jak w UTK,</li>
+     <li>raport: każde błędne pytanie z poprawną odpowiedzią, wyjaśnieniem i podstawą prawną,</li>
+     <li>„Ćwicz swoje błędy” – powtórka tylko tych pytań, na których się pomyliłeś.</li>
+    </ul>
+    <a class="btn" aria-disabled="true" role="link" tabindex="-1">Wkrótce</a>
+    <p class="mut" id="tyMail" hidden style="font-size:15px">Chcesz wiedzieć pierwszy? <a href="#" id="tyMailLink">Napisz do nas</a>.</p>
+   </section>
+  </div>
+ </div>
+</main>
+
+<footer class="foot">
+ <div class="wrap">
+  <p><a href="./">Strona główna</a> · <a href="osrodki.html">Dla ośrodków</a> · <a href="prywatnosc.html">Polityka prywatności</a></p>
+  <p>Egzaminy próbne nie są egzaminem państwowym ani dokumentem uprawniającym. Zasady według rozporządzenia Ministra Infrastruktury z 29.11.2022 r. (Dz.U. 2022 poz. 2557).</p>
+  <p>© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone</p>
+ </div>
+</footer>
+<script src="../quizy-config.js"></script>
+<script src="zdarzenia.js"></script>
+<script src="menu.js"></script>
+<script>
+/* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
+(() => {
+  const $ = id => document.getElementById(id), M = window.MARKA || {}, mod = M.moduly || {};
+  if (M.nazwa) $('brandName').textContent = M.osrodek ? M.osrodek.nazwa : M.nazwa;
+  for (const el of document.querySelectorAll('[data-m]')) if (mod[el.dataset.m] === false) el.hidden = true;
+  $('panelLink').href = PW.linki().panel;
+  const mail = M.kontakt && M.kontakt.email;
+  if (mail) { $('tyMail').hidden = false; $('tyMailLink').href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Egzamin próbny dla mnie'); }
+  const k = new URLSearchParams(location.search).get('kod'); if (k) $('kod').value = k.replace(/\D/g, '').slice(0, 6);
+  $('codeForm').onsubmit = e => {
+    e.preventDefault(); $('kodErr').textContent = '';
+    const to = PW.kodDo($('kod').value);
+    if (!to) return void ($('kodErr').textContent = 'Kod ma 4, 5 albo 6 cyfr – podaje go prowadzący.');
+    window.zdarzenie && zdarzenie('kod_wejdz');
+    location.href = to;
+  };
+  if (!location.hash && matchMedia('(min-width: 901px)').matches) $('kod').focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>

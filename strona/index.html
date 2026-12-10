@@ -20,8 +20,8 @@
   <nav aria-label="Główna">
    <a href="#demo" data-m="demo">Spróbuj 10 pytań</a>
    <a href="osrodki.html" data-m="osrodki">Dla ośrodków</a>
-   <a href="#kandydaci" data-m="kandydaci">Dla kandydatów</a>
-   <a href="#kod" class="ghost kod-btn" data-kod data-ev="kod_open">Mam kod<span class="lg"> egzaminu</span></a>
+   <a href="osrodki.html#kontakt" data-m="osrodki">Kontakt</a>
+   <a href="start.html" class="ghost kod-btn" data-ev="kod_open">Rozpocznij<span class="xs-hide"> egzamin</span></a>
    <a href="#" id="panelLink" class="ghost">Panel<span class="lg"> prowadzącego</span></a>
   </nav>
  </div>
@@ -34,7 +34,7 @@
   <div class="txt"><p class="kicker" id="kicker">Egzamin próbny na licencję maszynisty</p>
   <h1 id="h1">Wolna droga do licencji maszynisty.</h1>
   <p class="lead" id="lead">Test teoretyczny jak w UTK: 100 pytań, 200 minut, 8 działów i te same progi zaliczenia. Wynik od razu, z podziałem na działy.</p>
-  <p class="hero-cta"><a class="btn" href="#demo" data-m="demo">Rozwiąż 10 pytań</a> <a class="btn ghost light" href="#kod" data-kod data-ev="kod_open">Mam kod egzaminu</a></p></div>
+  <p class="hero-cta"><a class="btn" href="#demo" data-m="demo">Rozwiąż 10 pytań</a> <a class="btn ghost light" href="start.html" data-ev="kod_open">Rozpocznij egzamin</a></p></div>
   <div class="teaser" id="teaser" data-m="demo" aria-labelledby="tQ"></div>
   <div class="kod-slot" id="kodSlot"></div>
  </div>
@@ -115,8 +115,8 @@
   <div class="two">
    <div><h2 id="hKand">Dla kandydatów na maszynistów</h2>
     <p class="lead2">Uczysz się sam? Rozwiązuj pełne egzaminy próbne, sprawdzaj, w którym dziale tracisz punkty, i zapisuj kartę wyniku jako PDF.</p>
-    <p class="mut">Samodzielny dostęp bez kodu od prowadzącego – wkrótce.</p>
-    <a class="btn ghost" href="#" id="kandMail" hidden>Daj znać, gdy ruszy</a></div>
+    <p class="mut">Samodzielny dostęp bez kodu od prowadzącego – wkrótce: pełny egzamin z raportem, w którym każde błędne pytanie ma wyjaśnienie, i ćwiczeniem samych błędów.</p>
+    <p><a class="btn" href="start.html#dla-ciebie">Egzamin dla Ciebie</a> <a class="btn ghost" href="#" id="kandMail" hidden>Daj znać, gdy ruszy</a></p></div>
    <div class="sample" aria-label="Przykładowy wynik"><div class="sv"><b>ZDANY</b><span>81 / 100 pkt</span></div>
     <table><tr><td>3. Infrastruktura kolejowa</td><td>27/35</td></tr><tr><td>5. Pociągi i tabor</td><td>19/25</td></tr><tr><td>8. Sygnalizacja kolejowa</td><td>15/15</td></tr></table></div>
   </div>
@@ -132,10 +132,12 @@
 </footer>
 
 <script src="../quizy-config.js"></script>
+<script src="linki.js"></script>
 <script src="zdarzenia.js"></script>
 <script src="demo.js"></script>
 <script src="lightbox.js"></script>
 <script src="scena.js"></script>
+<script src="menu.js" defer></script>
 <script>
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 (async () => {
@@ -160,21 +162,14 @@
     $('kandMail').hidden = false;
     $('kandMail').href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Dostęp dla kandydata');
   }
-  // adresy: na Cloudflare – osobne domeny quizów i testu, lokalnie / na GitHub Pages – ścieżki względne
-  const cf = /(^|\.)peron-wiedzy\.workers\.dev$/.test(location.hostname), L = M.linki || {};
-  const url = {
-    egzamin: L.egzamin || (cf ? 'https://licencja.peron-wiedzy.workers.dev/egzamin/' : '../licencja/egzamin/'),
-    cwiczenia: L.cwiczenia || '../zestawy/', gra: L.gra || '../zestawy/graj.html',
-    panel: L.panel || (cf ? 'https://quiz.peron-wiedzy.workers.dev/panel' : '../zestawy/generator.html')
-  };
+  const url = PW.linki();   // adresy egzaminu, ćwiczeń, gry i panelu – linki.js
   $('panelLink').href = $('panelBtn').href = url.panel;
   $('codeForm').onsubmit = e => {
     e.preventDefault();
-    const k = $('kod').value.replace(/\D/g, ''); $('kodErr').textContent = '';
-    const to = { 4: mod.cwiczenia !== false && url.cwiczenia, 5: mod.egzamin !== false && url.egzamin, 6: mod.gra !== false && url.gra }[k.length];
+    const to = PW.kodDo($('kod').value); $('kodErr').textContent = '';
     if (!to) return void ($('kodErr').textContent = 'Kod ma 4, 5 albo 6 cyfr – podaje go prowadzący.');
     window.zdarzenie && zdarzenie('kod_wejdz');
-    location.href = to + (to.includes('?') ? '&' : '?') + 'kod=' + k;
+    location.href = to;
   };
   // „Mam kod”: okienko na środku ekranu; wersja bez demo (np. dla ośrodka) – formularz zostaje na stałe w scenie
   const dlg = $('kodDlg');

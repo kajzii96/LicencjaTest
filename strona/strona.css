@@ -246,3 +246,37 @@ dialog.lb-dlg::backdrop{background:rgb(10 14 18/.74)}
 .lb-x:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 @keyframes lbIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){dialog.lb-dlg[open]{animation:none}}
+
+/* „Rozpocznij egzamin” i menu na telefonie (menu.js, 12.2026) */
+.menu-btn{display:none;align-items:center;gap:8px;font:600 14px Inter,sans-serif;color:inherit;background:rgb(0 0 0/.15);border:2px solid currentColor;border-radius:8px;padding:6px 10px;cursor:pointer;min-height:40px;white-space:nowrap}
+.mb-ico{display:grid;gap:3px}.mb-ico i{display:block;width:16px;height:2px;background:currentColor;border-radius:1px}
+@media(max-width:760px){.menu-btn{display:inline-flex}#panelLink{display:none}nav a.ghost:not(.kod-btn):not(.solo){display:none}}
+dialog.menu-dlg{border:0;margin:0;padding:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;background:var(--bg);color:var(--ink)}
+dialog.menu-dlg[open]{animation:lbIn .15s ease-out}
+.md-in{padding:12px max(4vw,20px) 28px;min-height:100%;display:flex;flex-direction:column}
+.md-top{display:flex;align-items:center;justify-content:space-between;min-height:56px}
+.md-t{font:700 26px/1 "Barlow Semi Condensed",Inter,sans-serif}
+.md-x{position:static;margin:0}
+.menu-dlg ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.menu-dlg ul a{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.menu-dlg ul a b{display:block;font:700 22px/1.15 "Barlow Semi Condensed",Inter,sans-serif}
+.menu-dlg ul a span{display:block;font-size:14px;color:var(--mut);margin-top:2px}
+.menu-dlg ul a.gl{background:var(--acc);border-color:var(--acc);color:#fff}.menu-dlg ul a.gl span{color:rgb(255 255 255/.85)}
+.md-panel{margin-top:auto;padding-top:24px;font-weight:600;color:var(--mut);text-decoration:none}
+/* podstrona start.html */
+.drogi3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+@media(max-width:900px){.drogi3{grid-template-columns:1fr}}
+.dr{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:90px}
+.dr.gl{border:2px solid var(--acc)}
+.dr h2{font-size:clamp(26px,2.6vw,32px);margin:0}
+.dr p{margin:0}
+.dr .code{margin:0;max-width:none;box-shadow:none;border:0;padding:0;background:none}
+.dr .btn{align-self:flex-start;margin-top:auto}
+.dr ul{margin:0;padding-left:20px}.dr li{margin:4px 0}
+.pill{display:inline-block;align-self:flex-start;font:700 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#fff3bf;color:#7a5b00}
+.btn[aria-disabled=true]{background:var(--line);color:var(--mut);cursor:default;box-shadow:none}
+.menu-dlg nav{display:block;white-space:normal;font-size:inherit;font-weight:inherit}
+.menu-dlg nav a{text-shadow:none}
+.top.solid nav a#panelLink{background:transparent;border-color:currentColor}
+@media(max-width:520px){.xs-hide{display:none}}
+@media(max-width:420px){header.top .lamps{display:none}.brand{font-size:19px}.menu-btn .mb-ico{display:none}.menu-btn{padding:6px 12px}}
