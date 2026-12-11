@@ -88,6 +88,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
 .why{margin:14px 0 0;font-weight:600}
 .pod{font-size:14px;color:var(--mut);margin-top:10px}
+.pod b{color:var(--ink)}.pod.src{font-size:13px;margin-top:4px}
 .dlg{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;place-items:center;z-index:20;padding:16px}
 .dlg.on{display:grid}.dlg>div{background:var(--card);border-radius:14px;padding:22px;max-width:460px}
 .dlg p{margin:0 0 16px}
@@ -218,7 +219,7 @@ td.y{color:var(--ok);font-weight:600}td.x{color:var(--bad);font-weight:600}
  <div class="nav" style="margin:0"><button class="btn" id="yes">Tak, zakończ</button><button class="btn ghost" id="no">Wróć do egzaminu</button></div>
 </div></div>
 
-<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone · <a href="https://quiz.peron-wiedzy.workers.dev/strona/prywatnosc.html" target="_blank" rel="noopener">Polityka prywatności</a></footer>
+<footer class="autor" lang="pl">© 2026 Maciej Kajzer · Wszelkie prawa zastrzeżone · <a href="https://quiz.peron-wiedzy.workers.dev/strona/prywatnosc.html" target="_blank" rel="noopener">Polityka prywatności</a><br>Źródła: przepisy powszechnie obowiązujące i instrukcje PKP PLK S.A. (stan na 12.2026). Materiał niezależny – nie jest wydawnictwem PKP PLK ani UTK.</footer>
 <script>
 /* © 2026 Maciej Kajzer. Wszelkie prawa zastrzeżone. */
 {
@@ -401,7 +402,12 @@ function result(r) {
    Błędne i bez odpowiedzi – pełne (wszystkie odpowiedzi, wyjaśnienie); dobre – skrót: pytanie i poprawna odpowiedź. */
 const L = k => 'abcd'[k];
 const ans = t => isSvg(t) ? `<img src="${IMG + encodeURIComponent(t)}" alt="Rysunek">` : `<span>${esc(t)}</span>`;
-const podHtml = pod => pod ? `<p class="pod">${/^wyja[sś]nienie:/i.test(pod) ? esc(pod.replace(/^wyja[sś]nienie:\s*/i, '')) : 'Podstawa: ' + esc(pod)}</p>` : '';
+// „Dlaczego” (kolumna R) + „Źródło” (kolumna M); bez „Dlaczego” – jak dawniej: wyjaśnienie albo podstawa
+const podHtml = k => {
+  const pod = k.pod || '', why = k.why || '', wyj = /^wyja[sś]nienie:/i.test(pod);
+  if (why) return `<p class="pod"><b>Dlaczego:</b> ${esc(why)}</p>${pod && !wyj ? `<p class="pod src">Źródło: ${esc(pod)}</p>` : ''}`;
+  return pod ? `<p class="pod">${wyj ? esc(pod.replace(/^wyja[sś]nienie:\s*/i, '')) : 'Podstawa: ' + esc(pod)}</p>` : '';
+};
 const PRAWA = '© Pytania, odpowiedzi i wyjaśnienia są chronione prawem autorskim. Korzystaj z nich do własnej nauki – nie kopiuj, nie publikuj i nie udostępniaj ich innym.';
 let rep = null, filt = '';
 function review(r) {
@@ -414,11 +420,11 @@ function review(r) {
     if (s8 === 'ok') return `<article class="q s-ok" id="r${i + 1}" data-s="ok"><span class="st">✓ Dobrze</span>${dz}<p class="tx"><b>${i + 1}.</b>${esc(q.q)}</p>
       <div class="okline">✓ ${ans(q.a[c])}</div>
       <details><summary>Pokaż wszystkie odpowiedzi i wyjaśnienie</summary>${q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="">` : ''}
-      ${q.a.map((a, k) => `<div class="opt ${k === c ? 'good' : ''}"><span class="l">${L(k)}</span>${ans(a)}</div>`).join('')}${podHtml(r.key[i].pod)}</details></article>`;
+      ${q.a.map((a, k) => `<div class="opt ${k === c ? 'good' : ''}"><span class="l">${L(k)}</span>${ans(a)}</div>`).join('')}${podHtml(r.key[i])}</details></article>`;
     return `<article class="q s-${s8}" id="r${i + 1}" data-s="${s8}"><span class="st">${s8 === 'no' ? '✗ Źle' : '– Bez odpowiedzi'}</span>${dz}<p class="tx"><b>${i + 1}.</b>${esc(q.q)}</p>` +
       (q.img ? `<img class="pic" src="${IMG + encodeURIComponent(q.img)}" alt="Rysunek do pytania ${i + 1}">` : '') +
       q.a.map((a, k) => `<div class="opt ${k === c ? 'good' : k === y ? 'wrong' : ''}"><span class="l">${L(k)}</span>${ans(a)}<span class="tag">${k === c ? '✓ Poprawna' : k === y ? '✗ Twoja odpowiedź' : ''}</span></div>`).join('') +
-      (y < 0 ? '<p class="pod"><b>Nie zaznaczyłeś odpowiedzi.</b></p>' : '') + podHtml(r.key[i].pod) + `</article>`;
+      (y < 0 ? '<p class="pod"><b>Nie zaznaczyłeś odpowiedzi.</b></p>' : '') + podHtml(r.key[i]) + `</article>`;
   };
   $('review').innerHTML = `<h2>Twoje odpowiedzi</h2><p class="prawa">${PRAWA}</p>
     <div class="tiles">${[['ok', 'Dobrze'], ['no', 'Źle'], ['em', 'Bez odpowiedzi']].map(([k, t]) => `<button class="tile t-${k}" data-s="${k}" aria-pressed="false"><b>${cnt[k]}</b><span>${t}</span></button>`).join('')}</div>
@@ -476,7 +482,7 @@ function practice(list) {
       const k = +b.dataset.k, ok = k === c;
       $('pr').querySelectorAll('.opt').forEach(x => { x.disabled = true; x.style.cursor = 'default'; if (+x.dataset.k === c) x.classList.add('good'); });
       if (!ok) { b.classList.add('wrong'); zle.push(i); } else dobrze++;
-      $('pr').querySelector('.pr-fb').innerHTML = `<p class="v ${ok ? 'ok' : 'no'}">${ok ? 'Dobrze!' : 'Jeszcze nie – to pytanie wróci w następnej rundzie.'}</p>${podHtml(rep.r.key[i].pod)}
+      $('pr').querySelector('.pr-fb').innerHTML = `<p class="v ${ok ? 'ok' : 'no'}">${ok ? 'Dobrze!' : 'Jeszcze nie – to pytanie wróci w następnej rundzie.'}</p>${podHtml(rep.r.key[i])}
         <div class="nav" style="margin:12px 0 0"><button class="btn" id="prDalej">${pos + 1 < kolejka.length ? 'Dalej →' : 'Podsumowanie'}</button></div>`;
       $('prDalej').focus();
       $('prDalej').onclick = () => { pos++; pos < kolejka.length ? (pytanie(), scrollTo({ top: 0 })) : koniecRundy(); };

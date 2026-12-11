@@ -203,7 +203,8 @@ function renderQ() {
     `<span>wiersz ${q.row}</span>`;
   $('qbody').innerHTML = (q.img ? `<div class="qimg"><img src="${esc(R + q.img)}" alt="${esc(q.img)}"></div>` : '') +
     `<div class="qtext">${esc(q.q)}</div><ul class="ans"><li class="good">${ans(q.ok)}</li>${q.bad.map(b => `<li>${ans(b)}</li>`).join('')}</ul>` +
-    (q.pod ? `<div class="pod"><b>${/^Wyjaśnienie:/.test(q.pod) ? 'Wyjaśnienie' : 'Podstawa'}:</b> ${esc(q.pod.replace(/^Wyjaśnienie:\s*/, ''))}</div>` : '') +
+    (q.why ? `<div class="pod"><b>Dlaczego:</b> ${esc(q.why)}</div>` : '') +
+    (q.pod ? `<div class="pod"><b>${/^Wyjaśnienie:/.test(q.pod) ? 'Wyjaśnienie' : q.why ? 'Źródło' : 'Podstawa'}:</b> ${esc(q.pod.replace(/^Wyjaśnienie:\s*/, ''))}</div>` : '') +
     (q.uw ? `<div class="note-old"><b>Uwagi:</b> ${esc(q.uw)}</div>` : '') +
     (q.kto ? `<div class="help">Ostatnio oceniał(a): ${esc(q.kto)}</div>` : '');
   $('note').value = '';

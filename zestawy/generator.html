@@ -222,7 +222,7 @@ function toItem(q) {
   const nums = ans.map(a => parseFloat(String(a).replace(',', '.').replace(/[^\d.\-]/g, '')));
   if (q.nm && nums.every(x => !isNaN(x))) ans = ans.map((a, i) => [a, nums[i]]).sort((x, y) => x[1] - y[1]).map(x => x[0]);   // „Nie mieszaj” – liczby rosnąco
   else ans = shuffle(ans);
-  return { id: q.id, q: q.q, img: q.img, a: ans, c: ans.indexOf(q.ok), e: q.pod ? (/^Wyjaśnienie:/.test(q.pod) ? q.pod.replace(/^Wyjaśnienie:\s*/, '') : 'Podstawa: ' + q.pod) : '', gr: q.gr };
+  return { id: q.id, q: q.q, img: q.img, a: ans, c: ans.indexOf(q.ok), e: q.why ? q.why + (q.pod && !/^Wyjaśnienie:/.test(q.pod) ? ' Źródło: ' + q.pod : '') : q.pod ? (/^Wyjaśnienie:/.test(q.pod) ? q.pod.replace(/^Wyjaśnienie:\s*/, '') : 'Podstawa: ' + q.pod) : '', gr: q.gr };
 }
 function pool() { const ks = chosen(); return bank.filter(q => usable(q) && ks.includes(bankOf(q))); }
 function pick(n, base = []) {

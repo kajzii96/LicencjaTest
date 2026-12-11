@@ -79,6 +79,7 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px so
 .opt.good{border-color:var(--ok);background:var(--okbg)}.opt.good .l{background:var(--ok);border-color:var(--ok);color:#fff}.opt.good .tag{color:var(--ok)}
 .opt.wrong{border-color:var(--bad);background:var(--badbg)}.opt.wrong .l{background:var(--bad);border-color:var(--bad);color:#fff}.opt.wrong .tag{color:var(--bad)}
 @media(max-width:640px){.opt{grid-template-columns:34px minmax(0,1fr)}.opt .tag{grid-column:2;text-align:left}}
+.pod .src{display:inline-block;margin-top:6px;font-size:14px;color:var(--mut)}
 .pod{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--rail) 12%,transparent);font-size:16px}
 .qid{margin:8px 0 0;font-size:13px;color:var(--mut)}
 .pager{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:22px}
@@ -274,7 +275,9 @@ function card(q, a) {
     const tag = good && mine ? '✓ Zaznaczył(a) zdający – dobrze' : good ? '✓ Poprawna odpowiedź' : mine ? '✗ Zaznaczył(a) zdający' : '';
     return `<div class="opt ${good ? 'good' : mine ? 'wrong' : ''}"><span class="l">${L(k)}</span>${isSvg(t) ? `<img src="${R + encodeURIComponent(t)}" alt="Rysunek – odpowiedź ${L(k)}">` : `<span>${esc(t)}</span>`}<span class="tag">${tag}</span></div>`;
   }).join('');
-  const pod = q.pod ? (/^wyja[sś]nienie:/i.test(q.pod) ? `<b>Wyjaśnienie:</b> ${esc(q.pod.replace(/^wyja[sś]nienie:\s*/i, ''))}` : `<b>Podstawa:</b> ${esc(q.pod)}`) : '';
+  const wyj = /^wyja[sś]nienie:/i.test(q.pod || '');
+  const pod = q.why ? `<b>Dlaczego:</b> ${esc(q.why)}${q.pod && !wyj ? `<br><span class="src">Źródło: ${esc(q.pod)}</span>` : ''}`
+    : q.pod ? (wyj ? `<b>Wyjaśnienie:</b> ${esc(q.pod.replace(/^wyja[sś]nienie:\s*/i, ''))}` : `<b>Podstawa:</b> ${esc(q.pod)}`) : '';
   return `<article class="q s-${s}" id="q${q.nr}" data-s="${s}" data-dz="${q.dz}"><div class="top"><div><span class="nr">Pytanie ${q.nr}</span> <span class="dz">· Dział ${q.dz}. ${esc(a.dzNames[q.dz - 1] || '')}</span></div>
     <span class="st">${s === 'ok' ? '✓ Dobrze' : s === 'no' ? '✗ Źle' : '– Bez odpowiedzi'}</span></div>
     <p class="tx">${esc(q.q)}</p>${q.img ? `<img class="pic" src="${R + encodeURIComponent(q.img)}" alt="Rysunek do pytania ${q.nr}">` : ''}${opts}

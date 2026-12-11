@@ -446,15 +446,21 @@ function rebuildGrades_() {
 /* =====================================================================
  *  GENERATOR TESTÓW: baza pytań (arkusz testu na licencję) i zestawy
  * ===================================================================== */
+/** Wiersze karty „Baza” do kolumny R (R = „Dlaczego” – objaśnienie; starsze arkusze mogą mieć mniej kolumn). */
+const BAZA_W = 18;
+function bazaRows_(sh) {
+  const w = Math.min(sh.getMaxColumns(), BAZA_W);
+  return sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues().map(r => { while (r.length < BAZA_W) r.push(''); return r; });
+}
 function bank_() {
   const sh = SpreadsheetApp.openById(BAZA_ID).getSheetByName(BAZA_SHEET);
-  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues();
+  const v = bazaRows_(sh);
   const out = [];
   v.forEach(r => {
     if (!r[0] || String(r[10]).trim().toUpperCase() !== 'TAK') return;      // tylko Aktywne = TAK
     out.push({ id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), img: String(r[3] || ''),
       ok: String(r[4]), bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x),
-      nm: String(r[8]).trim().toUpperCase() === 'TAK', gr: String(r[9] || ''), st: String(r[11] || ''), pod: String(r[12] || '') });
+      nm: String(r[8]).trim().toUpperCase() === 'TAK', gr: String(r[9] || ''), st: String(r[11] || ''), pod: String(r[12] || ''), why: String(r[17] || '') });
   });
   return { ok: true, n: out.length, q: out };
 }
@@ -733,7 +739,7 @@ function examFinish_(d) {
   const res = examScore_(per);
   const out = Object.assign({ ok: true, n: data.q.length, full: data.q.length === 100, name: String(r[EX.name]), dzNames: EXAM_DZ }, res);
   out.your = data.q.map(x => x.a == null ? -1 : x.a);
-  if (opt.key) out.key = data.q.map(x => { const q = byId[x.id]; return { c: x.p.indexOf(0), pod: q ? q.pod : '' }; });
+  if (opt.key) out.key = data.q.map(x => { const q = byId[x.id]; return { c: x.p.indexOf(0), pod: q ? q.pod : '', why: q ? q.why : '' }; });
   return out;
 }
 /* ---------- Statystyka pytań (wszystkie egzaminy, wszystkie grupy) ----------
@@ -838,10 +844,10 @@ function examSave_(d) {
 /** Cała baza (także pytania wyłączone po egzaminie, np. „do poprawy”) – żeby stare egzaminy zawsze dało się obejrzeć. */
 function bankAllById_() {
   const sh = SpreadsheetApp.openById(BAZA_ID).getSheetByName(BAZA_SHEET), out = {};
-  sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues().forEach(r => {
+  bazaRows_(sh).forEach(r => {
     if (!r[0]) return;
     out[String(r[0])] = { id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), img: String(r[3] || ''), ok: String(r[4]),
-      bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x), pod: String(r[12] || ''), off: String(r[10]).trim().toUpperCase() !== 'TAK' };
+      bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x), pod: String(r[12] || ''), why: String(r[17] || ''), off: String(r[10]).trim().toUpperCase() !== 'TAK' };
   });
   return out;
 }
@@ -861,7 +867,7 @@ function examAnswers_(d) {
     const q = byId[x.id], y = your && your[k] != null ? your[k] : -1;
     if (!q) return { nr: k + 1, id: x.id, gone: true, dz: 0, c: x.p.indexOf(0), y };
     const ans = [q.ok].concat(q.bad);
-    return { nr: k + 1, id: x.id, dz: q.dz, q: q.q, img: q.img, a: x.p.map(i => ans[i] == null ? '' : ans[i]), c: x.p.indexOf(0), y, pod: q.pod, off: q.off };
+    return { nr: k + 1, id: x.id, dz: q.dz, q: q.q, img: q.img, a: x.p.map(i => ans[i] == null ? '' : ans[i]), c: x.p.indexOf(0), y, pod: q.pod, why: q.why, off: q.off };
   });
   const g = findGame_(code);
   return { ok: true, code, label: g ? String(g.r[G.label]) : '', dzNames: EXAM_DZ, name: String(r[EX.name]), cls: String(r[EX.cls]),
@@ -890,7 +896,8 @@ function checkRevPin_(pin) {
 }
 function revSheet_() {
   const sh = SpreadsheetApp.openById(BAZA_ID).getSheetByName(BAZA_SHEET);
-  if (sh.getMaxColumns() < 16) sh.insertColumnsAfter(sh.getMaxColumns(), 16 - sh.getMaxColumns());
+  if (sh.getMaxColumns() < BAZA_W) sh.insertColumnsAfter(sh.getMaxColumns(), BAZA_W - sh.getMaxColumns());
+  if (sh.getRange(1, BAZA_W).getValue() !== 'Dlaczego (objaśnienie)') sh.getRange(1, BAZA_W).setValue('Dlaczego (objaśnienie)').setFontWeight('bold');
   const h = sh.getRange(1, 15, 1, 2).getValues()[0];
   if (h[0] !== 'Uwagi weryfikacji' || h[1] !== 'Sprawdził') sh.getRange(1, 15, 1, 2).setValues([['Uwagi weryfikacji', 'Sprawdził']]).setFontWeight('bold');
   return sh;
@@ -899,11 +906,11 @@ function revRow_(r, row) {
   return { row, id: String(r[0]), dz: Number(r[1]) || 0, q: String(r[2]), img: String(r[3] || ''), ok: String(r[4]),
     bad: [String(r[5]), String(r[6]), String(r[7])].filter(x => x), nm: String(r[8]).trim().toUpperCase() === 'TAK',
     gr: String(r[9] || ''), akt: String(r[10]).trim().toUpperCase() === 'TAK', st: String(r[11] || ''), pod: String(r[12] || ''),
-    nz: String(r[13] || ''), uw: String(r[14] || ''), kto: String(r[15] || '') };
+    nz: String(r[13] || ''), uw: String(r[14] || ''), kto: String(r[15] || ''), why: String(r[17] || '') };
 }
 function revList_() {
   const sh = revSheet_(), n = sh.getLastRow() - 1;
-  const v = n > 0 ? sh.getRange(2, 1, n, 16).getValues() : [];
+  const v = n > 0 ? bazaRows_(sh) : [];
   const out = [];
   v.forEach((r, i) => { if (r[0]) out.push(revRow_(r, i + 2)); });
   return { ok: true, q: out };
@@ -911,7 +918,7 @@ function revList_() {
 function revSet_(d) {
   const sh = revSheet_(), row = Math.floor(Number(d.row));
   if (!(row >= 2 && row <= sh.getLastRow())) return { ok: false, msg: 'Nie ma takiego wiersza – odśwież stronę.' };
-  const rng = sh.getRange(row, 1, 1, 16), r = rng.getValues()[0];
+  const rng = sh.getRange(row, 1, 1, 16), r = rng.getValues()[0], why = String(sh.getRange(row, BAZA_W).getValue() || '');
   if (String(r[0]) !== String(d.id)) return { ok: false, msg: 'Kolejność w arkuszu się zmieniła – odśwież stronę.' };
   const note = clean_(d.note, 500), who = clean_(d.who, 40) || 'bez podpisu';
   const stamp = who + ', ' + Utilities.formatDate(new Date(), 'Europe/Warsaw', 'd.MM.yyyy HH:mm');
@@ -926,7 +933,7 @@ function revSet_(d) {
   r[15] = stamp;
   rng.setValues([r]);
   try { CacheService.getScriptCache().remove('exam_bank_v2_n'); } catch (_) {}   // egzamin od razu widzi zmianę
-  return { ok: true, q: revRow_(r, row) };
+  return { ok: true, q: revRow_(r.concat(['', why]), row) };
 }
 
 
