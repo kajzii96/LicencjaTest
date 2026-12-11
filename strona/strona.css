@@ -211,7 +211,8 @@ dialog.kod-dlg .code{position:relative;margin:0;max-width:none;padding:20px 20px
 .author{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start;margin-top:36px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px}
 .author p{margin:0 0 10px}
 .lamps.big{flex-direction:column;gap:8px;background:#2b3238;border-radius:16px;padding:12px 10px}.lamps.big i{width:22px;height:22px;background:#4b545c}.lamps.big i:first-child{background:#2fbf6a}
-@media(max-width:560px){.author{grid-template-columns:1fr}.lamps.big{flex-direction:row;justify-self:start}}
+.author-img{width:200px;height:auto;margin-top:6px}
+@media(max-width:560px){.author{grid-template-columns:1fr;gap:14px}.lamps.big{flex-direction:row;justify-self:start}.author-img{width:min(240px,70%)}}
 .contact{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;display:grid;gap:14px}
 .contact label{display:grid;gap:6px;font-weight:600;font-size:15px}
 .contact input,.contact select,.contact textarea{font:400 16px Inter,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%;background:#fff;color:var(--ink)}

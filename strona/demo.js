@@ -107,7 +107,16 @@ window.DEMO_DZIALY = { 1: 'Specyfika pracy maszynisty', 2: 'Technologia transpor
       <p>${esc(q.w)}</p><p class="dm-p">Podstawa: ${q.u ? `<a href="${esc(q.u)}" target="_blank" rel="noopener">${esc(q.p)}</a>` : esc(q.p)}</p>
       <button type="button" class="btn" id="dmDalej">${i + 1 < P.length ? 'Dalej' : 'Pokaż wynik'}</button>`;
     const d = document.getElementById('dmDalej'); if (box.contains(document.activeElement) || !teaser || i) d.focus({ preventScroll: true });
-    d.onclick = () => { i++; i < P.length ? pokaz() : wynik(); };
+    d.onclick = () => { i++; i < P.length ? pokaz() : wynik(); doGory(); };
+  };
+  /* po „Dalej” – początek karty pod przyklejonym paskiem, żeby nowe pytanie było widać w całości */
+  const doGory = () => {
+    const top = document.querySelector('.top');
+    const cs = top && getComputedStyle(top);
+    const h = cs && (cs.position === 'sticky' || cs.position === 'fixed') ? top.getBoundingClientRect().height : 0;
+    const y = box.getBoundingClientRect().top;
+    if (y >= h + 8 && y < innerHeight * 0.25) return;   // już widać początek karty
+    window.scrollTo({ top: scrollY + y - h - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   const wynik = () => {
     const n = wyn.filter(Boolean).length;
